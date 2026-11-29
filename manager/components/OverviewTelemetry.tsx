@@ -46,6 +46,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import type { I18nKey } from '../libraries/I18n';
+import { useLocale } from '../hooks/UseLocale';
 import { AuditLogs } from './AuditLogs';
 import { HealthHistoryPanel } from './HealthHistoryPanel';
 import { InfoTooltip } from './InfoTooltip';
@@ -217,38 +219,38 @@ const OVERVIEW_AUDIT_ONLY_QUERY = `
   }
 `;
 
-const SECTION_META: Record<OverviewSection, { title: string; tooltip: string }> = {
+const SECTION_META_KEYS: Record<OverviewSection, { titleKey: I18nKey; tooltipKey: I18nKey }> = {
   overview: {
-    title: 'Visão Geral',
-    tooltip: 'Painel sintético consolidando estatísticas-chave, tendência de 24h, HTTP, borda/SQLite, saúde, alertas e auditoria.',
+    titleKey: 'overview.title',
+    tooltipKey: 'overview.tooltip',
   },
   'overview-stats': {
-    title: 'Estatísticas Gerais',
-    tooltip: 'Detalhamento completo de usuários ativos, adoção de 2FA (TOTP/SMS), tokens JWT ativos e sessões por conta.',
+    titleKey: 'overview.stats.title',
+    tooltipKey: 'overview.stats.tooltip',
   },
   'overview-trend': {
-    title: 'Usuários Ativos',
-    tooltip: 'Série horária das últimas 24 horas com usuários distintos, sessões ativas e eventos GraphQL/Auth registrados.',
+    titleKey: 'overview.trend.title',
+    tooltipKey: 'overview.trend.tooltip',
   },
   'overview-http': {
-    title: 'Respostas por Sistema',
-    tooltip: 'Distribuição empilhada e taxas percentuais de respostas 2xx (Sucesso), 4xx (Negado) e 5xx (Erro) por sistema.',
+    titleKey: 'overview.http.title',
+    tooltipKey: 'overview.http.tooltip',
   },
   'overview-edge': {
-    title: 'Borda e Armazenamento',
-    tooltip: 'Desempenho de Edge Cache, leituras/gravações SQLite WAL, versões KV e fila assíncrona de auditoria.',
+    titleKey: 'overview.edge.title',
+    tooltipKey: 'overview.edge.tooltip',
   },
   'overview-health': {
-    title: 'Histórico de Saúde do Sistema',
-    tooltip: 'Registro completo de transições de latência entre Saudável (< 100ms), Atenção (100–299ms) e Crítica (≥ 300ms).',
+    titleKey: 'overview.health.title',
+    tooltipKey: 'overview.health.tooltip',
   },
   'overview-alerts': {
-    title: 'Alertas Recentes',
-    tooltip: 'Monitoramento detalhado de tentativas de acesso não autorizadas, falhas de 2FA e bloqueios RBAC via SSE e GraphQL.',
+    titleKey: 'overview.alerts.title',
+    tooltipKey: 'overview.alerts.tooltip',
   },
   'overview-audit': {
-    title: 'Logs de Auditoria',
-    tooltip: 'Trilha completa de auditoria LGPD-safe via GraphQL com busca, filtros avançados, exportação CSV e inspeção JSON.',
+    titleKey: 'overview.audit.title',
+    tooltipKey: 'overview.audit.tooltip',
   },
 };
 
@@ -295,6 +297,7 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
   compact = false,
   onDetail,
 }) => {
+  const { t } = useLocale();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [width, setWidth] = useState(760);
@@ -466,22 +469,22 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
 
   return (
     <section
-      aria-label="Usuários Ativos"
+      aria-label={t('overview.trend.title')}
       className={`bg-[#111827] border border-slate-800/90 rounded-lg ${compact ? 'p-4 space-y-2.5' : 'p-5 space-y-4'}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[#F6821F] shrink-0" />
-          <h2 className="text-sm font-semibold text-white">Usuários Ativos</h2>
-          <InfoTooltip text="Sessões ativas e acessos distintos registrados pelos resolvedores GraphQL nas últimas 24 horas." />
+          <h2 className="text-sm font-semibold text-white">{t('overview.trend.title')}</h2>
+          <InfoTooltip text={t('overview.trendWidgetTooltip')} />
         </div>
         <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono tabular-nums text-slate-400">
           <span>
-            Atual: <strong className="text-white">{currentUsers}</strong>
+            {t('overview.trendCurrent')}: <strong className="text-white">{currentUsers}</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            Pico: <strong className="text-[#F6821F]">{peakUsers}</strong>
+            {t('overview.trendPeak')}: <strong className="text-[#F6821F]">{peakUsers}</strong>
           </span>
           {!compact && diagnostics && (
             <>
@@ -501,7 +504,7 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
               onClick={onDetail}
               className="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors ml-1"
             >
-              <span>Detalhar</span>
+              <span>{t('overview.detail')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}
@@ -521,10 +524,15 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
           >
             <div className="text-slate-400">{hovered.point.label}</div>
             <div className="text-white">
-              Usuários ativos: <span className="text-[#F6821F] font-semibold">{hovered.point.activeUsers}</span>
+              {t('overview.trendTooltipUsers')}:{' '}
+              <span className="text-[#F6821F] font-semibold">{hovered.point.activeUsers}</span>
             </div>
-            <div className="text-slate-300">Sessões ativas: {hovered.point.activeSessions}</div>
-            <div className="text-slate-400">Eventos GraphQL/Auth: {hovered.point.eventsCount}</div>
+            <div className="text-slate-300">
+              {t('overview.trendTooltipSessions')}: {hovered.point.activeSessions}
+            </div>
+            <div className="text-slate-400">
+              {t('overview.trendTooltipEvents')}: {hovered.point.eventsCount}
+            </div>
           </div>
         )}
       </div>
@@ -543,6 +551,7 @@ const HttpStatusDistributionWidget: React.FC<HttpStatusWidgetProps> = ({
   compact = false,
   onDetail,
 }) => {
+  const { t } = useLocale();
   const totals = useMemo(() => {
     return data.reduce(
       (acc, row) => ({
@@ -556,14 +565,14 @@ const HttpStatusDistributionWidget: React.FC<HttpStatusWidgetProps> = ({
 
   return (
     <section
-      aria-label="Respostas por Sistema"
+      aria-label={t('overview.http.title')}
       className={`bg-[#111827] border border-slate-800/90 rounded-lg ${compact ? 'p-4 space-y-2.5' : 'p-5 space-y-4'}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
         <div className="flex items-center gap-2">
           <ServerCrash className="w-4 h-4 text-[#F6821F] shrink-0" />
-          <h2 className="text-sm font-semibold text-white">Respostas por Sistema</h2>
-          <InfoTooltip text="Distribuição de respostas 2xx (Sucesso), 4xx (Negado) e 5xx (Erro) entre todos os sistemas monitorados." />
+          <h2 className="text-sm font-semibold text-white">{t('overview.http.title')}</h2>
+          <InfoTooltip text={t('overview.httpWidgetTooltip')} />
         </div>
         <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono tabular-nums text-slate-400">
           <span>
@@ -583,7 +592,7 @@ const HttpStatusDistributionWidget: React.FC<HttpStatusWidgetProps> = ({
               onClick={onDetail}
               className="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors ml-1"
             >
-              <span>Detalhar</span>
+              <span>{t('overview.detail')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}
@@ -630,9 +639,9 @@ const HttpStatusDistributionWidget: React.FC<HttpStatusWidgetProps> = ({
                 }}
               />
             )}
-            <Bar dataKey="s2xx" name="2xx Sucesso" stackId="http" fill="#10b981" />
-            <Bar dataKey="s4xx" name="4xx Negado" stackId="http" fill="#F6821F" />
-            <Bar dataKey="s5xx" name="5xx Erro" stackId="http" fill="#ef4444" radius={[3, 3, 0, 0]} />
+            <Bar dataKey="s2xx" name={t('overview.http2xxLabel')} stackId="http" fill="#10b981" />
+            <Bar dataKey="s4xx" name={t('overview.http4xxLabel')} stackId="http" fill="#F6821F" />
+            <Bar dataKey="s5xx" name={t('overview.http5xxLabel')} stackId="http" fill="#ef4444" radius={[3, 3, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -667,15 +676,18 @@ function classifyAlertCategory(action: string): Exclude<AlertCategoryFilter, 'al
   return 'rbac';
 }
 
-function classifyAlertLabel(action: string): { title: string; tone: 'amber' | 'red' } {
+function classifyAlertLabel(action: string): {
+  titleKey: 'overview.alertMfa' | 'overview.alertAuth' | 'overview.alertRbac';
+  tone: 'amber' | 'red';
+} {
   const cat = classifyAlertCategory(action);
   if (cat === 'mfa') {
-    return { title: 'Falha de 2FA', tone: 'amber' };
+    return { titleKey: 'overview.alertMfa', tone: 'amber' };
   }
   if (cat === 'auth') {
-    return { title: 'Tentativa de Acesso Não Autorizada', tone: 'red' };
+    return { titleKey: 'overview.alertAuth', tone: 'red' };
   }
-  return { title: 'Acesso Negado (RBAC / Política)', tone: 'amber' };
+  return { titleKey: 'overview.alertRbac', tone: 'amber' };
 }
 
 const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
@@ -688,15 +700,16 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
   maxItems = 15,
   onDetail,
 }) => {
+  const { locale, t } = useLocale();
   const [inspectingAlert, setInspectingAlert] = useState<AuditLog | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AlertCategoryFilter>('all');
 
   const pollingLabel =
     refreshIntervalMs === 0
-      ? 'Polling off'
+      ? t('overview.pollingOff')
       : refreshIntervalMs === 60000
-        ? 'Polling 1min'
-        : `Polling ${refreshIntervalMs / 1000}s`;
+        ? t('overview.pollingMin')
+        : t('overview.pollingSec', { sec: refreshIntervalMs / 1000 });
 
   const counts = useMemo(() => {
     let mfa = 0;
@@ -721,7 +734,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
 
   return (
     <section
-      aria-label="Alertas Recentes de Segurança"
+      aria-label={t('overview.alertsAria')}
       className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
     >
       <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
@@ -729,11 +742,11 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
           <AlertOctagon
             className={`w-4 h-4 shrink-0 ${alerts.length > 0 ? 'text-amber-400' : 'text-slate-400'}`}
           />
-          <h2 className="text-sm font-semibold text-white">Alertas Recentes</h2>
-          <InfoTooltip text="Monitoramento em tempo real de tentativas de acesso não autorizadas e falhas de autenticação 2FA." />
+          <h2 className="text-sm font-semibold text-white">{t('overview.alerts.title')}</h2>
+          <InfoTooltip text={t('overview.alertsTooltip')} />
           {unreadIds.size > 0 && (
             <span className="text-[11px] font-mono tabular-nums text-amber-400">
-              · {unreadIds.size} novo{unreadIds.size > 1 ? 's' : ''}
+              · {t('overview.newCount', { count: unreadIds.size })}
             </span>
           )}
         </div>
@@ -743,10 +756,10 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
             <div className="flex flex-wrap items-center gap-1 font-sans mr-1">
               {(
                 [
-                  { id: 'all', label: `Todos (${alerts.length})` },
-                  { id: 'auth', label: `Acesso (${counts.auth})` },
-                  { id: 'mfa', label: `2FA (${counts.mfa})` },
-                  { id: 'rbac', label: `RBAC (${counts.rbac})` },
+                  { id: 'all', label: t('overview.filterAllCount', { count: alerts.length }) },
+                  { id: 'auth', label: t('overview.filterAccessCount', { count: counts.auth }) },
+                  { id: 'mfa', label: t('overview.filter2faCount', { count: counts.mfa }) },
+                  { id: 'rbac', label: t('overview.filterRbacCount', { count: counts.rbac }) },
                 ] as const
               ).map((opt) => (
                 <button
@@ -772,7 +785,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
               className="flex items-center gap-1 px-2 py-1 text-[11px] font-sans font-medium bg-[#090D16] border border-slate-700 hover:border-slate-500 text-slate-200 rounded transition-colors"
             >
               <CheckCheck className="w-3 h-3 text-emerald-400" />
-              <span>Marcar lidos</span>
+              <span>{t('overview.markRead')}</span>
             </button>
           )}
           {onDetail && (
@@ -781,7 +794,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
               onClick={onDetail}
               className="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
-              <span>Detalhar</span>
+              <span>{t('overview.detail')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}
@@ -790,7 +803,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
 
       {displayedAlerts.length === 0 ? (
         <div className="px-4 py-5 text-center text-xs text-slate-500">
-          Nenhuma tentativa de acesso não autorizada ou falha de 2FA detectada.
+          {t('overview.noAlerts')}
         </div>
       ) : (
         <div className={`divide-y divide-slate-800/60 ${expanded ? '' : 'max-h-56 overflow-y-auto'}`}>
@@ -812,25 +825,29 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
                         meta.tone === 'red' ? 'text-red-400' : 'text-amber-400'
                       }`}
                     >
-                      {meta.title}
+                      {t(meta.titleKey)}
                     </span>
                     <span className="text-slate-500" aria-hidden="true">
                       ·
                     </span>
                     <span className="font-mono text-slate-200 truncate">{alert.action}</span>
                     {isUnread && (
-                      <span className="font-mono text-[11px] text-amber-300">· NOVO</span>
+                      <span className="font-mono text-[11px] text-amber-300">· {t('overview.newBadge')}</span>
                     )}
                   </div>
                   <div className="text-[11px] font-mono text-slate-400 truncate">
-                    Ator {alert.actorMasked} · IP {alert.ipMasked} · {alert.systemSlug || 'global'}
+                    {t('overview.actorMeta', {
+                      actor: alert.actorMasked,
+                      ip: alert.ipMasked,
+                      system: alert.systemSlug || 'global',
+                    })}
                     {expanded ? ` · Trace ${alert.traceId}` : ''}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                    {new Date(alert.createdAt).toLocaleTimeString('pt-BR')}
+                    {new Date(alert.createdAt).toLocaleTimeString(locale)}
                   </span>
                   <button
                     type="button"
@@ -838,7 +855,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
                       ev.stopPropagation();
                       setInspectingAlert(alert);
                     }}
-                    title="Inspecionar Alerta"
+                    title={t('overview.inspectAlert')}
                     className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -857,10 +874,10 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="font-display text-base font-semibold text-white">
-                  Alerta de Segurança · <span className="font-mono">{inspectingAlert.action}</span>
+                  {t('overview.securityAlertTitle')} · <span className="font-mono">{inspectingAlert.action}</span>
                 </h3>
                 <p className="text-xs font-mono text-slate-400 mt-0.5">
-                  {new Date(inspectingAlert.createdAt).toLocaleString('pt-BR')} · Trace {inspectingAlert.traceId}
+                  {new Date(inspectingAlert.createdAt).toLocaleString(locale)} · Trace {inspectingAlert.traceId}
                 </p>
               </div>
               <button
@@ -895,7 +912,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
                 onClick={() => setInspectingAlert(null)}
                 className="px-4 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-white rounded-md"
               >
-                Fechar
+                {t('overview.close')}
               </button>
             </div>
           </div>
@@ -913,6 +930,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   onNavigateSection,
   onNotify,
 }) => {
+  const { locale, t } = useLocale();
   const [metrics, setMetrics] = useState<EdgeMetrics | null>(null);
   const [keyStats, setKeyStats] = useState<KeyStatsState | null>(null);
   const [systemsSnapshot, setSystemsSnapshot] = useState<Array<Pick<IamSystem, 'id' | 'name' | 'slug'>>>([]);
@@ -929,6 +947,8 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   const initialAlertsLoadedRef = useRef(false);
   const onNotifyRef = useRef(onNotify);
   onNotifyRef.current = onNotify;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const computeWarningsFromLogs = (logs: Array<Pick<AuditLog, 'status' | 'action'>>) => {
     let deniedCount = 0;
@@ -1062,7 +1082,11 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                 const newest = newlyDetected[0];
                 const meta = classifyAlertLabel(newest.action);
                 onNotifyRef.current(
-                  `Alerta em tempo real: ${meta.title} (${newest.actorMasked} · ${newest.ipMasked})`,
+                  tRef.current('overview.realtimeAlert', {
+                    title: tRef.current(meta.titleKey),
+                    actor: newest.actorMasked,
+                    ip: newest.ipMasked,
+                  }),
                   'warning'
                 );
               }
@@ -1111,7 +1135,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         errorCount,
       });
     } catch (err) {
-      onNotifyRef.current(err instanceof Error ? err.message : 'Erro ao carregar telemetria GraphQL.', 'error');
+      onNotifyRef.current(err instanceof Error ? err.message : tRef.current('overview.telemetryErr'), 'error');
     }
   }, [token, canReadUsers, canReadAuditLogs]);
 
@@ -1171,7 +1195,11 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           });
           const meta = classifyAlertLabel(mapped.action);
           onNotifyRef.current(
-            `Alerta em tempo real: ${meta.title} (${mapped.actorMasked} · ${mapped.ipMasked})`,
+            tRef.current('overview.realtimeAlert', {
+              title: tRef.current(meta.titleKey),
+              actor: mapped.actorMasked,
+              ip: mapped.ipMasked,
+            }),
             'warning'
           );
         }
@@ -1258,7 +1286,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       const startMs = currentHourStart - offset * 3600 * 1000;
       const endMs = startMs + 3600 * 1000;
       const hourDate = new Date(startMs);
-      const label = d3.timeFormat('%d/%m %H:00')(hourDate);
+      const label = d3.timeFormat(locale === 'en-US' ? '%m/%d %H:00' : '%d/%m %H:00')(hourDate);
 
       const distinctActors = new Set<string>();
       let activeSessions = 0;
@@ -1305,7 +1333,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
     }
 
     return buckets;
-  }, [usersSnapshot, logsSnapshot]);
+  }, [usersSnapshot, logsSnapshot, locale]);
 
   const httpStatusBySystem24h = useMemo<HttpStatusSystemRow[]>(() => {
     const cutoffMs = Date.now() - 24 * 3600 * 1000;
@@ -1329,7 +1357,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       const slug = log.systemSlug || 'global';
       if (!map.has(slug)) {
         map.set(slug, {
-          systemName: slug === 'global' ? 'Identity Secure Gate (ISG) Global' : slug,
+          systemName: slug === 'global' ? 'Identity Provider Global' : slug,
           systemSlug: slug,
           s2xx: 0,
           s4xx: 0,
@@ -1354,16 +1382,16 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         query: `mutation PurgeAll { purgeEdgeCache }`,
         operationName: 'PurgeAll',
       });
-      onNotify(`Cache de borda invalidado (${data.purgeEdgeCache} entradas removidas).`, 'success');
-      setRefreshTick((t) => t + 1);
+      onNotify(t('overview.cachePurged', { count: data.purgeEdgeCache }), 'success');
+      setRefreshTick((tick) => tick + 1);
       void loadData();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Sem permissão para purgar cache.', 'error');
+      onNotify(err instanceof Error ? err.message : t('overview.cachePurgeErr'), 'error');
     }
   };
 
   const handleRefreshAll = () => {
-    setRefreshTick((t) => t + 1);
+    setRefreshTick((tick) => tick + 1);
     void loadData();
   };
 
@@ -1371,7 +1399,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
     onNavigateSection?.(target);
   };
 
-  const sectionInfo = SECTION_META[section];
+  const sectionInfo = SECTION_META_KEYS[section];
   const nowMs = Date.now();
 
   const renderHeaderControls = () => (
@@ -1384,46 +1412,46 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white rounded-md transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Visão Geral</span>
+            <span>{t('overview.backToSummary')}</span>
           </button>
         )}
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-xl font-semibold text-white">{sectionInfo.title}</h1>
-          <InfoTooltip text={sectionInfo.tooltip} />
+          <h1 className="font-display text-xl font-semibold text-white">{t(sectionInfo.titleKey)}</h1>
+          <InfoTooltip text={t(sectionInfo.tooltipKey)} />
         </div>
       </div>
 
       <div className="flex items-center gap-2.5 flex-1 min-w-[240px]">
         <div
-          title="Atualização"
+          title={t('overview.refreshLabel')}
           className="relative group flex-1 min-w-0 flex items-center gap-1.5 bg-[#111827] border border-slate-700/80 rounded-md px-2.5 py-2"
         >
           <Timer className="w-3.5 h-3.5 text-[#F6821F] shrink-0" />
           <select
             id="overview-refresh-interval"
-            aria-label="Atualização"
-            title="Atualização"
+            aria-label={t('overview.refreshLabel')}
+            title={t('overview.refreshLabel')}
             value={refreshIntervalMs}
             onChange={(e) => setRefreshIntervalMs(Number(e.target.value) as RefreshIntervalOption)}
             className="w-full flex-1 min-w-0 bg-transparent text-xs font-mono text-slate-100 focus:outline-none cursor-pointer"
           >
-            <option value={10000} className="bg-[#090D16]">10 segundos</option>
-            <option value={30000} className="bg-[#090D16]">30 segundos</option>
-            <option value={60000} className="bg-[#090D16]">60 segundos</option>
-            <option value={0} className="bg-[#090D16]">Desativado</option>
+            <option value={10000} className="bg-[#090D16]">{t('overview.refresh10s')}</option>
+            <option value={30000} className="bg-[#090D16]">{t('overview.refresh30s')}</option>
+            <option value={60000} className="bg-[#090D16]">{t('overview.refresh60s')}</option>
+            <option value={0} className="bg-[#090D16]">{t('overview.refreshOff')}</option>
           </select>
           <span
             role="tooltip"
             className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150"
           >
-            Atualização
+            {t('overview.refreshLabel')}
           </span>
         </div>
         <button
           type="button"
           onClick={handleRefreshAll}
-          aria-label="Atualizar"
-          title="Atualizar"
+          aria-label={t('overview.refreshNow')}
+          title={t('overview.refreshNow')}
           className="relative group flex items-center justify-center p-2 text-xs font-medium bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-200 rounded-md transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
@@ -1431,14 +1459,14 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             role="tooltip"
             className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
           >
-            Atualizar
+            {t('overview.refreshNow')}
           </span>
         </button>
         <button
           type="button"
           onClick={handlePurgeCache}
-          aria-label="Limpar"
-          title="Limpar"
+          aria-label={t('overview.purgeCache')}
+          title={t('overview.purgeCache')}
           className="relative group flex items-center justify-center p-2 text-xs font-medium bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md transition-colors"
         >
           <Trash2 className="w-4 h-4" />
@@ -1446,7 +1474,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             role="tooltip"
             className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
           >
-            Limpar
+            {t('overview.purgeCache')}
           </span>
         </button>
       </div>
@@ -1462,53 +1490,62 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Usuários Ativos</span>
+              <span>{t('overview.activeUsersCard')}</span>
               <Users className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {keyStats ? keyStats.activeUsers : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {keyStats ? `de ${keyStats.totalUsers} cadastrados` : 'Consultando GraphQL...'}
+              {keyStats
+                ? t('overview.ofTotalRegistered', { total: keyStats.totalUsers })
+                : t('overview.queryingGraphql')}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Adoção de 2FA</span>
+              <span>{t('overview.mfaAdoptionCard')}</span>
               <ShieldCheck className="w-4 h-4 text-[#F6821F]" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {keyStats ? keyStats.mfaAdoptedUsers : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {keyStats ? `${keyStats.totpUsers} TOTP · ${keyStats.smsUsers} SMS` : 'Consultando GraphQL...'}
+              {keyStats ? `${keyStats.totpUsers} TOTP · ${keyStats.smsUsers} SMS` : t('overview.queryingGraphql')}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Tokens JWT Válidos</span>
+              <span>{t('overview.validJwtCard')}</span>
               <KeyRound className="w-4 h-4 text-sky-400" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {keyStats ? keyStats.validTokens : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {keyStats ? `${keyStats.revokedOrExpiredTokens} revogados ou expirados` : 'Consultando GraphQL...'}
+              {keyStats
+                ? t('overview.revokedOrExpired', { count: keyStats.revokedOrExpiredTokens })
+                : t('overview.queryingGraphql')}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Alertas de Segurança</span>
+              <span>{t('overview.securityAlertsCard')}</span>
               <ShieldAlert className={`w-4 h-4 ${keyStats && keyStats.recentWarnings > 0 ? 'text-amber-400' : 'text-slate-400'}`} />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {keyStats ? keyStats.recentWarnings : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {keyStats ? `${keyStats.deniedCount} negados · ${keyStats.errorCount} erros` : 'Consultando GraphQL...'}
+              {keyStats
+                ? t('overview.deniedAndErrors', {
+                    denied: keyStats.deniedCount,
+                    errors: keyStats.errorCount,
+                  })
+                : t('overview.queryingGraphql')}
             </div>
           </div>
         </div>
@@ -1517,24 +1554,24 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-[#F6821F]" />
-              <h2 className="text-sm font-semibold text-white">Inventário de Usuários, 2FA e Sessões JWT</h2>
-              <InfoTooltip text="Detalhamento por usuário de status da conta, métodos 2FA configurados, versão de permissão e tokens ativos." />
+              <h2 className="text-sm font-semibold text-white">{t('overview.userInventoryTitle')}</h2>
+              <InfoTooltip text={t('overview.userInventoryTooltip')} />
             </div>
             <span className="text-[11px] font-mono tabular-nums text-slate-400">
-              {usersSnapshot.length} conta{usersSnapshot.length === 1 ? '' : 's'}
+              {t('overview.accountsCount', { count: usersSnapshot.length })}
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#090D16]/70 border-b border-slate-800 text-[11px] text-slate-400">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium">Usuário</th>
-                  <th className="py-2.5 px-4 font-medium">Status</th>
-                  <th className="py-2.5 px-4 font-medium">2FA (TOTP / SMS)</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Sessões Ativas</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Expiradas/Revogadas</th>
+                  <th className="py-2.5 px-4 font-medium">{t('overview.colUser')}</th>
+                  <th className="py-2.5 px-4 font-medium">{t('overview.colStatus')}</th>
+                  <th className="py-2.5 px-4 font-medium">{t('overview.col2fa')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.colActiveSessions')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.colExpiredRevoked')}</th>
                   <th className="py-2.5 px-4 font-medium text-right">perm_ver</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Último Acesso</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.colLastAccess')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs">
@@ -1550,7 +1587,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                       </td>
                       <td className="py-2.5 px-4 font-mono">
                         <span className={u.status === 'active' ? 'text-emerald-400' : 'text-red-400'}>
-                          {u.status === 'active' ? 'Ativo' : 'Bloqueado'}
+                          {u.status === 'active' ? t('overview.statusActive') : t('overview.statusLocked')}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-[11px] text-slate-300">
@@ -1566,7 +1603,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                         v{u.permVersion}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-400 whitespace-nowrap">
-                        {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('pt-BR') : 'Nunca'}
+                        {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString(locale) : t('overview.never')}
                       </td>
                     </tr>
                   );
@@ -1574,7 +1611,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                 {usersSnapshot.length === 0 && (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-slate-500">
-                      Nenhum dado de usuário carregado.
+                      {t('overview.noUserData')}
                     </td>
                   </tr>
                 )}
@@ -1601,15 +1638,15 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Média Horária de Usuários Ativos</div>
+            <div className="text-xs text-slate-400">{t('overview.avgHourlyUsers')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">{avgUsers}</div>
           </div>
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Pico de Sessões Simultâneas (24h)</div>
+            <div className="text-xs text-slate-400">{t('overview.peakConcurrentSessions')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-[#F6821F]">{peakSessions}</div>
           </div>
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Eventos GraphQL / Auth (24h)</div>
+            <div className="text-xs text-slate-400">{t('overview.events24h')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-emerald-400">{totalEvents24h}</div>
           </div>
         </div>
@@ -1620,17 +1657,17 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[#F6821F]" />
-              <h2 className="text-sm font-semibold text-white">Detalhamento por Janela Horária (24 Pontos)</h2>
+              <h2 className="text-sm font-semibold text-white">{t('overview.hourlyBreakdownTitle')}</h2>
             </div>
           </div>
           <div className="overflow-x-auto max-h-96 overflow-y-auto">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 bg-[#090D16] border-b border-slate-800 text-[11px] text-slate-400">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium">Janela Horária</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Usuários Ativos</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Sessões Ativas</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Eventos GraphQL/Auth</th>
+                  <th className="py-2.5 px-4 font-medium">{t('overview.colHourWindow')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.activeUsersCard')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.colActiveSessions')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.trendTooltipEvents')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs font-mono tabular-nums">
@@ -1669,19 +1706,19 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Total de Requisições (24h)</div>
+            <div className="text-xs text-slate-400">{t('overview.totalRequests24h')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">{totals.total}</div>
           </div>
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Respostas 2xx (Sucesso)</div>
+            <div className="text-xs text-slate-400">{t('overview.resp2xx')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-emerald-400">{totals.s2xx}</div>
           </div>
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Respostas 4xx (Negado)</div>
+            <div className="text-xs text-slate-400">{t('overview.resp4xx')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-[#F6821F]">{totals.s4xx}</div>
           </div>
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-1">
-            <div className="text-xs text-slate-400">Respostas 5xx (Erro) · Taxa 2xx</div>
+            <div className="text-xs text-slate-400">{t('overview.resp5xxRate')}</div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-red-400">
               {totals.s5xx} <span className="text-sm text-slate-400">({successPct}%)</span>
             </div>
@@ -1693,19 +1730,19 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         <section className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center gap-2">
             <ServerCrash className="w-4 h-4 text-[#F6821F]" />
-            <h2 className="text-sm font-semibold text-white">Detalhamento de Códigos HTTP por Sistema</h2>
+            <h2 className="text-sm font-semibold text-white">{t('overview.httpBreakdownTitle')}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#090D16]/70 border-b border-slate-800 text-[11px] text-slate-400">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium">Sistema</th>
+                  <th className="py-2.5 px-4 font-medium">{t('overview.colSystem')}</th>
                   <th className="py-2.5 px-4 font-medium">Slug</th>
-                  <th className="py-2.5 px-4 font-medium text-right">2xx Sucesso</th>
-                  <th className="py-2.5 px-4 font-medium text-right">4xx Negado</th>
-                  <th className="py-2.5 px-4 font-medium text-right">5xx Erro</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.http2xxLabel')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.http4xxLabel')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.http5xxLabel')}</th>
                   <th className="py-2.5 px-4 font-medium text-right">Total</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Taxa 2xx</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('overview.colSuccessRate')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs font-mono tabular-nums">
@@ -1740,53 +1777,63 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Taxa de Acerto no Cache</span>
+              <span>{t('overview.cacheHitRate')}</span>
               <Zap className="w-3.5 h-3.5 text-[#F6821F]" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {metrics ? `${metrics.cacheHitRatioPct}%` : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {metrics ? `${metrics.cacheHits} HIT · ${metrics.cacheMisses} MISS` : 'Carregando...'}
+              {metrics ? `${metrics.cacheHits} HIT · ${metrics.cacheMisses} MISS` : t('overview.loading')}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Latência GraphQL (p50 / p95)</span>
+              <span>{t('overview.latencyPercentiles')}</span>
               <Activity className="w-3.5 h-3.5 text-emerald-400" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {metrics ? `${metrics.p50LatencyMs} / ${metrics.p95LatencyMs} ms` : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {metrics ? `HIT ${metrics.avgHitLatencyMs}ms · MISS ${metrics.avgMissLatencyMs}ms` : 'Carregando...'}
+              {metrics ? `HIT ${metrics.avgHitLatencyMs}ms · MISS ${metrics.avgMissLatencyMs}ms` : t('overview.loading')}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Perfil SQLite WAL (Leitura)</span>
+              <span>{t('overview.sqliteReadProfile')}</span>
               <Database className="w-3.5 h-3.5 text-sky-400" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {metrics ? `${metrics.sqliteReadRatioPct}%` : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {metrics ? `${metrics.sqliteTotalReads} leituras · ${metrics.sqliteTotalWrites} gravações` : 'Carregando...'}
+              {metrics
+                ? t('overview.readsWrites', {
+                    reads: metrics.sqliteTotalReads,
+                    writes: metrics.sqliteTotalWrites,
+                  })
+                : t('overview.loading')}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Versões KV & Streams SSE</span>
+              <span>{t('overview.kvSseStreams')}</span>
               <Radio className="w-3.5 h-3.5 text-slate-400" />
             </div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
               {metrics ? `${metrics.kvVersionReads}` : '—'}
             </div>
             <div className="text-[11px] font-mono tabular-nums text-slate-400">
-              {metrics ? `${metrics.batchedAuditFlushes} lotes · ${metrics.activeSseStreams} streams SSE` : 'Carregando...'}
+              {metrics
+                ? t('overview.batchesStreams', {
+                    batches: metrics.batchedAuditFlushes,
+                    streams: metrics.activeSseStreams,
+                  })
+                : t('overview.loading')}
             </div>
           </div>
         </div>
@@ -1795,18 +1842,18 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-3">
             <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3">
               <Zap className="w-4 h-4 text-[#F6821F]" />
-              <h2 className="text-sm font-semibold text-white">Edge Cache & Workers KV</h2>
+              <h2 className="text-sm font-semibold text-white">Edge Cache &amp; Workers KV</h2>
             </div>
             <dl className="divide-y divide-slate-800/60 text-xs">
               {[
-                ['Cache Hits', metrics?.cacheHits ?? '—'],
-                ['Cache Misses', metrics?.cacheMisses ?? '—'],
-                ['Cache Bypasses (Mutations / Sem Cache)', metrics?.cacheBypasses ?? '—'],
-                ['Expurgos Executados (Purges)', metrics?.cachePurges ?? '—'],
-                ['Entradas Ativas em Memória', metrics?.cachedEntriesCount ?? '—'],
-                ['Leituras de Versão KV (u_ver / s_ver)', metrics?.kvVersionReads ?? '—'],
-                ['Latência Média em Cache HIT', metrics ? `${metrics.avgHitLatencyMs} ms` : '—'],
-                ['Latência Média em Cache MISS', metrics ? `${metrics.avgMissLatencyMs} ms` : '—'],
+                [t('overview.metricCacheHits'), metrics?.cacheHits ?? '—'],
+                [t('overview.metricCacheMisses'), metrics?.cacheMisses ?? '—'],
+                [t('overview.metricCacheBypasses'), metrics?.cacheBypasses ?? '—'],
+                [t('overview.metricCachePurges'), metrics?.cachePurges ?? '—'],
+                [t('overview.metricCachedEntries'), metrics?.cachedEntriesCount ?? '—'],
+                [t('overview.metricKvReads'), metrics?.kvVersionReads ?? '—'],
+                [t('overview.metricAvgHitLat'), metrics ? `${metrics.avgHitLatencyMs} ms` : '—'],
+                [t('overview.metricAvgMissLat'), metrics ? `${metrics.avgMissLatencyMs} ms` : '—'],
               ].map(([label, value]) => (
                 <div key={String(label)} className="py-2 flex items-center justify-between gap-4">
                   <dt className="text-slate-400">{label}</dt>
@@ -1819,18 +1866,18 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-3">
             <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3">
               <Database className="w-4 h-4 text-sky-400" />
-              <h2 className="text-sm font-semibold text-white">SQLite WAL & Fila Assíncrona de Auditoria</h2>
+              <h2 className="text-sm font-semibold text-white">{t('overview.sqliteSectionTitle')}</h2>
             </div>
             <dl className="divide-y divide-slate-800/60 text-xs">
               {[
-                ['Total de Leituras SQLite', metrics?.sqliteTotalReads ?? '—'],
-                ['Total de Gravações SQLite', metrics?.sqliteTotalWrites ?? '—'],
-                ['Proporção de Leitura (Read Ratio)', metrics ? `${metrics.sqliteReadRatioPct}%` : '—'],
-                ['Percentil p50 GraphQL', metrics ? `${metrics.p50LatencyMs} ms` : '—'],
-                ['Percentil p95 GraphQL', metrics ? `${metrics.p95LatencyMs} ms` : '—'],
-                ['Lotes de Auditoria Gravados (Flushes)', metrics?.batchedAuditFlushes ?? '—'],
-                ['Eventos Aguardando Flush na Fila', metrics?.queuedAuditLogs ?? '—'],
-                ['Clientes Conectados no Stream SSE', metrics?.activeSseStreams ?? '—'],
+                [t('overview.metricSqliteReads'), metrics?.sqliteTotalReads ?? '—'],
+                [t('overview.metricSqliteWrites'), metrics?.sqliteTotalWrites ?? '—'],
+                [t('overview.metricReadRatio'), metrics ? `${metrics.sqliteReadRatioPct}%` : '—'],
+                [t('overview.metricP50'), metrics ? `${metrics.p50LatencyMs} ms` : '—'],
+                [t('overview.metricP95'), metrics ? `${metrics.p95LatencyMs} ms` : '—'],
+                [t('overview.metricAuditFlushes'), metrics?.batchedAuditFlushes ?? '—'],
+                [t('overview.metricQueuedLogs'), metrics?.queuedAuditLogs ?? '—'],
+                [t('overview.metricSseClients'), metrics?.activeSseStreams ?? '—'],
               ].map(([label, value]) => (
                 <div key={String(label)} className="py-2 flex items-center justify-between gap-4">
                   <dt className="text-slate-400">{label}</dt>
@@ -1854,22 +1901,22 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           <div className="bg-[#111827] border border-emerald-800/50 rounded-lg p-4 flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
-              <div className="text-xs font-semibold text-emerald-300">Saudável</div>
-              <div className="text-[11px] font-mono text-slate-400">Latência média &lt; 100 ms</div>
+              <div className="text-xs font-semibold text-emerald-300">{t('healthPanel.filterHealthy')}</div>
+              <div className="text-[11px] font-mono text-slate-400">{t('overview.latHealthyDesc')}</div>
             </div>
           </div>
           <div className="bg-[#111827] border border-amber-700/50 rounded-lg p-4 flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
             <div>
-              <div className="text-xs font-semibold text-amber-300">Atenção</div>
-              <div className="text-[11px] font-mono text-slate-400">Latência média 100–299 ms</div>
+              <div className="text-xs font-semibold text-amber-300">{t('healthPanel.filterDegraded')}</div>
+              <div className="text-[11px] font-mono text-slate-400">{t('overview.latDegradedDesc')}</div>
             </div>
           </div>
           <div className="bg-[#111827] border border-red-800/50 rounded-lg p-4 flex items-center gap-3">
             <AlertOctagon className="w-5 h-5 text-red-400 shrink-0" />
             <div>
-              <div className="text-xs font-semibold text-red-300">Crítica</div>
-              <div className="text-[11px] font-mono text-slate-400">Latência média ≥ 300 ms</div>
+              <div className="text-xs font-semibold text-red-300">{t('healthPanel.filterCritical')}</div>
+              <div className="text-[11px] font-mono text-slate-400">{t('overview.latCriticalDesc')}</div>
             </div>
           </div>
         </div>
@@ -1895,7 +1942,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           />
         ) : (
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 text-xs text-slate-400">
-            Acesso restrito: a permissão <span className="font-mono text-slate-200">iam:audit:read</span> é necessária para visualizar alertas de segurança.
+            {t('overview.restrictedAlerts')}
           </div>
         )}
       </div>
@@ -1917,7 +1964,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           />
         ) : (
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 text-xs text-slate-400">
-            Acesso restrito: a permissão <span className="font-mono text-slate-200">iam:audit:read</span> é necessária para consultar logs de auditoria.
+            {t('overview.restrictedAudit')}
           </div>
         )}
       </div>
@@ -1933,12 +1980,12 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       {renderHeaderControls()}
 
       {/* 1. Estatísticas Gerais (Sintético) */}
-      <section aria-label="Estatísticas Gerais" className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
+      <section aria-label={t('overview.stats.title')} className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-[#F6821F]" />
-            <h2 className="text-sm font-semibold text-white">Estatísticas Gerais</h2>
-            <InfoTooltip text="Resumo ao vivo de usuários ativos, tokens JWT válidos e alertas recentes de segurança." />
+            <h2 className="text-sm font-semibold text-white">{t('overview.stats.title')}</h2>
+            <InfoTooltip text={t('overview.summaryStatsTooltip')} />
           </div>
           {onNavigateSection && (
             <button
@@ -1946,7 +1993,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
               onClick={() => go('overview-stats')}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
-              <span>Detalhar</span>
+              <span>{t('overview.detail')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}
@@ -1955,12 +2002,17 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="bg-[#090D16] border border-slate-800 rounded-md px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] text-slate-400">Usuários Ativos</div>
+              <div className="text-[11px] text-slate-400">{t('overview.activeUsersCard')}</div>
               <div className="font-mono tabular-nums text-xl font-semibold text-white">
                 {keyStats ? keyStats.activeUsers : '—'}
               </div>
               <div className="text-[10px] font-mono tabular-nums text-slate-500">
-                {keyStats ? `${keyStats.totalUsers} total · ${keyStats.mfaAdoptedUsers} 2FA` : '...'}
+                {keyStats
+                  ? t('overview.summaryTotal2fa', {
+                      total: keyStats.totalUsers,
+                      mfa: keyStats.mfaAdoptedUsers,
+                    })
+                  : '...'}
               </div>
             </div>
             <Users className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1968,12 +2020,14 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
           <div className="bg-[#090D16] border border-slate-800 rounded-md px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] text-slate-400">Tokens JWT Válidos</div>
+              <div className="text-[11px] text-slate-400">{t('overview.validJwtCard')}</div>
               <div className="font-mono tabular-nums text-xl font-semibold text-white">
                 {keyStats ? keyStats.validTokens : '—'}
               </div>
               <div className="text-[10px] font-mono tabular-nums text-slate-500">
-                {keyStats ? `${keyStats.revokedOrExpiredTokens} revogados/exp.` : '...'}
+                {keyStats
+                  ? t('overview.summaryRevokedExp', { count: keyStats.revokedOrExpiredTokens })
+                  : '...'}
               </div>
             </div>
             <KeyRound className="w-4 h-4 text-[#F6821F] shrink-0" />
@@ -1981,12 +2035,17 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
           <div className="bg-[#090D16] border border-slate-800 rounded-md px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] text-slate-400">Alertas de Segurança</div>
+              <div className="text-[11px] text-slate-400">{t('overview.securityAlertsCard')}</div>
               <div className="font-mono tabular-nums text-xl font-semibold text-white">
                 {keyStats ? keyStats.recentWarnings : '—'}
               </div>
               <div className="text-[10px] font-mono tabular-nums text-slate-500">
-                {keyStats ? `${keyStats.deniedCount} negados · ${keyStats.errorCount} erros` : '...'}
+                {keyStats
+                  ? t('overview.deniedAndErrors', {
+                      denied: keyStats.deniedCount,
+                      errors: keyStats.errorCount,
+                    })
+                  : '...'}
               </div>
             </div>
             <ShieldAlert
@@ -2014,12 +2073,12 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       </div>
 
       {/* 4. Borda e Armazenamento (Sintético) */}
-      <section aria-label="Borda e Armazenamento" className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
+      <section aria-label={t('overview.edge.title')} className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-[#F6821F]" />
-            <h2 className="text-sm font-semibold text-white">Borda e Armazenamento</h2>
-            <InfoTooltip text="Indicadores condensados de Edge Cache HIT, latências GraphQL p50/p95, leitura SQLite WAL e KV/SSE." />
+            <h2 className="text-sm font-semibold text-white">{t('overview.edge.title')}</h2>
+            <InfoTooltip text={t('overview.summaryEdgeTooltip')} />
           </div>
           {onNavigateSection && (
             <button
@@ -2027,7 +2086,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
               onClick={() => go('overview-edge')}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
-              <span>Detalhar</span>
+              <span>{t('overview.detail')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}
@@ -2048,7 +2107,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
           <div className="bg-[#090D16] border border-slate-800 rounded-md px-3 py-2">
             <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Latência (p50/p95)</span>
+              <span>{t('overview.summaryLatency')}</span>
               <Activity className="w-3 h-3 text-emerald-400" />
             </div>
             <div className="font-mono tabular-nums text-lg font-semibold text-white mt-0.5">
@@ -2061,7 +2120,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
           <div className="bg-[#090D16] border border-slate-800 rounded-md px-3 py-2">
             <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>SQLite WAL Leitura</span>
+              <span>{t('overview.summarySqliteRead')}</span>
               <Database className="w-3 h-3 text-sky-400" />
             </div>
             <div className="font-mono tabular-nums text-lg font-semibold text-white mt-0.5">
@@ -2074,14 +2133,19 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
           <div className="bg-[#090D16] border border-slate-800 rounded-md px-3 py-2">
             <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>KV & Auditoria</span>
+              <span>{t('overview.summaryKvAudit')}</span>
               <Radio className="w-3 h-3 text-slate-400" />
             </div>
             <div className="font-mono tabular-nums text-lg font-semibold text-white mt-0.5">
               {metrics ? `${metrics.kvVersionReads}` : '—'}
             </div>
             <div className="text-[10px] font-mono tabular-nums text-slate-500 truncate">
-              {metrics ? `${metrics.batchedAuditFlushes} lotes · ${metrics.activeSseStreams} SSE` : '...'}
+              {metrics
+                ? t('overview.summaryBatchesSse', {
+                    batches: metrics.batchedAuditFlushes,
+                    streams: metrics.activeSseStreams,
+                  })
+                : '...'}
             </div>
           </div>
         </div>
@@ -2089,12 +2153,12 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
       {/* 5 & 6. Histórico de Saúde + Alertas Recentes (Sintéticos em 2 colunas) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <section aria-label="Histórico de Saúde (Resumo)" className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
+        <section aria-label={t('overview.summaryHealthTitle')} className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-[#F6821F]" />
-              <h2 className="text-sm font-semibold text-white">Histórico de Saúde</h2>
-              <InfoTooltip text="Últimas transições de latência do sistema persistidas no banco." />
+              <h2 className="text-sm font-semibold text-white">{t('overview.summaryHealthTitle')}</h2>
+              <InfoTooltip text={t('overview.summaryHealthTooltip')} />
               <span className="text-[11px] font-mono tabular-nums text-slate-400">· {healthHistory.length}</span>
             </div>
             {onNavigateSection && (
@@ -2103,13 +2167,13 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                 onClick={() => go('overview-health')}
                 className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
               >
-                <span>Detalhar</span>
+                <span>{t('overview.detail')}</span>
                 <ArrowRight className="w-3 h-3" />
               </button>
             )}
           </div>
           {compactHealthRows.length === 0 ? (
-            <div className="px-4 py-5 text-center text-xs text-slate-500">Nenhuma transição registrada.</div>
+            <div className="px-4 py-5 text-center text-xs text-slate-500">{t('overview.noTransitions')}</div>
           ) : (
             <div className="divide-y divide-slate-800/60">
               {compactHealthRows.map((ev) => (
@@ -2125,14 +2189,18 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                               : 'text-emerald-400'
                         }
                       >
-                        {ev.newStatus === 'critical' ? 'Crítica' : ev.newStatus === 'degraded' ? 'Atenção' : 'Saudável'}
+                        {ev.newStatus === 'critical'
+                          ? t('healthPanel.filterCritical')
+                          : ev.newStatus === 'degraded'
+                            ? t('healthPanel.filterDegraded')
+                            : t('healthPanel.filterHealthy')}
                       </span>
                       <span className="text-slate-500">·</span>
                       <span className="text-slate-300 truncate">{ev.reason}</span>
                     </div>
                   </div>
                   <div className="font-mono tabular-nums text-[11px] text-slate-400 whitespace-nowrap shrink-0">
-                    {ev.avgLatencyMs.toFixed(1)}ms · {new Date(ev.createdAt).toLocaleTimeString('pt-BR')}
+                    {ev.avgLatencyMs.toFixed(1)}ms · {new Date(ev.createdAt).toLocaleTimeString(locale)}
                   </div>
                 </div>
               ))}
@@ -2152,12 +2220,12 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       </div>
 
       {/* 7. Eventos de Auditoria (Sintético: últimos 5 registros) */}
-      <section aria-label="Eventos de Auditoria" className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
+      <section aria-label={t('overview.auditEventsTitle')} className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#F6821F]" />
-            <h2 className="text-sm font-semibold text-white">Eventos de Auditoria</h2>
-            <InfoTooltip text="Resumo dos 5 eventos de auditoria mais recentes. Abra o submenu para filtros completos, busca e CSV." />
+            <h2 className="text-sm font-semibold text-white">{t('overview.auditEventsTitle')}</h2>
+            <InfoTooltip text={t('overview.auditEventsTooltip')} />
           </div>
           {canReadAuditLogs && onNavigateSection && (
             <button
@@ -2165,33 +2233,33 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
               onClick={() => go('overview-audit')}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
-              <span>Detalhar</span>
+              <span>{t('overview.detail')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}
         </div>
         {compactAuditRows.length === 0 ? (
           <div className="px-4 py-5 text-center text-xs text-slate-500">
-            Nenhum evento de auditoria recente disponível para este perfil.
+            {t('overview.noAuditEvents')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#090D16]/60 border-b border-slate-800 text-[11px] text-slate-400">
                 <tr>
-                  <th className="py-2 px-4 font-medium">Horário</th>
-                  <th className="py-2 px-4 font-medium">Ação</th>
-                  <th className="py-2 px-4 font-medium">Ator</th>
-                  <th className="py-2 px-4 font-medium">Sistema</th>
-                  <th className="py-2 px-4 font-medium">Status</th>
-                  <th className="py-2 px-4 font-medium text-right">Duração</th>
+                  <th className="py-2 px-4 font-medium">{t('overview.colTime')}</th>
+                  <th className="py-2 px-4 font-medium">{t('overview.colAction')}</th>
+                  <th className="py-2 px-4 font-medium">{t('overview.colActor')}</th>
+                  <th className="py-2 px-4 font-medium">{t('overview.colSystem')}</th>
+                  <th className="py-2 px-4 font-medium">{t('overview.colStatus')}</th>
+                  <th className="py-2 px-4 font-medium text-right">{t('overview.colDuration')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
                 {compactAuditRows.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-800/30">
                     <td className="py-2 px-4 tabular-nums text-slate-400 whitespace-nowrap">
-                      {new Date(log.createdAt).toLocaleTimeString('pt-BR')}
+                      {new Date(log.createdAt).toLocaleTimeString(locale)}
                     </td>
                     <td className="py-2 px-4 text-slate-200 truncate max-w-[220px]">{log.action}</td>
                     <td className="py-2 px-4 text-slate-400 truncate max-w-[180px]">{log.actorMasked}</td>
@@ -2206,7 +2274,11 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                               : 'text-red-400'
                         }
                       >
-                        {log.status === 'success' ? 'Sucesso' : log.status === 'denied' ? 'Negado' : 'Erro'}
+                        {log.status === 'success'
+                          ? t('audit.statusSuccess')
+                          : log.status === 'denied'
+                            ? t('audit.statusDenied')
+                            : t('audit.statusError')}
                       </span>
                     </td>
                     <td className="py-2 px-4 text-right tabular-nums text-slate-300 whitespace-nowrap">

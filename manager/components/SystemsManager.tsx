@@ -12,6 +12,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Edit3, Trash2, Key, ShieldCheck, X, Link2 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
 import type { IamSystem } from '../domains/Identity';
 
@@ -72,6 +73,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
   onOpenPlatformSettings,
   onSystemsChanged,
 }) => {
+  const { t } = useLocale();
   const [systems, setSystems] = useState<IamSystem[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<IamSystem | null>(null);
@@ -101,7 +103,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
       });
       setSystems(data.systems);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao listar sistemas via GraphQL.');
+      onNotify(err instanceof Error ? err.message : t('systems.errList'));
     } finally {
       setLoading(false);
     }
@@ -168,7 +170,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteSystems) {
-      onNotify('Permissão iam:systems:write necessária para alterar sistemas.', 'warning');
+      onNotify(t('systems.errPermWrite'), 'warning');
       return;
     }
     const redirectUris = redirectUrisText
@@ -202,7 +204,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
           `,
           variables: { id: editing.id, input },
         });
-        onNotify(`Sistema "${name}" atualizado via GraphQL e políticas na borda versionadas.`);
+        onNotify(t('systems.notifyUpdated', { name }));
       } else {
         await gqlRequest({
           token,
@@ -220,20 +222,20 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
             },
           },
         });
-        onNotify(`Sistema OAuth 2.0 "${name}" criado via GraphQL.`);
+        onNotify(t('systems.notifyCreated', { name }));
       }
       setEditing(null);
       setCreating(false);
       await fetchSystems();
       onSystemsChanged();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao salvar sistema.');
+      onNotify(err instanceof Error ? err.message : t('systems.errSave'));
     }
   };
 
   const handleDelete = async (sys: IamSystem) => {
     if (!canWriteSystems) {
-      onNotify('Permissão iam:systems:write necessária para remover sistemas.', 'warning');
+      onNotify(t('systems.errPermDelete'), 'warning');
       return;
     }
     try {
@@ -251,13 +253,13 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
       await fetchSystems();
       onSystemsChanged();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao remover sistema.');
+      onNotify(err instanceof Error ? err.message : t('systems.errDelete'));
     }
   };
 
   const handleRotateSecret = async (sys: IamSystem) => {
     if (!canWriteSystems) {
-      onNotify('Permissão iam:systems:write necessária para rotacionar secrets.', 'warning');
+      onNotify(t('systems.errPermRotate'), 'warning');
       return;
     }
     try {
@@ -274,9 +276,9 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
         variables: { id: sys.id },
       });
       setRotatedSecret(data.rotateSystemSecret);
-      onNotify(`Secret OAuth 2.0 rotacionado para ${sys.name}.`);
+      onNotify(t('systems.notifyRotated', { name: sys.name }));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao rotacionar secret.');
+      onNotify(err instanceof Error ? err.message : t('systems.errRotate'));
     }
   };
 
@@ -288,15 +290,15 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-xl font-semibold text-white">Sistemas Gerenciados</h1>
-          <InfoTooltip text="Gerenciamento via GraphQL de aplicações clientes, TTL de JWT, 2FA obrigatório e cache distribuído por sistema." />
+          <h1 className="font-display text-xl font-semibold text-white">{t('systems.title')}</h1>
+          <InfoTooltip text={t('systems.tooltip')} />
         </div>
         {canWriteSystems && (
           <button
             type="button"
             onClick={openCreateModal}
-            aria-label="Criar novo sistema"
-            title="Criar novo sistema"
+            aria-label={t('systems.new')}
+            title={t('systems.new')}
             className="relative group flex items-center justify-center p-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md transition-colors shrink-0"
           >
             <Plus className="w-4 h-4" />
@@ -304,7 +306,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
               role="tooltip"
               className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
             >
-              Criar novo sistema
+              {t('systems.new')}
             </span>
           </button>
         )}
@@ -317,25 +319,25 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
           <table className="w-full text-left border-collapse">
             <thead className="border-b border-slate-800 text-[11px] text-slate-400">
               <tr>
-                <th className="py-3 px-4 font-medium">Nome</th>
-                <th className="py-3 px-4 font-medium">Identificador</th>
-                <th className="py-3 px-4 font-medium" title="chave">Sistema</th>
-                <th className="py-3 px-4 font-medium">Cliente</th>
-                <th className="py-3 px-4 font-medium">Status</th>
-                <th className="py-3 px-4 font-medium">Policiamento</th>
-                <th className="py-3 px-4 font-medium">Algorítmo</th>
-                <th className="py-3 px-4 font-medium">Expiração</th>
-                <th className="py-3 px-4 font-medium">Segurança</th>
-                <th className="py-3 px-4 font-medium">Cache</th>
-                <th className="py-3 px-4 font-medium text-right">Usuários</th>
-                <th className="py-3 px-4 font-medium text-right">Ações</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colName')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colSlug')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colSystemId')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colClientId')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colStatus')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colPolicy')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colAlg')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colExpiration')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colSecurity')}</th>
+                <th className="py-3 px-4 font-medium">{t('systems.colCache')}</th>
+                <th className="py-3 px-4 font-medium text-right">{t('systems.colUsers')}</th>
+                <th className="py-3 px-4 font-medium text-right">{t('systems.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-xs">
               {loading ? (
                 <tr>
                   <td colSpan={12} className="py-8 text-center text-slate-500">
-                    Consultando sistemas via GraphQL...
+                    {t('systems.loading')}
                   </td>
                 </tr>
               ) : (
@@ -344,13 +346,13 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                     <td className="py-3 px-4 font-medium text-white whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         <span>{sys.name}</span>
-                        {sys.id === 'identity-secure-gate' && (
-                          <span className="text-[11px] font-normal text-slate-400">· Principal</span>
+                        {sys.id === 'identity-provider' && (
+                          <span className="text-[11px] font-normal text-slate-400">· {t('systems.primaryBadge')}</span>
                         )}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">{sys.slug}</td>
-                    <td className="py-3 px-4 font-mono text-slate-400 whitespace-nowrap" title="chave">
+                    <td className="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">
                       {sys.id}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">{sys.clientId}</td>
@@ -362,7 +364,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                             : 'text-red-400 font-medium'
                         }
                       >
-                        {sys.status === 'active' ? 'Ativo' : 'Inativo'}
+                        {sys.status === 'active' ? t('systems.active') : t('systems.disabled')}
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-slate-300 whitespace-nowrap">
@@ -376,8 +378,8 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                       <div className="inline-flex items-center gap-2">
                         <span
                           tabIndex={0}
-                          aria-label={sys.requireMfa ? 'Obrigatório' : 'Opcional'}
-                          title={sys.requireMfa ? 'Obrigatório' : 'Opcional'}
+                          aria-label={sys.requireMfa ? t('systems.mfaRequired') : t('systems.mfaOptional')}
+                          title={sys.requireMfa ? t('systems.mfaRequired') : t('systems.mfaOptional')}
                           className="relative group inline-flex items-center justify-center focus:outline-none"
                         >
                           <ShieldCheck
@@ -387,13 +389,13 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                             role="tooltip"
                             className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
                           >
-                            {sys.requireMfa ? 'Obrigatório' : 'Opcional'}
+                            {sys.requireMfa ? t('systems.mfaRequired') : t('systems.mfaOptional')}
                           </span>
                         </span>
                         <span className="font-mono text-[11px] text-slate-400">
                           {sys.allowedMfaMethods && sys.allowedMfaMethods.length > 0
                             ? sys.allowedMfaMethods.map((m) => m.toUpperCase()).join(', ')
-                            : 'Nenhum'}
+                            : t('systems.mfaNone')}
                         </span>
                       </div>
                     </td>
@@ -409,7 +411,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRotateSecret(sys)}
-                            title="Rotacionar Client Secret"
+                            title={t('systems.rotateSecret')}
                             className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-amber-400 transition-colors"
                           >
                             <Key className="w-3.5 h-3.5" />
@@ -417,27 +419,27 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditModal(sys)}
-                            title="Editar Sistema"
+                            title={t('systems.edit')}
                             className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
-                          {sys.id === 'identity-secure-gate' && onOpenPlatformSettings && (
+                          {sys.id === 'identity-provider' && onOpenPlatformSettings && (
                             <button
                               type="button"
                               onClick={onOpenPlatformSettings}
-                              title="Configurações da Plataforma vinculadas"
-                              aria-label="Configurações da Plataforma vinculadas"
+                              title={t('systems.linkedPlatformSettings')}
+                              aria-label={t('systems.linkedPlatformSettings')}
                               className="p-1.5 rounded hover:bg-slate-800 text-[#F6821F] hover:text-amber-300 transition-colors"
                             >
                               <Link2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          {sys.id !== 'identity-secure-gate' && (
+                          {sys.id !== 'identity-provider' && (
                             <button
                               type="button"
                               onClick={() => handleDelete(sys)}
-                              title="Remover Sistema"
+                              title={t('systems.delete')}
                               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-red-400 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -445,7 +447,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                           )}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-500">Somente leitura</span>
+                        <span className="text-[11px] text-slate-500">{t('systems.readOnly')}</span>
                       )}
                     </td>
                   </tr>
@@ -462,7 +464,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
           <div className="max-w-2xl w-full bg-[#111827] border border-slate-700 rounded-lg p-6 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-display text-base font-semibold text-white">
-                {editing ? `Editar Sistema: ${editing.name}` : 'Criar Sistema'}
+                {editing ? t('systems.modalEditTitle', { name: editing.name }) : t('systems.modalCreateTitle')}
               </h3>
               <button
                 type="button"
@@ -477,11 +479,11 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
-              {editing?.id === 'identity-secure-gate' && (
+              {editing?.id === 'identity-provider' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-slate-800 bg-[#090D16] text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
                     <Link2 className="w-3.5 h-3.5 text-[#F6821F] shrink-0" />
-                    Nome e Descrição sincronizados com Configurações → Plataforma e manifest.json.
+                    {t('systems.syncBanner')}
                   </span>
                   {onOpenPlatformSettings && (
                     <button
@@ -492,14 +494,14 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                       }}
                       className="text-xs font-medium text-[#F6821F] hover:underline whitespace-nowrap"
                     >
-                      Abrir Plataforma
+                      {t('systems.openPlatform')}
                     </button>
                   )}
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Nome</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.colName')}</label>
                   <input
                     type="text"
                     required
@@ -510,12 +512,12 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Identificador</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.colSlug')}</label>
                   <input
                     type="text"
                     required
                     pattern="[A-Za-z0-9_-]+"
-                    title="Apenas caracteres alfanuméricos, '-' e '_'"
+                    title={t('systems.slugTitle')}
                     value={slug}
                     onChange={(e) => setSlug(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
                     placeholder="ex: partners-portal"
@@ -526,7 +528,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Sistema</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.colSystemId')}</label>
                   <input
                     type="text"
                     readOnly
@@ -536,7 +538,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Cliente</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.colClientId')}</label>
                   <input
                     type="text"
                     readOnly
@@ -548,7 +550,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Descrição</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.description')}</label>
                 <input
                   type="text"
                   value={description}
@@ -559,7 +561,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Expiração JWT (segundos)</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.jwtTtlLabel')}</label>
                   <input
                     type="number"
                     min={60}
@@ -571,18 +573,18 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Algoritmo JWT</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.jwtAlgLabel')}</label>
                   <select
                     value={signingAlg}
                     onChange={(e) => setSigningAlg(e.target.value as 'RS256' | 'HS256')}
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-sm text-white"
                   >
-                    <option value="RS256">RS256 (Assimétrico + JWKS)</option>
-                    <option value="HS256">HS256 (HMAC Borda)</option>
+                    <option value="RS256">{t('systems.algRs256')}</option>
+                    <option value="HS256">{t('systems.algHs256')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Edge Cache TTL (seg)</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.edgeCacheLabel')}</label>
                   <input
                     type="number"
                     min={0}
@@ -597,7 +599,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Versão Política LGPD/GDPR</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.privacyVersionLabel')}</label>
                   <input
                     type="text"
                     value={privacyPolicyVersion}
@@ -606,20 +608,20 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Status</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.colStatus')}</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as 'active' | 'disabled')}
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-sm text-white"
                   >
-                    <option value="active">Ativo</option>
-                    <option value="disabled">Desativado</option>
+                    <option value="active">{t('systems.active')}</option>
+                    <option value="disabled">{t('systems.statusDisabledOption')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Redirect URIs (uma por linha)</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.redirectUrisLabel')}</label>
                 <textarea
                   rows={2}
                   value={redirectUrisText}
@@ -636,11 +638,11 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                     onChange={(e) => setRequireMfa(e.target.checked)}
                     className="rounded border-slate-700 bg-[#090D16] text-[#F6821F]"
                   />
-                  <span>Exigir 2FA (TOTP/SMS) após login neste sistema</span>
+                  <span>{t('systems.requireMfaCheck')}</span>
                 </label>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-slate-400">IdPs:</span>
+                  <span className="text-slate-400">{t('systems.idpsLabel')}</span>
                   {['google', 'github', 'oidc_generic', 'entra_saml'].map((idp) => (
                     <button
                       key={idp}
@@ -667,13 +669,13 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   }}
                   className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                 >
-                  Cancelar
+                  {t('systems.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                 >
-                  {editing ? 'Salvar' : 'Criar Sistema'}
+                  {editing ? t('systems.save') : t('systems.createSubmit')}
                 </button>
               </div>
             </form>
@@ -689,7 +691,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
               <div className="flex items-center gap-2">
                 <Key className="w-4 h-4 text-amber-400" />
                 <h3 className="font-display text-base font-semibold text-white">
-                  Novo Client Secret Gerado (Exibição Única)
+                  {t('systems.rotatedTitle')}
                 </h3>
               </div>
               <button
@@ -701,7 +703,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
               </button>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Armazene este segredo em local seguro agora. Por segurança, o hash é salvo no banco e o valor completo não poderá ser exibido novamente.
+              {t('systems.rotatedDesc')}
             </p>
             <div className="bg-[#090D16] border border-slate-800 rounded-md p-3.5 space-y-2 text-xs font-mono">
               <div className="text-slate-400">
@@ -717,7 +719,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                 onClick={() => setRotatedSecret(null)}
                 className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
               >
-                Entendi e Copiei
+                {t('systems.rotatedAck')}
               </button>
             </div>
           </div>

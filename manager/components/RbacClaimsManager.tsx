@@ -12,6 +12,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Save, Shield, Edit3, X, KeyRound } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
 import type { IamSystem, Permission, Role } from '../domains/Identity';
 
@@ -53,8 +54,9 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   canWriteRoles = false,
   onNotify,
 }) => {
+  const { t } = useLocale();
   const [systems, setSystems] = useState<IamSystem[]>([]);
-  const [selectedSystemId, setSelectedSystemId] = useState('identity-secure-gate');
+  const [selectedSystemId, setSelectedSystemId] = useState('identity-provider');
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
@@ -98,7 +100,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
       const activeRole = data.rolesBySystem.find((r) => r.id === targetId) || data.rolesBySystem[0];
       setSelectedRoleId(activeRole ? activeRole.id : '');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao carregar matriz RBAC.');
+      onNotify(err instanceof Error ? err.message : t('rbac.errLoad'));
     }
   };
 
@@ -126,7 +128,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteRoles) {
-      onNotify('Permissão iam:roles:write necessária para editar roles.', 'warning');
+      onNotify(t('rbac.errPermEdit'), 'warning');
       return;
     }
     if (!editingRoleId) return;
@@ -151,18 +153,18 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
           claims: claimsDraft.filter((c) => c.claimKey.trim() !== ''),
         },
       });
-      onNotify(`Role "${roleName}", permissões e claims salvos no SQLite via GraphQL.`);
+      onNotify(t('rbac.notifySaved', { name: roleName }));
       setEditingRoleModal(false);
       await loadRbac(selectedSystemId, editingRoleId);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao salvar role.');
+      onNotify(err instanceof Error ? err.message : t('rbac.errSaveRole'));
     }
   };
 
   const handleCreatePermission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteRoles) {
-      onNotify('Permissão iam:roles:write necessária para criar permissões.', 'warning');
+      onNotify(t('rbac.errPermCreatePerm'), 'warning');
       return;
     }
     if (!newPermCode.trim()) return;
@@ -180,17 +182,17 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
       setNewPermCode('');
       setNewPermDesc('');
       setCreatingPermModal(false);
-      onNotify('Permissão criada no sistema.');
+      onNotify(t('rbac.notifyPermCreated'));
       await loadRbac(selectedSystemId);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao criar permissão.');
+      onNotify(err instanceof Error ? err.message : t('rbac.errCreatePerm'));
     }
   };
 
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteRoles) {
-      onNotify('Permissão iam:roles:write necessária para criar roles.', 'warning');
+      onNotify(t('rbac.errPermCreateRole'), 'warning');
       return;
     }
     if (!newRoleName.trim()) return;
@@ -214,16 +216,16 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
       setNewRoleName('');
       setNewRoleDesc('');
       setCreatingRoleModal(false);
-      onNotify(`Role "${data.createRole.name}" criada.`);
+      onNotify(t('rbac.notifyRoleCreated', { name: data.createRole.name }));
       await loadRbac(selectedSystemId, data.createRole.id);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao criar role.');
+      onNotify(err instanceof Error ? err.message : t('rbac.errCreateRole'));
     }
   };
 
   const handleDeleteRole = async (id: string) => {
     if (!canWriteRoles) {
-      onNotify('Permissão iam:roles:write necessária para remover roles.', 'warning');
+      onNotify(t('rbac.errPermDeleteRole'), 'warning');
       return;
     }
     try {
@@ -233,11 +235,11 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
         query: `mutation DeleteRole($id: ID!) { deleteRole(id: $id) { success message } }`,
         variables: { id },
       });
-      onNotify('Role removida via GraphQL.');
+      onNotify(t('rbac.notifyRoleDeleted'));
       if (selectedRoleId === id) setSelectedRoleId('');
       await loadRbac(selectedSystemId);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao remover role.');
+      onNotify(err instanceof Error ? err.message : t('rbac.errDeleteRole'));
     }
   };
 
@@ -246,10 +248,10 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
 
   // Live JWT Payload Preview constructed from inspected role
   const previewJwtPayload = {
-    iss: 'https://isg.edge.local',
+    iss: 'https://idp.edge.local',
     sub: 'usr-exemplo-01',
-    aud: currentSystem?.slug || 'identity-gate',
-    sys: currentSystem?.slug || 'identity-gate',
+    aud: currentSystem?.slug || 'identity-provider',
+    sys: currentSystem?.slug || 'identity-provider',
     roles: inspectedRole ? [inspectedRole.name] : [],
     permissions: inspectedRole ? inspectedRole.permissions.map((p) => p.code) : [],
     claims: inspectedRole
@@ -271,8 +273,8 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-xl font-semibold text-white">Permissões de Acesso</h1>
-          <InfoTooltip text="Inspecione o catálogo RBAC por sistema e abra os popups para configurar roles, permissões atômicas e claims personalizadas." />
+          <h1 className="font-display text-xl font-semibold text-white">{t('rbac.title')}</h1>
+          <InfoTooltip text={t('rbac.tooltip')} />
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <select
@@ -301,7 +303,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#111827] border border-slate-700 hover:border-slate-500 text-slate-200 rounded-md"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Nova Permissão</span>
+                <span>{t('rbac.newPerm')}</span>
               </button>
               <button
                 type="button"
@@ -313,7 +315,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Nova Role</span>
+                <span>{t('rbac.newRole')}</span>
               </button>
             </>
           )}
@@ -325,7 +327,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
         <div className="lg:col-span-4 space-y-5">
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Funções do Sistema</h2>
+              <h2 className="text-sm font-semibold text-white">{t('rbac.rolesListTitle')}</h2>
               <span className="text-[11px] font-mono tabular-nums text-slate-400">{roles.length}</span>
             </div>
             <div className="space-y-1.5">
@@ -342,7 +344,8 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   <div className="min-w-0">
                     <div className="font-mono font-medium truncate">{r.name}</div>
                     <div className="text-[11px] text-slate-400">
-                      {r.permissions.length} permissões · {r.claims.length} claims {r.isDefault ? '· padrão' : ''}
+                      {t('rbac.roleSummary', { perms: r.permissions.length, claims: r.claims.length })}{' '}
+                      {r.isDefault ? `· ${t('rbac.defaultTag')}` : ''}
                     </div>
                   </div>
                   {canWriteRoles && (
@@ -354,7 +357,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                           openEditRoleModal(r);
                         }}
                         className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-slate-800"
-                        title="Configurar Role, Permissões e Claims"
+                        title={t('rbac.configureRoleTooltip')}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -365,7 +368,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                           void handleDeleteRole(r.id);
                         }}
                         className="p-1.5 text-slate-500 hover:text-red-400 rounded hover:bg-slate-800"
-                        title="Remover Role"
+                        title={t('rbac.removeRoleTooltip')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -374,14 +377,14 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 </div>
               ))}
               {roles.length === 0 && (
-                <div className="py-4 text-center text-xs text-slate-500">Nenhuma role definida neste sistema.</div>
+                <div className="py-4 text-center text-xs text-slate-500">{t('rbac.noRoles')}</div>
               )}
             </div>
           </div>
 
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Permissões Atômicas</h2>
+              <h2 className="text-sm font-semibold text-white">{t('rbac.atomicPermsTitle')}</h2>
               <span className="text-[11px] font-mono tabular-nums text-slate-400">{permissions.length}</span>
             </div>
             <div className="space-y-1.5 max-h-64 overflow-y-auto">
@@ -395,7 +398,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 </div>
               ))}
               {permissions.length === 0 && (
-                <div className="py-4 text-center text-xs text-slate-500">Nenhuma permissão cadastrada.</div>
+                <div className="py-4 text-center text-xs text-slate-500">{t('rbac.noPerms')}</div>
               )}
             </div>
           </div>
@@ -411,8 +414,8 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   <div>
                     <h2 className="text-sm font-semibold text-white font-mono">{inspectedRole.name}</h2>
                     <p className="text-xs text-slate-400">
-                      {inspectedRole.description || 'Sem descrição'}
-                      {inspectedRole.isDefault ? ' · Role padrão no provisionamento JIT' : ''}
+                      {inspectedRole.description || t('rbac.noDescription')}
+                      {inspectedRole.isDefault ? ` · ${t('rbac.defaultJitTag')}` : ''}
                     </p>
                   </div>
                 </div>
@@ -422,14 +425,14 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Configurar Role e Claims</span>
+                  <span>{t('rbac.configureRoleBtn')}</span>
                 </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <div className="text-xs font-medium text-slate-300">
-                    Permissões Atribuídas ({inspectedRole.permissions.length})
+                    {t('rbac.assignedPermsTitle', { count: inspectedRole.permissions.length })}
                   </div>
                   <div className="bg-[#090D16] border border-slate-800 rounded-md p-3 space-y-1.5 max-h-48 overflow-y-auto">
                     {inspectedRole.permissions.length > 0 ? (
@@ -440,14 +443,14 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                         </div>
                       ))
                     ) : (
-                      <div className="text-xs text-slate-500">Nenhuma permissão vinculada a esta role.</div>
+                      <div className="text-xs text-slate-500">{t('rbac.noAssignedPerms')}</div>
                     )}
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <div className="text-xs font-medium text-slate-300">
-                    Claims Personalizadas ({inspectedRole.claims.length})
+                    {t('rbac.customClaimsTitle', { count: inspectedRole.claims.length })}
                   </div>
                   <div className="bg-[#090D16] border border-slate-800 rounded-md p-3 space-y-1.5 max-h-48 overflow-y-auto">
                     {inspectedRole.claims.length > 0 ? (
@@ -460,7 +463,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                         </div>
                       ))
                     ) : (
-                      <div className="text-xs text-slate-500">Nenhuma claim personalizada vinculada.</div>
+                      <div className="text-xs text-slate-500">{t('rbac.noCustomClaims')}</div>
                     )}
                   </div>
                 </div>
@@ -468,7 +471,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
             </div>
           ) : (
             <div className="bg-[#111827] border border-slate-800 rounded-lg p-8 text-center text-xs text-slate-400">
-              Selecione ou crie uma Role para visualizar permissões e claims.
+              {t('rbac.selectOrCreateRole')}
             </div>
           )}
 
@@ -477,7 +480,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-[#F6821F]" />
-                <h3 className="text-sm font-semibold text-white">Pré-visualização do Payload JWT Emitido</h3>
+                <h3 className="text-sm font-semibold text-white">{t('rbac.jwtPreviewTitle')}</h3>
               </div>
               <span className="text-xs font-mono text-slate-400">
                 {currentSystem?.signingAlg || 'RS256'} · exp +{currentSystem?.jwtTtlSeconds || 3600}s
@@ -495,7 +498,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-[#111827] border border-slate-700 rounded-lg p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-display text-base font-semibold text-white">Nova Role</h3>
+              <h3 className="font-display text-base font-semibold text-white">{t('rbac.modalNewRoleTitle')}</h3>
               <button
                 type="button"
                 onClick={() => setCreatingRoleModal(false)}
@@ -506,7 +509,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
             </div>
             <form onSubmit={handleCreateRole} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Nome da Role</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('rbac.roleNameLabel')}</label>
                 <input
                   type="text"
                   required
@@ -517,12 +520,12 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Descrição</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('rbac.roleDescLabel')}</label>
                 <input
                   type="text"
                   value={newRoleDesc}
                   onChange={(e) => setNewRoleDesc(e.target.value)}
-                  placeholder="Escopo de atuação da função"
+                  placeholder={t('rbac.roleDescPlaceholder')}
                   className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs text-white"
                 />
               </div>
@@ -532,13 +535,13 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   onClick={() => setCreatingRoleModal(false)}
                   className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                 >
-                  Cancelar
+                  {t('rbac.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                 >
-                  Criar Role
+                  {t('rbac.createRoleBtn')}
                 </button>
               </div>
             </form>
@@ -551,7 +554,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-[#111827] border border-slate-700 rounded-lg p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-display text-base font-semibold text-white">Nova Permissão Atômica</h3>
+              <h3 className="font-display text-base font-semibold text-white">{t('rbac.modalNewPermTitle')}</h3>
               <button
                 type="button"
                 onClick={() => setCreatingPermModal(false)}
@@ -562,7 +565,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
             </div>
             <form onSubmit={handleCreatePermission} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Código da Permissão</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('rbac.permCodeLabel')}</label>
                 <input
                   type="text"
                   required
@@ -573,12 +576,12 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Descrição</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('rbac.roleDescLabel')}</label>
                 <input
                   type="text"
                   value={newPermDesc}
                   onChange={(e) => setNewPermDesc(e.target.value)}
-                  placeholder="Permite exportar faturas em CSV/PDF"
+                  placeholder={t('rbac.permDescPlaceholder')}
                   className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs text-white"
                 />
               </div>
@@ -588,13 +591,13 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   onClick={() => setCreatingPermModal(false)}
                   className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                 >
-                  Cancelar
+                  {t('rbac.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                 >
-                  Adicionar Permissão
+                  {t('rbac.addPermBtn')}
                 </button>
               </div>
             </form>
@@ -609,7 +612,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-[#F6821F]" />
-                <h3 className="font-display text-base font-semibold text-white">Configurar Role, Permissões e Claims</h3>
+                <h3 className="font-display text-base font-semibold text-white">{t('rbac.modalEditRoleTitle')}</h3>
               </div>
               <button
                 type="button"
@@ -623,7 +626,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
             <form onSubmit={handleSaveRole} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Nome da Role</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('rbac.roleNameLabel')}</label>
                   <input
                     type="text"
                     required
@@ -633,7 +636,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Descrição</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('rbac.roleDescLabel')}</label>
                   <input
                     type="text"
                     value={roleDesc}
@@ -650,12 +653,12 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   onChange={(e) => setRoleIsDefault(e.target.checked)}
                   className="rounded border-slate-700 bg-[#090D16]"
                 />
-                <span>Atribuir como função padrão para novos usuários e provisionamento JIT</span>
+                <span>{t('rbac.setAsDefaultLabel')}</span>
               </label>
 
               {/* Permissions Checklist */}
               <div className="space-y-2">
-                <div className="text-xs font-medium text-slate-300">Permissões Vinculadas</div>
+                <div className="text-xs font-medium text-slate-300">{t('rbac.linkedPermsLabel')}</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
                   {permissions.map((perm) => {
                     const checked = selectedPermIds.includes(perm.id);
@@ -691,7 +694,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
               {/* Custom Claims Builder */}
               <div className="space-y-2.5 pt-3 border-t border-slate-800">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-300">Claims Personalizadas no JWT</span>
+                  <span className="text-xs font-medium text-slate-300">{t('rbac.customClaimsJwtLabel')}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -699,7 +702,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                     }
                     className="text-xs text-[#F6821F] hover:underline"
                   >
-                    + Adicionar Claim
+                    {t('rbac.addClaimBtn')}
                   </button>
                 </div>
 
@@ -707,7 +710,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                     <input
                       type="text"
-                      placeholder="chave (ex: tenant_tier)"
+                      placeholder={t('rbac.claimKeyPlaceholder')}
                       value={claim.claimKey}
                       onChange={(e) => {
                         const next = [...claimsDraft];
@@ -718,7 +721,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                     />
                     <input
                       type="text"
-                      placeholder="valor"
+                      placeholder={t('rbac.claimValuePlaceholder')}
                       value={claim.claimValue}
                       onChange={(e) => {
                         const next = [...claimsDraft];
@@ -757,14 +760,14 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   onClick={() => setEditingRoleModal(false)}
                   className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                 >
-                  Cancelar
+                  {t('rbac.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Salvar</span>
+                  <span>{t('rbac.save')}</span>
                 </button>
               </div>
             </form>

@@ -24,38 +24,42 @@ import { SystemSettings, type SettingsSection } from './components/SystemSetting
 import { TokenGate } from './components/TokenGate';
 import {
   DashboardLayout,
-  IDENTITIES_SUBMENUS,
-  NAV_ITEMS,
   type DashboardToastState,
   type NavTab,
   type ToastVariant,
 } from './components/DashboardLayout';
 import { subscribeDiagnostics } from './libraries/GraphqlClient';
 import { playHealthAlertSound, unlockHealthAlertAudio } from './libraries/HealthAlertAudio';
+import { useLocale } from './hooks/UseLocale';
 import { useSessionExpiration } from './hooks/UseSessionExpiration';
 import { useSystemHealth, type SystemHealthLevel } from './hooks/UseSystemHealth';
 import type { AuthSessionState, DiagnosticHeaders, PublicPlatformConfig } from './domains/Identity';
 
-const SESSION_STORAGE_KEY = 'vektor_iam_session_v1';
+const SESSION_STORAGE_KEY = 'identity_provider_session_v1';
+const LEGACY_SESSION_STORAGE_KEY = 'secure_identity_gate_session_v1';
 
 function inferToastVariant(message: string): ToastVariant {
-  if (/erro|falha|inválid|invalido|não foi possível|sem permissão|bloquead|negad|expirad/i.test(message)) {
+  if (/erro|falha|inválid|invalido|não foi possível|sem permissão|bloquead|negad|expirad|error|failed|invalid|unable|permission|blocked|denied|expired/i.test(message)) {
     return 'error';
   }
-  if (/alerta|aviso|aguardando|desativad|revogad|atenção|anonimizad/i.test(message)) {
+  if (/alerta|aviso|aguardando|desativad|revogad|atenção|anonimizad|warning|alert|waiting|disabled|revoked|attention|anonymized/i.test(message)) {
     return 'warning';
   }
   return 'success';
 }
 
 export default function Application() {
+  const { t } = useLocale();
   const [session, setSession] = useState<AuthSessionState | null>(() => {
     try {
-      const saved = localStorage.getItem(SESSION_STORAGE_KEY);
+      const saved =
+        localStorage.getItem(SESSION_STORAGE_KEY) ??
+        localStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
       if (!saved) return null;
       const parsed = JSON.parse(saved) as AuthSessionState;
       if (new Date(parsed.expiresAt).getTime() <= Date.now()) {
         localStorage.removeItem(SESSION_STORAGE_KEY);
+        localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
         return null;
       }
       return parsed;
@@ -68,13 +72,11 @@ export default function Application() {
   const [overviewMenuExpanded, setOverviewMenuExpanded] = useState(true);
   const [identitiesMenuExpanded, setIdentitiesMenuExpanded] = useState(true);
   const [settingsMenuExpanded, setSettingsMenuExpanded] = useState(true);
-  const [shortcutChordPending, setShortcutChordPending] = useState(false);
   const [toast, setToast] = useState<DashboardToastState | null>(null);
   const [lastDiag, setLastDiag] = useState<DiagnosticHeaders | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [publicConfig, setPublicConfig] = useState<PublicPlatformConfig | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-  const chordTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     fetch('/api/public/config')
@@ -92,6 +94,7 @@ export default function Application() {
   const handleLogout = useCallback(() => {
     setSession(null);
     localStorage.removeItem(SESSION_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
   }, []);
 
   const { formattedRemaining, isExpiringSoon, showWarning, dismissWarning } = useSessionExpiration(
@@ -169,92 +172,6 @@ export default function Application() {
     [handleLogout]
   );
 
-  // Global keyboard shortcuts: 'g' followed by tab key (e.g. 'g' -> 'o' for Visão Geral, 'g' -> 's' for Sistemas)
-  useEffect(() => {
-    if (!session) return;
-
-    const isSuperAdminUser = session.user.roles.includes('super_admin');
-
-    const clearChord = () => {
-      setShortcutChordPending(false);
-      if (chordTimerRef.current !== null) {
-        window.clearTimeout(chordTimerRef.current);
-        chordTimerRef.current = null;
-      }
-    };
-
-    const handleKeyDown = (ev: KeyboardEvent) => {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-
-      const target = ev.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      const key = ev.key.toLowerCase();
-
-      if (key === 'escape') {
-        clearChord();
-        return;
-      }
-
-      if (shortcutChordPending) {
-        const hasPerm = (perm?: string) =>
-          !perm || isSuperAdminUser || session.user.permissions.includes(perm);
-        const matchedNav = NAV_ITEMS.find(
-          (item) =>
-            item.shortcut === key &&
-            (!item.adminOnly || isSuperAdminUser) &&
-            hasPerm(item.requiredPermission)
-        );
-        const matchedIdentitySub = IDENTITIES_SUBMENUS.find(
-          (sub) => sub.shortcut === key && hasPerm(sub.requiredPermission)
-        );
-        clearChord();
-        if (matchedIdentitySub) {
-          ev.preventDefault();
-          setActiveTab(matchedIdentitySub.id);
-          setIdentitiesMenuExpanded(true);
-        } else if (matchedNav) {
-          ev.preventDefault();
-          if (matchedNav.id === 'identities') {
-            setActiveTab('systems');
-            setIdentitiesMenuExpanded(true);
-          } else if (matchedNav.id === 'settings') {
-            setActiveTab('settings-environment');
-            setSettingsMenuExpanded(true);
-          } else {
-            setActiveTab(matchedNav.id);
-          }
-        }
-        return;
-      }
-
-      if (key === 'g') {
-        ev.preventDefault();
-        setShortcutChordPending(true);
-        if (chordTimerRef.current !== null) {
-          window.clearTimeout(chordTimerRef.current);
-        }
-        chordTimerRef.current = window.setTimeout(() => {
-          setShortcutChordPending(false);
-          chordTimerRef.current = null;
-        }, 1500);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [session, shortcutChordPending]);
-
   const handleAuthenticated = (nextSession: AuthSessionState) => {
     setSession(nextSession);
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
@@ -283,7 +200,7 @@ export default function Application() {
   const canWriteUsers = hasPermission('iam:users:write');
   const canWriteSystems = hasPermission('iam:systems:write');
   const canWriteRoles = hasPermission('iam:roles:write');
-  const platformName = publicConfig?.platformName || 'Identity Secure Gate';
+  const platformName = publicConfig?.platformName || 'Identity Provider';
   const platformVersion = publicConfig?.version ?? null;
   const companyName = publicConfig?.companyName || 'Smart Target';
   const copyrightYear = publicConfig?.copyrightYear || '2026';
@@ -314,7 +231,6 @@ export default function Application() {
         lastDiag={lastDiag}
         formattedRemaining={formattedRemaining}
         isExpiringSoon={isExpiringSoon}
-        shortcutChordPending={shortcutChordPending}
         overviewMenuExpanded={overviewMenuExpanded}
         onToggleOverviewMenu={() => setOverviewMenuExpanded((prev) => !prev)}
         onExpandOverviewMenu={() => setOverviewMenuExpanded(true)}
@@ -465,42 +381,42 @@ export default function Application() {
         <div
           role="dialog"
           aria-modal="false"
-          aria-label="Aviso de expiração de sessão"
-          className="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100vw-2.5rem)] bg-[#111827]/95 backdrop-blur border border-amber-500/50 rounded-lg p-4 shadow-2xl space-y-3"
+          aria-label={t('session.warningAria')}
+          className="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100vw-2.5rem)] bg-white/95 dark:bg-[#111827]/95 backdrop-blur border border-amber-500/50 rounded-lg p-4 shadow-2xl space-y-3"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2 text-amber-400">
+            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
               <Clock className="w-4 h-4 shrink-0" />
-              <h3 className="font-display text-xs font-semibold text-white">Sessão prestes a expirar</h3>
+              <h3 className="font-display text-xs font-semibold text-slate-900 dark:text-white">{t('session.expiringTitle')}</h3>
             </div>
             <button
               type="button"
               onClick={dismissWarning}
-              aria-label="Fechar aviso"
-              className="text-slate-400 hover:text-white"
+              aria-label={t('session.closeWarning')}
+              className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Seu token JWT expirará em{' '}
-            <span className="font-mono tabular-nums font-semibold text-amber-300">{formattedRemaining}</span>.
-            Salve alterações pendentes ou reautentique para renovar sua sessão.
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            {t('session.expiringBodyBefore')}{' '}
+            <span className="font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-300">{formattedRemaining}</span>.{' '}
+            {t('session.expiringBodyAfter')}
           </p>
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={dismissWarning}
-              className="px-3 py-1.5 text-xs text-slate-300 hover:text-white border border-slate-700 rounded-md"
+              className="px-3 py-1.5 text-xs text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white border border-slate-300 dark:border-slate-700 rounded-md"
             >
-              Continuar
+              {t('session.continue')}
             </button>
             <button
               type="button"
               onClick={handleLogout}
               className="px-3 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
             >
-              Reautenticar
+              {t('session.reauthenticate')}
             </button>
           </div>
         </div>

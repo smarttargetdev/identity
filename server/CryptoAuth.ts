@@ -27,7 +27,7 @@ import { db, type SystemRow, type UserRow } from './Db.ts';
 import { getPlatformSettings } from './Settings.ts';
 
 const MASTER_SECRET = process.env.IAM_MASTER_SECRET || 'smarties-gate-edge-master-secret-2026-dev-32b';
-const DEFAULT_JWT_ISSUER = process.env.IAM_JWT_ISSUER || 'https://isg.edge.local';
+const DEFAULT_JWT_ISSUER = process.env.IAM_JWT_ISSUER || 'https://idp.edge.local';
 
 interface PersistedRsaKeys {
   kid: string;
@@ -38,7 +38,7 @@ interface PersistedRsaKeys {
 let cachedRsaPrivateKey: CryptoKey | null = null;
 let cachedRsaPublicKey: CryptoKey | null = null;
 let cachedPublicJwk: JWK | null = null;
-let cachedKid = 'vektor-rs256-2026-01';
+let cachedKid = 'idp-rs256-2026-01';
 
 export async function ensureRsaKeys(): Promise<{
   kid: string;
@@ -169,7 +169,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
   otpauthUri: string;
   qrSvg: string;
 }> {
-  const issuerName = getPlatformSettings().platformName || 'Identity Secure Gate';
+  const issuerName = getPlatformSettings().platformName || 'Identity Provider';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     label: email,
@@ -194,7 +194,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
 export function verifyTotpToken(secretBase32: string, code: string): boolean {
   const cleanCode = code.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return false;
-  const issuerName = getPlatformSettings().platformName || 'Identity Secure Gate';
+  const issuerName = getPlatformSettings().platformName || 'Identity Provider';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     algorithm: 'SHA1',

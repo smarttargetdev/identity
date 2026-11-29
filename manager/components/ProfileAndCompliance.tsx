@@ -25,6 +25,7 @@ import {
   Cloud,
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
 import { useFirebase } from './FirebaseProvider';
 import type { ConsoleTheme } from '../libraries/Firebase';
@@ -110,6 +111,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
   onNotify,
   onSessionInvalidated,
 }) => {
+  const { locale, t } = useLocale();
   const [me, setMe] = useState<IamUser | null>(null);
   const [systems, setSystems] = useState<IamSystem[]>([]);
   const [compliance, setCompliance] = useState<ComplianceSummary | null>(null);
@@ -178,9 +180,9 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         defaultTab: cloudDefaultTab,
         sidebarCollapsed: cloudSidebarCollapsed,
       });
-      onNotify('Preferências sincronizadas no Cloud Firestore.');
+      onNotify(t('profile.notifyFirestoreSaved'));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao salvar no Firestore.');
+      onNotify(err instanceof Error ? err.message : t('profile.errFirestoreSave'));
     }
   };
 
@@ -206,7 +208,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         setPreferredMethodDraft(data.me.mfaPreferredMethod);
       }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao carregar perfil.');
+      onNotify(err instanceof Error ? err.message : t('profile.errLoad'));
     }
   };
 
@@ -228,10 +230,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         variables: { displayName, phoneNumber: phoneNumber || null },
       });
       setEditProfileModal(false);
-      onNotify('Dados do perfil atualizados via GraphQL.');
+      onNotify(t('profile.notifyProfileUpdated'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao atualizar perfil.');
+      onNotify(err instanceof Error ? err.message : t('profile.errUpdate'));
     }
   };
 
@@ -253,7 +255,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       setChangePasswordModal(false);
       onNotify(data.changePassword.message);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao alterar senha.');
+      onNotify(err instanceof Error ? err.message : t('profile.errChangePassword'));
     }
   };
 
@@ -271,7 +273,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       setTotpCode('');
       setTotpModal(true);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao iniciar TOTP.');
+      onNotify(err instanceof Error ? err.message : t('profile.errStartTotp'));
     }
   };
 
@@ -293,10 +295,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       setTotpSetup(null);
       setTotpCode('');
       setBackupCodes(data.verifyAndEnableTotp.backupCodes);
-      onNotify('Autenticador TOTP ativado! Salve seus códigos de backup.');
+      onNotify(t('profile.notifyTotpEnabled'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Código TOTP inválido.');
+      onNotify(err instanceof Error ? err.message : t('profile.errInvalidTotp'));
     }
   };
 
@@ -308,10 +310,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         query: `mutation DisableTotp { disableTotp { success message } }`,
       });
       setBackupCodes(null);
-      onNotify('TOTP desativado.');
+      onNotify(t('profile.notifyTotpDisabled'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao desativar TOTP.');
+      onNotify(err instanceof Error ? err.message : t('profile.errDisableTotp'));
     }
   };
 
@@ -330,9 +332,9 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         variables: { phoneNumber: smsPhoneInput },
       });
       setSmsSentPreview(data.requestSmsSetup.sandboxCodePreview);
-      onNotify(`Código SMS enviado para ${data.requestSmsSetup.maskedPhone}.`);
+      onNotify(t('profile.notifySmsSent', { phone: data.requestSmsSetup.maskedPhone }));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao enviar SMS OTP.');
+      onNotify(err instanceof Error ? err.message : t('profile.errSendSms'));
     }
   };
 
@@ -352,10 +354,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       setSmsSentPreview(null);
       setSmsCodeInput('');
       setSmsModal(false);
-      onNotify('Verificação 2FA por SMS ativada com sucesso.');
+      onNotify(t('profile.notifySmsEnabled'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Código SMS inválido.');
+      onNotify(err instanceof Error ? err.message : t('profile.errInvalidSms'));
     }
   };
 
@@ -366,10 +368,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         operationName: 'DisableSms',
         query: `mutation DisableSms { disableSms { success message } }`,
       });
-      onNotify('2FA por SMS desativado.');
+      onNotify(t('profile.notifySmsDisabled'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao desativar SMS.');
+      onNotify(err instanceof Error ? err.message : t('profile.errDisableSms'));
     }
   };
 
@@ -383,10 +385,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         variables: { method: preferredMethodDraft },
       });
       setMfaPrefModal(false);
-      onNotify(`Método 2FA preferencial definido para ${preferredMethodDraft.toUpperCase()}.`);
+      onNotify(t('profile.notifyPrefUpdated', { method: preferredMethodDraft.toUpperCase() }));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao alterar preferência.');
+      onNotify(err instanceof Error ? err.message : t('profile.errUpdatePref'));
     }
   };
 
@@ -398,10 +400,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         query: `mutation RevokeSession($sessionId: ID!) { revokeSession(sessionId: $sessionId) { success message } }`,
         variables: { sessionId },
       });
-      onNotify('Sessão revogada instantaneamente na borda.');
+      onNotify(t('profile.notifySessionRevoked'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao revogar sessão.');
+      onNotify(err instanceof Error ? err.message : t('profile.errRevokeSession'));
     }
   };
 
@@ -417,10 +419,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         `,
         variables: { systemId, granted, purposes: ['authentication', 'security_audit', 'rbac_claims'] },
       });
-      onNotify(granted ? 'Consentimento LGPD/GDPR registrado.' : 'Consentimento revogado.');
+      onNotify(granted ? t('profile.notifyConsentGranted') : t('profile.notifyConsentRevoked'));
       await loadProfile();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao atualizar consentimento.');
+      onNotify(err instanceof Error ? err.message : t('profile.errUpdateConsent'));
     }
   };
 
@@ -435,12 +437,12 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `isg-portabilidade-lgpd-${me?.id || 'titular'}.json`;
+      a.download = `idp-portabilidade-lgpd-${me?.id || 'titular'}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      onNotify('Pacote JSON de portabilidade LGPD/GDPR exportado.');
+      onNotify(t('profile.notifySarExported'));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro na exportação LGPD.');
+      onNotify(err instanceof Error ? err.message : t('profile.errExportSar'));
     }
   };
 
@@ -454,15 +456,15 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         variables: { userId: me.id },
       });
       setConfirmAnonModal(false);
-      onNotify('Conta anonimizada conforme LGPD/GDPR. Encerrando sessão...');
+      onNotify(t('profile.notifyAnonymized'));
       onSessionInvalidated();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao anonimizar conta.');
+      onNotify(err instanceof Error ? err.message : t('profile.errAnonymize'));
     }
   };
 
   if (!me) {
-    return <div className="py-10 text-center text-xs text-slate-500">Carregando perfil centralizado...</div>;
+    return <div className="py-10 text-center text-xs text-slate-500">{t('profile.loading')}</div>;
   }
 
   return (
@@ -471,8 +473,8 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         <>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-xl font-semibold text-white">Perfil do Usuário</h1>
-              <InfoTooltip text="Visualize suas credenciais, vínculos multi-sistema e sessões ativas; use os popups de configuração para alterar dados, senha ou 2FA." />
+              <h1 className="font-display text-xl font-semibold text-white">{t('profile.title')}</h1>
+              <InfoTooltip text={t('profile.tooltip')} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -485,7 +487,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#111827] border border-slate-700 hover:border-slate-500 text-white rounded-md"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Editar Perfil</span>
+                <span>{t('profile.editProfile')}</span>
               </button>
               <button
                 type="button"
@@ -497,7 +499,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Alterar Senha</span>
+                <span>{t('profile.changePassword')}</span>
               </button>
             </div>
           </div>
@@ -507,33 +509,37 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
             <div className="lg:col-span-5 space-y-5">
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <h2 className="text-sm font-semibold text-white">Identidade Centralizada</h2>
+                  <h2 className="text-sm font-semibold text-white">{t('profile.centralizedIdentity')}</h2>
                   <span className="text-[11px] font-mono text-slate-400">perm v{me.permVersion}</span>
                 </div>
                 <dl className="space-y-3 text-xs">
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-400">Nome de exibição</dt>
+                    <dt className="text-slate-400">{t('profile.displayName')}</dt>
                     <dd className="font-medium text-white text-right">{me.displayName}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-400">E-mail principal</dt>
+                    <dt className="text-slate-400">{t('profile.primaryEmail')}</dt>
                     <dd className="font-mono text-slate-200 text-right">{me.email}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-400">Telefone</dt>
-                    <dd className="font-mono text-slate-200 text-right">{me.phoneNumber || 'Não informado'}</dd>
+                    <dt className="text-slate-400">{t('profile.phone')}</dt>
+                    <dd className="font-mono text-slate-200 text-right">{me.phoneNumber || t('profile.notProvided')}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-400">Status</dt>
+                    <dt className="text-slate-400">{t('profile.status')}</dt>
                     <dd className="font-mono text-emerald-400 text-right">
-                      {me.status === 'active' ? 'Ativo' : me.status === 'locked' ? 'Bloqueado' : me.status}
+                      {me.status === 'active'
+                        ? t('profile.statusActive')
+                        : me.status === 'locked'
+                          ? t('profile.statusLocked')
+                          : me.status}
                     </dd>
                   </div>
                 </dl>
               </div>
 
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-3">
-                <h2 className="text-sm font-semibold text-white">Sistemas Vinculados e Roles</h2>
+                <h2 className="text-sm font-semibold text-white">{t('profile.linkedSystems')}</h2>
                 <div className="space-y-2">
                   {(me.bindings || []).map((b) => (
                     <div
@@ -545,12 +551,12 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         <span className="font-mono text-[#F6821F]">{b.roleName}</span>
                       </div>
                       <div className="text-[11px] font-mono text-slate-400 truncate">
-                        {b.permissions.join(' · ') || 'sem permissões adicionais'}
+                        {b.permissions.join(' · ') || t('profile.noExtraPerms')}
                       </div>
                     </div>
                   ))}
                   {(!me.bindings || me.bindings.length === 0) && (
-                    <div className="text-xs text-slate-500 py-2">Nenhum sistema vinculado.</div>
+                    <div className="text-xs text-slate-500 py-2">{t('profile.noLinkedSystems')}</div>
                   )}
                 </div>
               </div>
@@ -562,7 +568,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#F6821F]" />
-                    <h2 className="text-sm font-semibold text-white">Autenticação de Dois Fatores (2FA)</h2>
+                    <h2 className="text-sm font-semibold text-white">{t('profile.mfaSectionTitle')}</h2>
                   </div>
                   <button
                     type="button"
@@ -573,7 +579,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                     className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-[#090D16] border border-slate-700 hover:border-slate-500 text-slate-200 rounded"
                   >
                     <SlidersHorizontal className="w-3 h-3" />
-                    <span>Preferencial: {me.mfaPreferredMethod.toUpperCase()}</span>
+                    <span>{t('profile.preferredMfa', { method: me.mfaPreferredMethod.toUpperCase() })}</span>
                   </button>
                 </div>
 
@@ -582,9 +588,9 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                   <div className="flex items-center gap-2.5">
                     <KeyRound className="w-4 h-4 text-slate-300" />
                     <div>
-                      <div className="text-xs font-semibold text-white">App Autenticador (TOTP RFC 6238)</div>
+                      <div className="text-xs font-semibold text-white">{t('profile.totpTitle')}</div>
                       <div className="text-[11px] text-slate-400">
-                        Status: {me.totpEnabled ? 'Ativo · Google Authenticator / Authy' : 'Não configurado'}
+                        {me.totpEnabled ? t('profile.totpActiveDesc') : t('profile.totpNotConfigured')}
                       </div>
                     </div>
                   </div>
@@ -596,14 +602,14 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                           onClick={handleStartTotp}
                           className="px-3 py-1.5 text-xs border border-slate-700 hover:border-slate-500 text-slate-200 rounded"
                         >
-                          Reconfigurar QR
+                          {t('profile.reconfigureQr')}
                         </button>
                         <button
                           type="button"
                           onClick={handleDisableTotp}
                           className="px-3 py-1.5 text-xs border border-red-800/70 text-red-300 hover:bg-red-950/40 rounded"
                         >
-                          Desativar TOTP
+                          {t('profile.disableTotp')}
                         </button>
                       </>
                     ) : (
@@ -612,7 +618,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         onClick={handleStartTotp}
                         className="px-3 py-1.5 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded"
                       >
-                        Configurar QR Code
+                        {t('profile.setupQr')}
                       </button>
                     )}
                   </div>
@@ -623,9 +629,11 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                   <div className="flex items-center gap-2.5">
                     <Smartphone className="w-4 h-4 text-slate-300" />
                     <div>
-                      <div className="text-xs font-semibold text-white">Verificação por SMS OTP</div>
+                      <div className="text-xs font-semibold text-white">{t('profile.smsTitle')}</div>
                       <div className="text-[11px] text-slate-400">
-                        Status: {me.phoneVerified ? `Verificado (${me.phoneNumber})` : 'Não verificado'}
+                        {me.phoneVerified
+                          ? t('profile.smsVerifiedDesc', { phone: me.phoneNumber || '' })
+                          : t('profile.smsNotVerifiedDesc')}
                       </div>
                     </div>
                   </div>
@@ -640,7 +648,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                       }}
                       className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded"
                     >
-                      {me.phoneVerified ? 'Alterar Telefone SMS' : 'Configurar SMS'}
+                      {me.phoneVerified ? t('profile.changeSmsPhone') : t('profile.setupSms')}
                     </button>
                     {me.phoneVerified && (
                       <button
@@ -648,7 +656,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         onClick={handleDisableSms}
                         className="px-3 py-1.5 text-xs border border-red-800/70 text-red-300 hover:bg-red-950/40 rounded"
                       >
-                        Remover SMS
+                        {t('profile.removeSms')}
                       </button>
                     )}
                   </div>
@@ -657,7 +665,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
 
               {/* Active Sessions */}
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-3">
-                <h2 className="text-sm font-semibold text-white">Sessões JWT Ativas e Histórico Recente</h2>
+                <h2 className="text-sm font-semibold text-white">{t('profile.activeSessionsTitle')}</h2>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {(me.sessions || []).map((ses) => (
                     <div
@@ -670,7 +678,9 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         </div>
                         <div className="text-[11px] font-mono text-slate-500 truncate">
                           IP {ses.ipMasked} · JTI {ses.jti.slice(0, 14)} ·{' '}
-                          {ses.revokedAt ? 'Revogada' : `Expira ${new Date(ses.expiresAt).toLocaleTimeString('pt-BR')}`}
+                          {ses.revokedAt
+                            ? t('profile.revokedSession')
+                            : t('profile.expiresAtTime', { time: new Date(ses.expiresAt).toLocaleTimeString(locale) })}
                         </div>
                       </div>
                       {!ses.revokedAt && (
@@ -680,7 +690,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                           className="flex items-center gap-1 px-2.5 py-1 text-[11px] border border-slate-700 hover:border-red-500 text-slate-300 hover:text-red-300 rounded shrink-0"
                         >
                           <LogOut className="w-3 h-3" />
-                          <span>Revogar</span>
+                          <span>{t('profile.revokeBtn')}</span>
                         </button>
                       )}
                     </div>
@@ -693,7 +703,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <Cloud className="w-4 h-4 text-[#F6821F]" />
-                    <h2 className="text-sm font-semibold text-white">Conta Firebase e Preferências em Nuvem</h2>
+                    <h2 className="text-sm font-semibold text-white">{t('profile.firebaseTitle')}</h2>
                   </div>
                   {authReady && firebaseUser ? (
                     <button
@@ -702,20 +712,22 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                       onClick={() => void signOutFirebase()}
                       className="px-2.5 py-1 text-xs border border-slate-700 hover:border-red-500 text-slate-300 hover:text-red-300 rounded disabled:opacity-50"
                     >
-                      Desconectar Google
+                      {t('profile.disconnectGoogle')}
                     </button>
                   ) : (
                     <button
                       type="button"
                       disabled={!authReady || firebaseBusy}
                       onClick={() => {
-                        void signInWithGoogle().then(() => {
-                          onNotify('Conta Google conectada ao Firebase.');
-                        }).catch(() => {});
+                        void signInWithGoogle()
+                          .then(() => {
+                            onNotify(t('profile.notifyGoogleConnected'));
+                          })
+                          .catch(() => {});
                       }}
                       className="px-3 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded disabled:opacity-50"
                     >
-                      {firebaseBusy ? 'Conectando...' : 'Conectar com Google'}
+                      {firebaseBusy ? t('profile.connecting') : t('profile.connectGoogle')}
                     </button>
                   )}
                 </div>
@@ -729,36 +741,36 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 {firebaseUser ? (
                   <form onSubmit={handleSaveCloudPreference} className="space-y-4">
                     <div className="text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#090D16] border border-slate-800 rounded">
-                      <span>{firebaseUser.displayName || 'Conta Google'}</span>
+                      <span>{firebaseUser.displayName || t('profile.googleAccountFallback')}</span>
                       <span className="font-mono text-slate-400">{firebaseUser.email}</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs text-slate-300 mb-1">Tema do console</label>
+                        <label className="block text-xs text-slate-300 mb-1">{t('profile.consoleTheme')}</label>
                         <select
                           value={cloudTheme}
                           onChange={(e) => setCloudTheme(e.target.value === 'contrast' ? 'contrast' : 'dark')}
                           className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
                         >
-                          <option value="dark">Escuro padrão</option>
-                          <option value="contrast">Alto contraste</option>
+                          <option value="dark">{t('profile.themeDarkDefault')}</option>
+                          <option value="contrast">{t('profile.themeHighContrast')}</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs text-slate-300 mb-1">Seção inicial</label>
+                        <label className="block text-xs text-slate-300 mb-1">{t('profile.initialSection')}</label>
                         <select
                           value={cloudDefaultTab}
                           onChange={(e) => setCloudDefaultTab(e.target.value)}
                           className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
                         >
-                          <option value="overview">Visão Geral</option>
-                          <option value="systems">Sistemas</option>
-                          <option value="users">Usuários</option>
-                          <option value="rbac">RBAC e Claims</option>
-                          <option value="audit">Auditoria</option>
-                          <option value="profile">Perfil</option>
-                          <option value="compliance">LGPD / GDPR</option>
+                          <option value="overview">{t('nav.overview')}</option>
+                          <option value="systems">{t('nav.sub.systems')}</option>
+                          <option value="users">{t('nav.sub.users')}</option>
+                          <option value="rbac">{t('nav.rbac')}</option>
+                          <option value="audit">{t('nav.auditLogs')}</option>
+                          <option value="profile">{t('nav.profile')}</option>
+                          <option value="compliance">{t('nav.compliance')}</option>
                         </select>
                       </div>
                     </div>
@@ -771,21 +783,19 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                           onChange={(e) => setCloudSidebarCollapsed(e.target.checked)}
                           className="rounded border-slate-600 bg-[#090D16] text-[#F6821F] focus:ring-[#F6821F]"
                         />
-                        <span>Iniciar com menu lateral recolhido</span>
+                        <span>{t('profile.startCollapsed')}</span>
                       </label>
                       <button
                         type="submit"
                         disabled={firebaseBusy}
                         className="px-3.5 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded disabled:opacity-50"
                       >
-                        {firebaseBusy ? 'Salvando...' : 'Salvar no Firestore'}
+                        {firebaseBusy ? t('profile.saving') : t('profile.saveFirestore')}
                       </button>
                     </div>
                   </form>
                 ) : (
-                  <p className="text-xs text-slate-400">
-                    Conecte sua conta Google para sincronizar tema, seção inicial e layout do console no Cloud Firestore.
-                  </p>
+                  <p className="text-xs text-slate-400">{t('profile.connectGoogleHint')}</p>
                 )}
               </div>
             </div>
@@ -796,7 +806,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
             <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
               <div className="max-w-md w-full bg-[#111827] border border-slate-700 rounded-lg p-6 space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <h3 className="font-display text-base font-semibold text-white">Editar Perfil Centralizado</h3>
+                  <h3 className="font-display text-base font-semibold text-white">{t('profile.modalEditTitle')}</h3>
                   <button
                     type="button"
                     onClick={() => setEditProfileModal(false)}
@@ -807,7 +817,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 </div>
                 <form onSubmit={handleUpdateProfile} className="space-y-4">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">E-mail</label>
+                    <label className="block text-xs text-slate-400 mb-1">{t('profile.emailLabel')}</label>
                     <input
                       type="text"
                       disabled
@@ -816,7 +826,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Nome de exibição</label>
+                    <label className="block text-xs text-slate-300 mb-1">{t('profile.displayName')}</label>
                     <input
                       type="text"
                       required
@@ -826,7 +836,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Telefone</label>
+                    <label className="block text-xs text-slate-300 mb-1">{t('profile.phone')}</label>
                     <input
                       type="text"
                       value={phoneNumber}
@@ -841,13 +851,13 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                       onClick={() => setEditProfileModal(false)}
                       className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                     >
-                      Cancelar
+                      {t('profile.cancel')}
                     </button>
                     <button
                       type="submit"
                       className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                     >
-                      Salvar Perfil
+                      {t('profile.saveProfile')}
                     </button>
                   </div>
                 </form>
@@ -862,7 +872,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <Lock className="w-4 h-4 text-[#F6821F]" />
-                    <h3 className="font-display text-base font-semibold text-white">Alterar Senha</h3>
+                    <h3 className="font-display text-base font-semibold text-white">{t('profile.changePassword')}</h3>
                   </div>
                   <button
                     type="button"
@@ -874,7 +884,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 </div>
                 <form onSubmit={handleChangePassword} className="space-y-4">
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Senha atual</label>
+                    <label className="block text-xs text-slate-300 mb-1">{t('profile.currentPassword')}</label>
                     <input
                       type="password"
                       required
@@ -884,7 +894,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Nova senha (mín. 8 caracteres)</label>
+                    <label className="block text-xs text-slate-300 mb-1">{t('profile.newPasswordMin')}</label>
                     <input
                       type="password"
                       required
@@ -900,13 +910,13 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                       onClick={() => setChangePasswordModal(false)}
                       className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                     >
-                      Cancelar
+                      {t('profile.cancel')}
                     </button>
                     <button
                       type="submit"
                       className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                     >
-                      Atualizar Senha
+                      {t('profile.updatePassword')}
                     </button>
                   </div>
                 </form>
@@ -921,9 +931,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-[#F6821F]" />
-                    <h3 className="font-display text-base font-semibold text-white">
-                      Configurar App Autenticador (TOTP RFC 6238)
-                    </h3>
+                    <h3 className="font-display text-base font-semibold text-white">{t('profile.modalTotpTitle')}</h3>
                   </div>
                   <button
                     type="button"
@@ -946,17 +954,15 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         dangerouslySetInnerHTML={{ __html: totpSetup.qrSvg }}
                       />
                       <div className="sm:col-span-7 space-y-2 text-xs">
-                        <p className="text-slate-300 leading-relaxed">
-                          Escaneie o QR Code no Google Authenticator, Authy ou 1Password e informe o código de 6 dígitos gerado.
-                        </p>
+                        <p className="text-slate-300 leading-relaxed">{t('profile.totpScanDesc')}</p>
                         <div className="text-[11px] font-mono text-slate-400 break-all bg-[#090D16] p-2 rounded border border-slate-800">
-                          Chave Base32: <span className="text-slate-200">{totpSetup.secretBase32}</span>
+                          {t('profile.base32Key')}: <span className="text-slate-200">{totpSetup.secretBase32}</span>
                         </div>
                       </div>
                     </div>
 
                     <form onSubmit={handleVerifyEnableTotp} className="space-y-3 pt-2 border-t border-slate-800">
-                      <label className="block text-xs text-slate-300">Código TOTP de confirmação</label>
+                      <label className="block text-xs text-slate-300">{t('profile.totpConfirmLabel')}</label>
                       <div className="flex gap-2">
                         <input
                           type="text"
@@ -970,7 +976,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                           type="submit"
                           className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                         >
-                          Validar e Ativar
+                          {t('profile.validateActivate')}
                         </button>
                       </div>
                     </form>
@@ -979,9 +985,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
 
                 {backupCodes && (
                   <div className="space-y-4">
-                    <div className="text-xs font-semibold text-amber-400">
-                      TOTP ativado com sucesso. Guarde seus 8 códigos de backup descartáveis em local seguro:
-                    </div>
+                    <div className="text-xs font-semibold text-amber-400">{t('profile.backupCodesHint')}</div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-slate-200">
                       {backupCodes.map((c) => (
                         <div key={c} className="px-2.5 py-2 bg-[#090D16] border border-slate-700 rounded text-center">
@@ -998,7 +1002,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         }}
                         className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                       >
-                        Concluir
+                        {t('profile.done')}
                       </button>
                     </div>
                   </div>
@@ -1014,7 +1018,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <Smartphone className="w-4 h-4 text-[#F6821F]" />
-                    <h3 className="font-display text-base font-semibold text-white">Configurar Verificação por SMS OTP</h3>
+                    <h3 className="font-display text-base font-semibold text-white">{t('profile.modalSmsTitle')}</h3>
                   </div>
                   <button
                     type="button"
@@ -1027,7 +1031,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Número de Telefone (E.164)</label>
+                    <label className="block text-xs text-slate-300 mb-1">{t('profile.phoneE164')}</label>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -1041,7 +1045,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         onClick={handleRequestSmsOtp}
                         className="px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-white rounded"
                       >
-                        Enviar SMS
+                        {t('profile.sendSms')}
                       </button>
                     </div>
                   </div>
@@ -1049,10 +1053,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                   {smsSentPreview && (
                     <form onSubmit={handleVerifySms} className="space-y-3 pt-3 border-t border-slate-800">
                       <div className="text-[11px] font-mono text-emerald-400 bg-[#090D16] p-2.5 rounded border border-slate-800">
-                        Preview Sandbox SMS OTP: {smsSentPreview}
+                        {t('login.smsPreview', { code: smsSentPreview })}
                       </div>
                       <div>
-                        <label className="block text-xs text-slate-300 mb-1">Código de 6 dígitos recebido</label>
+                        <label className="block text-xs text-slate-300 mb-1">{t('profile.sixDigitCode')}</label>
                         <div className="flex gap-2">
                           <input
                             type="text"
@@ -1066,7 +1070,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                             type="submit"
                             className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded"
                           >
-                            Confirmar SMS
+                            {t('profile.confirmSms')}
                           </button>
                         </div>
                       </div>
@@ -1082,7 +1086,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
             <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
               <div className="max-w-sm w-full bg-[#111827] border border-slate-700 rounded-lg p-6 space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <h3 className="font-display text-base font-semibold text-white">Método 2FA Preferencial</h3>
+                  <h3 className="font-display text-base font-semibold text-white">{t('profile.modalPrefMfaTitle')}</h3>
                   <button
                     type="button"
                     onClick={() => setMfaPrefModal(false)}
@@ -1093,14 +1097,14 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 </div>
                 <form onSubmit={handleSetPreferredMfa} className="space-y-4">
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">Método padrão no login</label>
+                    <label className="block text-xs text-slate-300 mb-1">{t('profile.defaultLoginMethod')}</label>
                     <select
                       value={preferredMethodDraft}
                       onChange={(e) => setPreferredMethodDraft(e.target.value)}
                       className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                     >
-                      <option value="none">Nenhum</option>
-                      {me.totpEnabled && <option value="totp">TOTP (App Autenticador)</option>}
+                      <option value="none">{t('profile.noneOption')}</option>
+                      {me.totpEnabled && <option value="totp">{t('profile.totpOption')}</option>}
                       {me.phoneVerified && <option value="sms">SMS OTP</option>}
                     </select>
                   </div>
@@ -1110,13 +1114,13 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                       onClick={() => setMfaPrefModal(false)}
                       className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                     >
-                      Cancelar
+                      {t('profile.cancel')}
                     </button>
                     <button
                       type="submit"
                       className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                     >
-                      Salvar Preferência
+                      {t('profile.savePreference')}
                     </button>
                   </div>
                 </form>
@@ -1129,8 +1133,8 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         <>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-xl font-semibold text-white">Conformidade LGPD e GDPR</h1>
-              <InfoTooltip text="Governança de consentimentos versionados, portabilidade de dados pessoais (SAR), mascaramento de PII e direito ao esquecimento." />
+              <h1 className="font-display text-xl font-semibold text-white">{t('compliance.title')}</h1>
+              <InfoTooltip text={t('compliance.tooltip')} />
             </div>
             <button
               type="button"
@@ -1138,23 +1142,23 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
               className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Exportar Meus Dados (JSON)</span>
+              <span>{t('compliance.exportMyData')}</span>
             </button>
           </div>
 
           {compliance && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4">
-                <div className="text-xs text-slate-400">Consentimentos Ativos</div>
+                <div className="text-xs text-slate-400">{t('compliance.activeConsents')}</div>
                 <div className="font-mono tabular-nums text-2xl font-semibold text-white mt-1">
                   {compliance.activeConsents}
                 </div>
                 <div className="text-[11px] font-mono text-slate-500 mt-1">
-                  {compliance.revokedConsents} revogados
+                  {t('compliance.revokedConsents', { count: compliance.revokedConsents })}
                 </div>
               </div>
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4">
-                <div className="text-xs text-slate-400">Adoção de 2FA</div>
+                <div className="text-xs text-slate-400">{t('compliance.mfaAdoption')}</div>
                 <div className="font-mono tabular-nums text-2xl font-semibold text-white mt-1">
                   {compliance.mfaAdoptedUsers} / {compliance.totalUsers}
                 </div>
@@ -1163,18 +1167,18 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 </div>
               </div>
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4">
-                <div className="text-xs text-slate-400">Logs com PII Mascarado</div>
+                <div className="text-xs text-slate-400">{t('compliance.maskedPiiLogs')}</div>
                 <div className="font-mono tabular-nums text-2xl font-semibold text-white mt-1">
                   {compliance.piiMaskedLogsCount}
                 </div>
-                <div className="text-[11px] font-mono text-slate-500 mt-1">E-mail, IP e subject_hash</div>
+                <div className="text-[11px] font-mono text-slate-500 mt-1">{t('compliance.maskedPiiSub')}</div>
               </div>
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4">
-                <div className="text-xs text-slate-400">Contas Anonimizadas</div>
+                <div className="text-xs text-slate-400">{t('compliance.anonymizedAccounts')}</div>
                 <div className="font-mono tabular-nums text-2xl font-semibold text-white mt-1">
                   {compliance.anonymizedUsers}
                 </div>
-                <div className="text-[11px] font-mono text-slate-500 mt-1">Art. 18 LGPD / Art. 17 GDPR</div>
+                <div className="text-[11px] font-mono text-slate-500 mt-1">{t('compliance.articlesRef')}</div>
               </div>
             </div>
           )}
@@ -1183,7 +1187,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <FileCheck2 className="w-4 h-4 text-[#F6821F]" />
-              <h2 className="text-sm font-semibold text-white">Matriz de Consentimento por Sistema (Titular Atual)</h2>
+              <h2 className="text-sm font-semibold text-white">{t('compliance.consentMatrixTitle')}</h2>
             </div>
             <div className="space-y-2.5">
               {systems.map((sys) => {
@@ -1197,19 +1201,19 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                     <div>
                       <div className="text-xs font-semibold text-white">{sys.name}</div>
                       <div className="text-[11px] font-mono text-slate-400">
-                        Política v{sys.privacyPolicyVersion} · Finalidades: autenticação, auditoria de segurança, claims RBAC
+                        {t('compliance.policyPurposes', { version: sys.privacyPolicyVersion })}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className={`text-xs font-mono ${isGranted ? 'text-emerald-400' : 'text-slate-400'}`}>
-                        {isGranted ? 'Consentido' : 'Não consentido'}
+                        {isGranted ? t('compliance.consented') : t('compliance.notConsented')}
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleToggleConsent(sys.id, !isGranted)}
                         className="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-white rounded"
                       >
-                        {isGranted ? 'Revogar' : 'Conceder'}
+                        {isGranted ? t('compliance.revokeConsent') : t('compliance.grantConsent')}
                       </button>
                     </div>
                   </div>
@@ -1223,8 +1227,8 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-white">Direito ao Esquecimento e Anonimização (LGPD / GDPR)</h3>
-                <InfoTooltip text="Remove irreversivelmente nome, e-mail, telefone, segredos 2FA e vínculos externos, revogando todas as sessões e preservando apenas os hashes pseudonimizados de auditoria legal." />
+                <h3 className="text-sm font-semibold text-white">{t('compliance.erasureTitle')}</h3>
+                <InfoTooltip text={t('compliance.erasureTooltip')} />
               </div>
             </div>
             <button
@@ -1232,31 +1236,29 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
               onClick={() => setConfirmAnonModal(true)}
               className="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-md whitespace-nowrap"
             >
-              Solicitar Anonimização
+              {t('compliance.requestAnonymization')}
             </button>
           </div>
 
           {confirmAnonModal && (
             <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
               <div className="max-w-md w-full bg-[#111827] border border-red-800/80 rounded-lg p-6 space-y-4">
-                <h3 className="font-display text-base font-semibold text-white">Confirmar Anonimização Irreversível</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Seus dados pessoais serão substituídos de forma permanente e sua sessão atual será encerrada imediatamente. Deseja prosseguir?
-                </p>
+                <h3 className="font-display text-base font-semibold text-white">{t('compliance.confirmAnonTitle')}</h3>
+                <p className="text-xs text-slate-300 leading-relaxed">{t('compliance.confirmAnonBody')}</p>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setConfirmAnonModal(false)}
                     className="px-4 py-2 text-xs border border-slate-700 text-slate-300 rounded-md"
                   >
-                    Cancelar
+                    {t('profile.cancel')}
                   </button>
                   <button
                     type="button"
                     onClick={handleAnonymizeSelf}
                     className="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-md"
                   >
-                    Confirmar Anonimização
+                    {t('compliance.confirmAnonBtn')}
                   </button>
                 </div>
               </div>

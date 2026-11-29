@@ -615,18 +615,18 @@ export function seedInitialData(): void {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const sysCoreId = 'identity-secure-gate';
+  const sysCoreId = 'identity-provider';
   const sysPayId = 'sys-edgepay-gw';
   const sysAtlasId = 'sys-atlas-bi';
 
   insertSystem.run(
     sysCoreId,
-    'Identity Secure Gate',
-    'identity-gate',
+    'Identity Provider',
+    'identity-provider',
     'Painel principal de governanca IAM, emissao de tokens e gestao multi-sistema.',
-    'cid_secure_gate',
+    'cid_identity_provider',
     sha256('csec_vektor_core_demo_secret'),
-    JSON.stringify(['https://vektor.edge.local/callback', 'http://localhost:3000/oauth/sandbox']),
+    JSON.stringify(['https://idp.edge.local/callback', 'http://localhost:3000/oauth/sandbox']),
     JSON.stringify(['authorization_code', 'password', 'refresh_token', 'client_credentials']),
     JSON.stringify(['google', 'github', 'oidc_generic', 'entra_saml']),
     3600,
@@ -768,7 +768,7 @@ export function seedInitialData(): void {
   const insertRolePerm = db.prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)');
   const insertClaim = db.prepare('INSERT INTO custom_claims (id, role_id, claim_key, claim_value, value_type) VALUES (?, ?, ?, ?, ?)');
 
-  // Vektor Core Roles
+  // Identity Provider Core Roles
   insertRole.run('role-core-admin', sysCoreId, 'super_admin', 'Administrador global da plataforma IAM', 0, now);
   insertRole.run('role-core-operator', sysCoreId, 'iam_operator', 'Operador de usuarios e auditoria', 1, now);
 
@@ -883,7 +883,7 @@ export function seedInitialData(): void {
 
   insertUser.run(
     rafaelId,
-    'rafael.costa@vektor.iam',
+    'rafael.costa@smarttarget.com.br',
     'rafael.costa',
     'Rafael Costa',
     hashPasswordSync('Rafael@2026!'),
@@ -929,7 +929,7 @@ export function seedInitialData(): void {
       actor_hash: sha256(adminId).slice(0, 16),
       actor_masked: 'ad***@smarttarget.com.br',
       system_id: sysCoreId,
-      system_slug: 'identity-gate',
+      system_slug: 'identity-provider',
       action: 'SYSTEM_BOOTSTRAP',
       resource_type: 'system',
       resource_id: sysCoreId,
@@ -963,40 +963,44 @@ export function seedInitialData(): void {
 
 seedInitialData();
 
-// Idempotent migration: rename primary system ID from 'sys-vektor-core' to 'identity-secure-gate'
-const legacyCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'sys-vektor-core'").get();
-const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'identity-secure-gate'").get();
-if (legacyCoreRow && !newCoreRow) {
-  db.pragma('foreign_keys = OFF');
-  try {
-    db.transaction(() => {
-      db.prepare("UPDATE systems SET id = 'identity-secure-gate' WHERE id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE roles SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE permissions SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE user_system_bindings SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE sessions SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE consent_records SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE oauth_codes SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE mfa_challenges SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE audit_logs SET system_id = 'identity-secure-gate' WHERE system_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE audit_logs SET resource_id = 'identity-secure-gate' WHERE resource_type = 'system' AND resource_id = 'sys-vektor-core'").run();
-      db.prepare("UPDATE kv_store SET kv_key = 's_ver:identity-secure-gate' WHERE kv_key = 's_ver:sys-vektor-core'").run();
-    })();
-  } finally {
-    db.pragma('foreign_keys = ON');
+// Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate') to 'identity-provider'
+for (const legacyId of ['sys-vektor-core', 'identity-secure-gate']) {
+  const legacyCoreRow = db.prepare('SELECT id FROM systems WHERE id = ?').get(legacyId);
+  const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'identity-provider'").get();
+  if (legacyCoreRow && !newCoreRow) {
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.prepare("UPDATE systems SET id = 'identity-provider' WHERE id = ?").run(legacyId);
+        db.prepare("UPDATE roles SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE permissions SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE user_system_bindings SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE sessions SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE consent_records SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE oauth_codes SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE mfa_challenges SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE audit_logs SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE audit_logs SET resource_id = 'identity-provider' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
+        db.prepare("UPDATE kv_store SET kv_key = 's_ver:identity-provider' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
+      })();
+    } finally {
+      db.pragma('foreign_keys = ON');
+    }
   }
 }
 
-db.prepare("UPDATE systems SET name = 'Identity Secure Gate' WHERE id = 'identity-secure-gate' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate')").run();
-db.prepare("UPDATE systems SET slug = 'identity-gate' WHERE id = 'identity-secure-gate' AND slug IN ('vektor-core', 'secure-gate')").run();
+db.prepare("UPDATE systems SET name = 'Identity Provider' WHERE id = 'identity-provider' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Secure Identity Gate')").run();
+db.prepare("UPDATE systems SET slug = 'identity-provider' WHERE id = 'identity-provider' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate')").run();
+db.prepare("UPDATE systems SET client_id = 'cid_identity_provider' WHERE id = 'identity-provider' AND client_id = 'cid_secure_gate'").run();
 db.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
 db.prepare("UPDATE systems SET name = 'Atlas Analytics' WHERE id = 'sys-atlas-bi' AND name = 'Atlas Analytics Portal'").run();
 db.prepare("UPDATE systems SET slug = 'atlas-analytics' WHERE id = 'sys-atlas-bi' AND slug = 'atlas-bi'").run();
-db.prepare("UPDATE audit_logs SET system_slug = 'identity-gate' WHERE system_id = 'identity-secure-gate' AND system_slug IN ('vektor-core', 'secure-gate')").run();
+db.prepare("UPDATE audit_logs SET system_slug = 'identity-provider' WHERE system_id = 'identity-provider' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate')").run();
 db.prepare("UPDATE audit_logs SET system_slug = 'edgepay-gateway' WHERE system_id = 'sys-edgepay-gw' AND system_slug = 'edgepay-api'").run();
 db.prepare("UPDATE audit_logs SET system_slug = 'atlas-analytics' WHERE system_id = 'sys-atlas-bi' AND system_slug = 'atlas-bi'").run();
 db.prepare("UPDATE users SET email = 'administrator@smarttarget.com.br' WHERE id = 'usr-admin-01' AND email = 'admin@vektor.iam'").run();
 db.prepare("UPDATE users SET email = 'operator@smarttarget.com.br' WHERE id = 'usr-clara-02' AND email = 'clara.silva@vektor.iam'").run();
+db.prepare("UPDATE users SET email = 'rafael.costa@smarttarget.com.br' WHERE id = 'usr-rafael-03' AND email = 'rafael.costa@vektor.iam'").run();
 db.prepare("UPDATE audit_logs SET actor_masked = 'ad***@smarttarget.com.br' WHERE actor_masked = 'ad***@vektor.iam'").run();
 db.prepare("UPDATE audit_logs SET actor_masked = 'op***@smarttarget.com.br' WHERE actor_masked = 'cl***@vektor.iam'").run();
 

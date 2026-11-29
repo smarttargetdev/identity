@@ -25,6 +25,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
 import type { AuditLog, DiagnosticHeaders, IamSystem } from '../domains/Identity';
 
@@ -36,7 +37,7 @@ export interface AuditLogsProps {
   onLogsUpdated?: (logs: AuditLog[]) => void;
 }
 
-const AUDIT_FILTERS_STORAGE_KEY = 'vektor_audit_filters_v1';
+const AUDIT_FILTERS_STORAGE_KEY = 'idp_audit_filters_v1';
 
 interface PersistedAuditFilters {
   searchTerm: string;
@@ -100,10 +101,13 @@ type TimeWindowFilter = 'all' | '1h' | '24h' | '7d';
 type SortField = 'createdAt' | 'durationMs';
 type SortDirection = 'desc' | 'asc';
 
-function translateStatus(status: AuditLog['status']): string {
-  if (status === 'success') return 'Sucesso';
-  if (status === 'denied') return 'Negado';
-  return 'Erro';
+function translateStatus(
+  status: AuditLog['status'],
+  t: (key: 'audit.statusSuccess' | 'audit.statusDenied' | 'audit.statusError') => string
+): string {
+  if (status === 'success') return t('audit.statusSuccess');
+  if (status === 'denied') return t('audit.statusDenied');
+  return t('audit.statusError');
 }
 
 function readPersistedFilters(): Partial<PersistedAuditFilters> {
@@ -123,6 +127,9 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
   refreshSignal = 0,
   onLogsUpdated,
 }) => {
+  const { locale, t } = useLocale();
+  const tRef = React.useRef(t);
+  tRef.current = t;
   const initialFilters = useMemo(() => readPersistedFilters(), []);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [systems, setSystems] = useState<IamSystem[]>([]);
@@ -223,7 +230,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
         setDiagnostics(diag);
         onLogsUpdated?.(data.auditLogs || []);
       } catch (err) {
-        onNotify(err instanceof Error ? err.message : 'Erro ao consultar registros de auditoria via GraphQL.', 'error');
+        onNotify(err instanceof Error ? err.message : tRef.current('audit.errQuery'), 'error');
       } finally {
         setLoading(false);
       }
@@ -422,10 +429,10 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `isg-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `idp-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify(`Exportados ${filteredLogs.length} registros de auditoria em CSV.`, 'success');
+    onNotify(t('audit.notifyExported', { count: filteredLogs.length }), 'success');
   };
 
   const handleCopyJson = async (log: AuditLog) => {
@@ -441,13 +448,13 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
       setCopiedId(log.id);
       window.setTimeout(() => setCopiedId((curr) => (curr === log.id ? null : curr)), 2000);
     } catch {
-      onNotify('Não foi possível copiar o JSON para a área de transferência.', 'error');
+      onNotify(t('audit.errCopyJson'), 'error');
     }
   };
 
   return (
     <section
-      aria-label="Logs de Auditoria"
+      aria-label={t('audit.title')}
       className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
     >
       {/* Header & Actions */}
@@ -457,12 +464,12 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#F6821F]" />
-                <h2 className="text-sm font-semibold text-white">Logs de Auditoria</h2>
-                <InfoTooltip text="Trilha de auditoria LGPD-safe consultada via GraphQL com stream SSE em tempo real, filtros multi-faceta e exportação CSV." />
+                <h2 className="text-sm font-semibold text-white">{t('audit.title')}</h2>
+                <InfoTooltip text={t('audit.tooltip')} />
               </div>
               <span className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
                 <Radio className={`w-3.5 h-3.5 ${sseConnected ? 'text-emerald-400' : 'text-slate-500'}`} />
-                <span>{sseConnected ? 'SSE ao vivo' : 'SSE offline'}</span>
+                <span>{sseConnected ? t('audit.sseLive') : t('audit.sseOffline')}</span>
                 {diagnostics && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -487,7 +494,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                 className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white rounded-md transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Limpar Filtros</span>
+                <span>{t('audit.clearFilters')}</span>
               </button>
             )}
             <button
@@ -497,13 +504,13 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 disabled:opacity-40 border border-slate-700/80 text-slate-200 rounded-md transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Exportar CSV</span>
+              <span>{t('audit.exportCsv')}</span>
             </button>
             <button
               type="button"
               onClick={() => void loadAuditTrail(true)}
-              aria-label="Atualizar"
-              title="Atualizar"
+              aria-label={t('audit.refresh')}
+              title={t('audit.refresh')}
               className="relative group flex items-center justify-center p-2 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700/80 text-slate-200 rounded-md transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -511,7 +518,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                 role="tooltip"
                 className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
               >
-                Atualizar
+                {t('audit.refresh')}
               </span>
             </button>
           </div>
@@ -523,18 +530,18 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
             <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              aria-label="Buscar registros de auditoria por usuário ou ação"
+              aria-label={t('audit.searchAria')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por usuário, ação, trace, ator, recurso ou IP..."
+              placeholder={t('audit.searchPlaceholder')}
               className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-8 pr-8 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-[#F6821F]"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                aria-label="Limpar busca"
-                title="Limpar busca"
+                aria-label={t('audit.clearSearch')}
+                title={t('audit.clearSearch')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
@@ -545,12 +552,12 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
           <div className="lg:col-span-2 flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             <select
-              aria-label="Filtrar por sistema"
+              aria-label={t('audit.filterSystemAria')}
               value={systemFilter}
               onChange={(e) => setSystemFilter(e.target.value)}
               className="w-full bg-[#090D16] border border-slate-700/80 rounded-md px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="">Todos os sistemas</option>
+              <option value="">{t('audit.allSystems')}</option>
               {systems.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.slug})
@@ -561,45 +568,45 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
 
           <div className="lg:col-span-2">
             <select
-              aria-label="Filtrar por status"
+              aria-label={t('audit.filterStatusAria')}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               className="w-full bg-[#090D16] border border-slate-700/80 rounded-md px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="all">Todos os status</option>
-              <option value="success">Sucesso</option>
-              <option value="denied">Negado</option>
-              <option value="error">Erro</option>
+              <option value="all">{t('audit.allStatuses')}</option>
+              <option value="success">{t('audit.statusSuccess')}</option>
+              <option value="denied">{t('audit.statusDenied')}</option>
+              <option value="error">{t('audit.statusError')}</option>
             </select>
           </div>
 
           <div className="lg:col-span-2">
             <select
-              aria-label="Filtrar por categoria de ação"
+              aria-label={t('audit.filterActionAria')}
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               className="w-full bg-[#090D16] border border-slate-700/80 rounded-md px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="">Todas as ações</option>
-              <option value="LOGIN">Autenticação / Login</option>
-              <option value="MFA">2FA / MFA</option>
-              <option value="OAUTH">OAuth 2.0 / Token</option>
-              <option value="USER">Usuários</option>
-              <option value="SYSTEM">Sistemas</option>
-              <option value="ROLE">RBAC / Roles</option>
-              <option value="LGPD">LGPD / Consentimento</option>
-              <option value="CACHE">Cache Borda</option>
+              <option value="">{t('audit.allActions')}</option>
+              <option value="LOGIN">{t('audit.actionLogin')}</option>
+              <option value="MFA">{t('audit.actionMfa')}</option>
+              <option value="OAUTH">{t('audit.actionOauth')}</option>
+              <option value="USER">{t('audit.actionUsers')}</option>
+              <option value="SYSTEM">{t('audit.actionSystems')}</option>
+              <option value="ROLE">{t('audit.actionRoles')}</option>
+              <option value="LGPD">{t('audit.actionLgpd')}</option>
+              <option value="CACHE">{t('audit.actionCache')}</option>
             </select>
           </div>
 
           <div className="lg:col-span-2 flex items-center gap-2">
             <select
-              aria-label="Filtrar por tipo de recurso"
+              aria-label={t('audit.filterResourceAria')}
               value={resourceFilter}
               onChange={(e) => setResourceFilter(e.target.value)}
               className="w-full bg-[#090D16] border border-slate-700/80 rounded-md px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="">Todos os recursos</option>
+              <option value="">{t('audit.allResources')}</option>
               {availableResourceTypes.map((rt) => (
                 <option key={rt} value={rt}>
                   {rt}
@@ -613,37 +620,38 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] font-mono tabular-nums text-slate-400">
           <div className="flex flex-wrap items-center gap-2">
             <span>
-              Exibindo <strong className="text-white">{filteredLogs.length}</strong> de {logs.length} registros
+              {t('audit.showingPrefix')} <strong className="text-white">{filteredLogs.length}</strong>{' '}
+              {t('audit.ofTotalSuffix', { total: logs.length })}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="text-emerald-400">{statusSummary.success} sucesso</span>
+            <span className="text-emerald-400">{t('audit.countSuccess', { count: statusSummary.success })}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-amber-400">{statusSummary.denied} negado</span>
+            <span className="text-amber-400">{t('audit.countDenied', { count: statusSummary.denied })}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-red-400">{statusSummary.error} erro</span>
+            <span className="text-red-400">{t('audit.countError', { count: statusSummary.error })}</span>
           </div>
 
           <div className="flex items-center gap-2 font-sans">
             <select
-              aria-label="Período"
+              aria-label={t('audit.periodAria')}
               value={timeWindow}
               onChange={(e) => setTimeWindow(e.target.value as TimeWindowFilter)}
               className="bg-[#090D16] border border-slate-800 rounded px-2 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="all">Todo o período</option>
-              <option value="1h">Última 1 hora</option>
-              <option value="24h">Últimas 24 horas</option>
-              <option value="7d">Últimos 7 dias</option>
+              <option value="all">{t('audit.periodAll')}</option>
+              <option value="1h">{t('audit.period1h')}</option>
+              <option value="24h">{t('audit.period24h')}</option>
+              <option value="7d">{t('audit.period7d')}</option>
             </select>
             <select
-              aria-label="Limite de registros GraphQL"
+              aria-label={t('audit.limitAria')}
               value={recordLimit}
               onChange={(e) => setRecordLimit(Number(e.target.value))}
               className="bg-[#090D16] border border-slate-800 rounded px-2 py-1 text-[11px] font-mono text-slate-300 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value={50}>50 registros</option>
-              <option value={100}>100 registros</option>
-              <option value={200}>200 registros</option>
+              <option value={50}>{t('audit.limitRecords', { count: 50 })}</option>
+              <option value={100}>{t('audit.limitRecords', { count: 100 })}</option>
+              <option value={200}>{t('audit.limitRecords', { count: 200 })}</option>
             </select>
           </div>
         </div>
@@ -660,39 +668,39 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                   onClick={() => toggleSort('createdAt')}
                   className="inline-flex items-center gap-1 hover:text-white transition-colors"
                 >
-                  <span>Horário</span>
+                  <span>{t('audit.colTime')}</span>
                   <ArrowUpDown className={`w-3 h-3 ${sortField === 'createdAt' ? 'text-[#F6821F]' : ''}`} />
                 </button>
               </th>
-              <th className="py-2.5 px-4 font-medium">Evento / Trace</th>
-              <th className="py-2.5 px-4 font-medium">Recurso</th>
-              <th className="py-2.5 px-4 font-medium">Ator (PII Mascarado)</th>
-              <th className="py-2.5 px-4 font-medium">Sistema</th>
-              <th className="py-2.5 px-4 font-medium">Status / Cache</th>
+              <th className="py-2.5 px-4 font-medium">{t('audit.colEventTrace')}</th>
+              <th className="py-2.5 px-4 font-medium">{t('audit.colResource')}</th>
+              <th className="py-2.5 px-4 font-medium">{t('audit.colActorPii')}</th>
+              <th className="py-2.5 px-4 font-medium">{t('audit.colSystem')}</th>
+              <th className="py-2.5 px-4 font-medium">{t('audit.colStatusCache')}</th>
               <th className="py-2.5 px-4 font-medium text-right">
                 <button
                   type="button"
                   onClick={() => toggleSort('durationMs')}
                   className="inline-flex items-center gap-1 hover:text-white transition-colors"
                 >
-                  <span>Duração</span>
+                  <span>{t('audit.colDuration')}</span>
                   <ArrowUpDown className={`w-3 h-3 ${sortField === 'durationMs' ? 'text-[#F6821F]' : ''}`} />
                 </button>
               </th>
-              <th className="py-2.5 px-4 font-medium text-right">Detalhes</th>
+              <th className="py-2.5 px-4 font-medium text-right">{t('audit.colDetails')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-xs">
             {loading && logs.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-slate-500">
-                  Consultando trilha de auditoria via GraphQL...
+                  {t('audit.loading')}
                 </td>
               </tr>
             ) : filteredLogs.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-slate-500">
-                  Nenhum registro encontrado para os filtros aplicados.
+                  {t('audit.empty')}
                 </td>
               </tr>
             ) : (
@@ -703,9 +711,9 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                   className="hover:bg-slate-800/35 cursor-pointer transition-colors"
                 >
                   <td className="py-2.5 px-4 font-mono tabular-nums text-slate-400 whitespace-nowrap">
-                    <div>{new Date(log.createdAt).toLocaleTimeString('pt-BR')}</div>
+                    <div>{new Date(log.createdAt).toLocaleTimeString(locale)}</div>
                     <div className="text-[10px] text-slate-500">
-                      {new Date(log.createdAt).toLocaleDateString('pt-BR')}
+                      {new Date(log.createdAt).toLocaleDateString(locale)}
                     </div>
                   </td>
                   <td className="py-2.5 px-4">
@@ -740,7 +748,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                             : 'text-red-400'
                       }
                     >
-                      {translateStatus(log.status)}
+                      {translateStatus(log.status, t)}
                     </span>
                     <span className="text-slate-500"> · {log.cacheStatus}</span>
                   </td>
@@ -754,7 +762,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                         ev.stopPropagation();
                         setSelectedLog(log);
                       }}
-                      title="Inspecionar Registro de Auditoria"
+                      title={t('audit.inspectRow')}
                       className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -774,17 +782,17 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="font-display text-base font-semibold text-white">
-                  Detalhes do Registro · <span className="font-mono">{selectedLog.action}</span>
+                  {t('audit.modalTitle')} · <span className="font-mono">{selectedLog.action}</span>
                 </h3>
                 <p className="text-xs font-mono text-slate-400 mt-0.5">
                   Trace {selectedLog.traceId} · LGPD PII-Safe ·{' '}
-                  {new Date(selectedLog.createdAt).toLocaleString('pt-BR')}
+                  {new Date(selectedLog.createdAt).toLocaleString(locale)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                aria-label="Fechar detalhes"
+                aria-label={t('audit.closeDetails')}
                 className="text-slate-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
@@ -793,21 +801,21 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">Ator Mascarado</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.maskedActor')}</div>
                 <div className="font-mono text-white mt-0.5 truncate">{selectedLog.actorMasked}</div>
               </div>
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">IP Mascarado</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.maskedIp')}</div>
                 <div className="font-mono text-white mt-0.5">{selectedLog.ipMasked}</div>
               </div>
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">Status / Cache</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.statusCacheLabel')}</div>
                 <div className="font-mono text-white mt-0.5">
-                  {translateStatus(selectedLog.status)} · {selectedLog.cacheStatus}
+                  {translateStatus(selectedLog.status, t)} · {selectedLog.cacheStatus}
                 </div>
               </div>
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">Duração</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.durationLabel')}</div>
                 <div className="font-mono tabular-nums text-white mt-0.5">
                   {selectedLog.durationMs.toFixed(2)} ms
                 </div>
@@ -816,17 +824,17 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">Sistema</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.systemLabel')}</div>
                 <div className="font-mono text-slate-200 mt-0.5">{selectedLog.systemSlug || 'global'}</div>
               </div>
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">Recurso</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.resourceLabel')}</div>
                 <div className="font-mono text-slate-200 mt-0.5 truncate">
                   {selectedLog.resourceType} · {selectedLog.resourceId}
                 </div>
               </div>
               <div className="bg-[#090D16] border border-slate-800 rounded p-2.5">
-                <div className="text-slate-400 text-[11px]">Hash do Ator</div>
+                <div className="text-slate-400 text-[11px]">{t('audit.actorHashLabel')}</div>
                 <div className="font-mono text-slate-200 mt-0.5 truncate">{selectedLog.actorHash}</div>
               </div>
             </div>
@@ -857,12 +865,12 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                 {copiedId === selectedLog.id ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Copiado</span>
+                    <span>{t('audit.copied')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copiar JSON</span>
+                    <span>{t('audit.copyJson')}</span>
                   </>
                 )}
               </button>
@@ -871,7 +879,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                 onClick={() => setSelectedLog(null)}
                 className="px-4 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
               >
-                Fechar
+                {t('audit.close')}
               </button>
             </div>
           </div>

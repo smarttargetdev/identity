@@ -13,6 +13,7 @@ import React, { useEffect, useState } from 'react';
 import { Globe, Play, CheckCircle2, KeyRound, Save, X, SlidersHorizontal } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { InfoTooltip } from './InfoTooltip';
+import { useLocale } from '../hooks/UseLocale';
 import type { IamSystem, IdentityProvider } from '../domains/Identity';
 
 interface IdpAndOAuthSandboxProps {
@@ -55,15 +56,16 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
   canWriteSystems = false,
   onNotify,
 }) => {
+  const { t } = useLocale();
   const [idps, setIdps] = useState<IdentityProvider[]>([]);
   const [systems, setSystems] = useState<IamSystem[]>([]);
   const [editingIdp, setEditingIdp] = useState<IdentityProvider | null>(null);
 
   // OAuth 2.0 + PKCE Sandbox State
-  const [sandboxClientId, setSandboxClientId] = useState('cid_secure_gate');
+  const [sandboxClientId, setSandboxClientId] = useState('cid_identity_provider');
   const [sandboxEmail, setSandboxEmail] = useState('administrator@smarttarget.com.br');
   const [sandboxPassword, setSandboxPassword] = useState('Vektor@2026!');
-  const [pkceVerifier, setPkceVerifier] = useState('isg_pkce_verifier_demo_99123');
+  const [pkceVerifier, setPkceVerifier] = useState('idp_pkce_verifier_demo_99123');
   const [authCode, setAuthCode] = useState('');
   const [sandboxMfaToken, setSandboxMfaToken] = useState('');
   const [sandboxMfaCode, setSandboxMfaCode] = useState('');
@@ -81,7 +83,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
       setSystems(data.systems);
       if (data.systems[0]) setSandboxClientId(data.systems[0].clientId);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao carregar provedores externos.');
+      onNotify(err instanceof Error ? err.message : t('idp.errLoad'));
     }
   };
 
@@ -116,11 +118,11 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
           },
         },
       });
-      onNotify(`Provedor ${editingIdp.name} atualizado via GraphQL.`);
+      onNotify(t('idp.notifyUpdated', { name: editingIdp.name }));
       setEditingIdp(null);
       await loadIdps();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao atualizar provedor.');
+      onNotify(err instanceof Error ? err.message : t('idp.errUpdate'));
     }
   };
 
@@ -151,13 +153,13 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
       setAuthCode(data.code);
       if (data.requiresMfa) {
         setSandboxMfaToken(data.mfaToken);
-        onNotify('Código OAuth gerado, aguardando validação 2FA antes da troca pelo JWT.');
+        onNotify(t('idp.notifyMfaPending'));
       } else {
         setSandboxMfaToken('');
-        onNotify('Código de autorização OAuth 2.0 + PKCE emitido com sucesso.');
+        onNotify(t('idp.notifyCodeIssued'));
       }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Falha na etapa 1 OAuth.');
+      onNotify(err instanceof Error ? err.message : t('idp.errStep1'));
     }
   };
 
@@ -173,12 +175,12 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Código 2FA inválido.');
+      if (!res.ok) throw new Error(data.error || t('login.errMfaInvalid'));
       setSandboxMfaToken('');
       setSandboxMfaCode('');
-      onNotify('Desafio 2FA concluído para o código OAuth! Prossiga para Etapa 2.');
+      onNotify(t('idp.notifyMfaDone'));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro 2FA Sandbox.');
+      onNotify(err instanceof Error ? err.message : t('idp.errMfaSandbox'));
     }
   };
 
@@ -195,7 +197,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error_description || data.error || 'Erro na troca OAuth.');
+      if (!res.ok) throw new Error(data.error_description || data.error || t('idp.errTokenExchange'));
       setIssuedAccessToken(data.access_token);
 
       const decRes = await fetch('/api/auth/decode-jwt', {
@@ -205,17 +207,17 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
       });
       const decData = await decRes.json();
       setDecodedResult(decData);
-      onNotify('JWT emitido via /api/oauth/token e validado contra JWKS!');
+      onNotify(t('idp.notifyJwtIssued'));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Falha na troca do código OAuth.');
+      onNotify(err instanceof Error ? err.message : t('idp.errTokenExchange'));
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <h1 className="font-display text-xl font-semibold text-white">Provedores de Identidade</h1>
-        <InfoTooltip text="Configure provedores Google, GitHub, OIDC genérico e Microsoft Entra ID / SAML em popups dedicados e teste o fluxo Authorization Code + PKCE ao vivo." />
+        <h1 className="font-display text-xl font-semibold text-white">{t('idp.title')}</h1>
+        <InfoTooltip text={t('idp.tooltip')} />
       </div>
 
       {/* Identity Providers Grid */}
@@ -228,8 +230,8 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                 <div>
                   <div className="text-sm font-semibold text-white">{idp.name}</div>
                   <div className="text-[11px] font-mono text-slate-400">
-                    {idp.providerType} · {idp.enabled ? 'habilitado' : 'desativado'} ·{' '}
-                    {idp.simulationMode ? 'sandbox simulado' : 'OAuth em produção'}
+                    {idp.providerType} · {idp.enabled ? t('idp.enabled') : t('idp.disabled')} ·{' '}
+                    {idp.simulationMode ? t('idp.simSandbox') : t('idp.prodOauth')}
                   </div>
                 </div>
               </div>
@@ -240,14 +242,14 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-[#090D16] border border-slate-700 hover:border-slate-500 text-slate-200 rounded transition-colors"
                 >
                   <SlidersHorizontal className="w-3 h-3" />
-                  <span>Configurar</span>
+                  <span>{t('idp.configure')}</span>
                 </button>
               )}
             </div>
             <div className="text-[11px] font-mono text-slate-400 space-y-1 pt-2 border-t border-slate-800/70 truncate">
-              <div className="truncate">Emissor: {idp.issuerUrl}</div>
-              <div className="truncate">Client ID: {idp.clientId || 'não definido'}</div>
-              <div className="truncate">Escopos: {idp.scopes}</div>
+              <div className="truncate">{t('idp.issuerLabel')}: {idp.issuerUrl}</div>
+              <div className="truncate">Client ID: {idp.clientId || t('idp.notSet')}</div>
+              <div className="truncate">{t('idp.scopesLabel')}: {idp.scopes}</div>
             </div>
           </div>
         ))}
@@ -259,7 +261,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-[#F6821F]" />
             <h2 className="text-sm font-semibold text-white">
-              Sandbox Interativo OAuth 2.0 (Authorization Code + PKCE S256)
+              {t('idp.sandboxTitle')}
             </h2>
           </div>
           <span className="text-xs font-mono text-slate-400">/.well-known/jwks.json</span>
@@ -268,7 +270,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 space-y-3">
             <div>
-              <label className="block text-xs text-slate-300 mb-1">Sistema / Client ID</label>
+              <label className="block text-xs text-slate-300 mb-1">{t('idp.systemClientLabel')}</label>
               <select
                 value={sandboxClientId}
                 onChange={(e) => setSandboxClientId(e.target.value)}
@@ -283,7 +285,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Usuário</label>
+                <label className="block text-xs text-slate-300 mb-1">{t('idp.userLabel')}</label>
                 <input
                   type="email"
                   value={sandboxEmail}
@@ -292,7 +294,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Senha</label>
+                <label className="block text-xs text-slate-300 mb-1">{t('idp.passwordLabel')}</label>
                 <input
                   type="password"
                   value={sandboxPassword}
@@ -318,7 +320,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded"
               >
                 <Play className="w-3 h-3" />
-                <span>1. Gerar Auth Code</span>
+                <span>{t('idp.step1Btn')}</span>
               </button>
               <button
                 type="button"
@@ -327,19 +329,19 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#F6821F] disabled:opacity-40 text-slate-950 rounded"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>2. Trocar por JWT</span>
+                <span>{t('idp.step2Btn')}</span>
               </button>
             </div>
 
             {sandboxMfaToken && (
               <div className="p-3 rounded bg-amber-950/30 border border-amber-700/60 space-y-2">
-                <div className="text-xs text-amber-300">2FA exigido para concluir este fluxo OAuth:</div>
+                <div className="text-xs text-amber-300">{t('idp.mfaPrompt')}</div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={sandboxMfaCode}
                     onChange={(e) => setSandboxMfaCode(e.target.value)}
-                    placeholder="Código TOTP"
+                    placeholder={t('idp.totpPlaceholder')}
                     className="flex-1 bg-[#090D16] border border-slate-700 rounded px-2.5 py-1 text-xs font-mono text-white"
                   />
                   <button
@@ -347,7 +349,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                     onClick={handleSandboxVerifyMfa}
                     className="px-3 py-1 text-xs font-semibold bg-amber-500 text-slate-950 rounded"
                   >
-                    Validar
+                    {t('idp.validateBtn')}
                   </button>
                 </div>
               </div>
@@ -361,7 +363,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
           </div>
 
           <div className="lg:col-span-7 space-y-3">
-            <div className="text-xs font-medium text-slate-300">Token JWT Emitido e Claims Decodificadas</div>
+            <div className="text-xs font-medium text-slate-300">{t('idp.decodedTitle')}</div>
             {decodedResult ? (
               <div className="space-y-2.5">
                 <div className="bg-[#090D16] border border-slate-800 rounded p-2.5 text-[11px] font-mono text-slate-400 break-all max-h-20 overflow-y-auto">
@@ -373,8 +375,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
               </div>
             ) : (
               <div className="bg-[#090D16] border border-slate-800 rounded p-8 text-center text-xs text-slate-500">
-                Execute as etapas 1 e 2 ao lado para gerar um código OAuth 2.0 com PKCE S256 e inspecionar o JWT
-                validado pela chave pública JWKS.
+                {t('idp.emptySandboxHint')}
               </div>
             )}
           </div>
@@ -388,7 +389,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="font-display text-base font-semibold text-white">
-                  Configurar Provedor Externo: {editingIdp.name}
+                  {t('idp.modalTitle', { name: editingIdp.name })}
                 </h3>
                 <p className="text-xs font-mono text-slate-400 mt-0.5">{editingIdp.providerType}</p>
               </div>
@@ -404,7 +405,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
             <form onSubmit={handleSaveIdp} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Nome de Exibição</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('idp.displayNameLabel')}</label>
                   <input
                     type="text"
                     required
@@ -461,7 +462,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Scopes (OIDC / OAuth 2.0)</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">{t('idp.scopesInputLabel')}</label>
                 <input
                   type="text"
                   value={editingIdp.scopes}
@@ -478,7 +479,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                     onChange={(e) => setEditingIdp({ ...editingIdp, enabled: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Provedor Habilitado</span>
+                  <span>{t('idp.providerEnabledCheck')}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -487,7 +488,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                     onChange={(e) => setEditingIdp({ ...editingIdp, simulationMode: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Modo Simulação Interativa</span>
+                  <span>{t('idp.simModeCheck')}</span>
                 </label>
               </div>
 
@@ -497,14 +498,14 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                   onClick={() => setEditingIdp(null)}
                   className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
                 >
-                  Cancelar
+                  {t('idp.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Salvar</span>
+                  <span>{t('idp.save')}</span>
                 </button>
               </div>
             </form>

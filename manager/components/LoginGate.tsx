@@ -10,9 +10,13 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Shield, KeyRound, Smartphone, Lock, ArrowRight, Globe, AlertCircle, CheckCircle2, ChevronDown, X, Check } from 'lucide-react';
+import { KeyRound, Smartphone, Lock, ArrowRight, Globe, AlertCircle, CheckCircle2, ChevronDown, X, Check } from 'lucide-react';
 import type { AuthSessionState, ExecutionEnvironment, PublicPlatformConfig } from '../domains/Identity';
+import { useLocale } from '../hooks/UseLocale';
+import { AuthGateTrailer } from './AuthGateTrailer';
 import { BrandHeader } from './BrandHeader';
+import { LanguageToggle } from './LanguageToggle';
+import { ThemeToggle } from './ThemeToggle';
 import { VersionBadge } from './VersionBadge';
 
 interface PublicSystemItem {
@@ -51,7 +55,7 @@ interface LoginGateProps {
 const QUICK_ACCOUNTS = [
   {
     id: 'admin',
-    label: 'Administrador Global',
+    labelKey: 'login.roleAdmin' as const,
     displayName: 'Osvandir Junior',
     loginIdentifier: 'administrator',
     email: 'administrator@smarttarget.com.br',
@@ -59,7 +63,7 @@ const QUICK_ACCOUNTS = [
   },
   {
     id: 'clara',
-    label: 'Operador do Sistema',
+    labelKey: 'login.roleOperator' as const,
     displayName: 'Clara Silva',
     loginIdentifier: 'operator',
     email: 'operator@smarttarget.com.br',
@@ -67,13 +71,14 @@ const QUICK_ACCOUNTS = [
   },
 ] as const;
 
-const LOGIN_SYSTEM_SLUG = 'identity-gate';
+const LOGIN_SYSTEM_SLUG = 'identity-provider';
 
 export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
+  const { t, formatEnvironment } = useLocale();
   const [systems, setSystems] = useState<PublicSystemItem[]>([]);
   const [idps, setIdps] = useState<PublicIdpItem[]>([]);
   const selectedSlug = LOGIN_SYSTEM_SLUG;
-  const [platformName, setPlatformName] = useState('Identity Secure Gate');
+  const [platformName, setPlatformName] = useState('Identity Provider');
   const [platformVersion, setPlatformVersion] = useState<PublicPlatformConfig['version']>();
   const [companyName, setCompanyName] = useState('Smart Target');
   const [copyrightYear, setCopyrightYear] = useState('2026');
@@ -89,7 +94,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
 
   const [idpModal, setIdpModal] = useState<{ providerType: string; name: string } | null>(null);
   const [idpEmail, setIdpEmail] = useState('');
-  const [idpName, setIdpName] = useState('Usuário Federado');
+  const [idpName, setIdpName] = useState(() => t('login.federatedDefaultName'));
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +151,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
           setCopyrightYear(cfg.copyrightYear);
         }
         if (env === 'Desenvolvimento') {
-          setEmail((curr) => curr || 'administrator@smarttarget.com.br');
+          setEmail((curr) => curr || QUICK_ACCOUNTS[0].loginIdentifier);
           setPassword((curr) => curr || 'Vektor@2026!');
           setIdpEmail((curr) => curr || 'administrator@smarttarget.com.br');
         } else {
@@ -168,11 +173,11 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
       ) {
         return;
       }
-      if (ev.data?.type === 'VEKTOR_IDP_ERROR') {
+      if (ev.data?.type === 'IDP_OAUTH_ERROR') {
         setError(ev.data.error || 'Falha na autenticação externa.');
         return;
       }
-      if (ev.data?.type === 'VEKTOR_IDP_CALLBACK' && ev.data?.ticket) {
+      if (ev.data?.type === 'IDP_OAUTH_CALLBACK' && ev.data?.ticket) {
         setLoading(true);
         setError(null);
         try {
@@ -242,7 +247,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const handleSelectQuickAccount = (acc: (typeof QUICK_ACCOUNTS)[number]) => {
     setMfaPending(null);
     setError(null);
-    setEmail(acc.email);
+    setEmail(acc.loginIdentifier);
     setPassword(acc.password);
     setUserDropdownOpen(false);
   };
@@ -292,7 +297,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Falha na autenticação.');
+        throw new Error(data.error || t('login.errAuthFailed'));
       }
 
       if (data.requiresMfa) {
@@ -315,7 +320,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         user: data.user,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro inesperado.');
+      setError(err instanceof Error ? err.message : t('login.errUnexpected'));
     } finally {
       setLoading(false);
     }
@@ -332,10 +337,10 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         body: JSON.stringify({ mfaToken: mfaPending.mfaToken }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha ao enviar SMS OTP.');
+      if (!res.ok) throw new Error(data.error || t('login.errSmsSend'));
       setSmsPreview(data.sandboxCodePreview || null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar SMS.');
+      setError(err instanceof Error ? err.message : t('login.errSmsSend'));
     } finally {
       setLoading(false);
     }
@@ -358,7 +363,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Código 2FA inválido.');
+      if (!res.ok) throw new Error(data.error || t('login.errMfaInvalid'));
 
       onAuthenticated({
         token: data.accessToken,
@@ -367,7 +372,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         user: data.user,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro na verificação 2FA.');
+      setError(err instanceof Error ? err.message : t('login.errMfaVerify'));
     } finally {
       setLoading(false);
     }
@@ -381,20 +386,20 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
       );
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Erro ao iniciar IdP externo.');
+        throw new Error(data.error || t('login.errIdpStart'));
       }
       if (data.simulation) {
         setIdpModal({ providerType: idp.provider_type, name: idp.name });
         return;
       }
       if (data.url) {
-        const popup = window.open(data.url, 'vektor_idp_oauth', 'width=600,height=700');
+        const popup = window.open(data.url, 'identity_provider_oauth', 'width=600,height=700');
         if (!popup) {
-          setError('O navegador bloqueou o pop-up de autenticação. Permita pop-ups para continuar.');
+          setError(t('login.errPopupBlocked'));
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao iniciar IdP externo.');
+      setError(err instanceof Error ? err.message : t('login.errIdpStart'));
     }
   };
 
@@ -415,7 +420,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha na federação externa.');
+      if (!res.ok) throw new Error(data.error || t('login.errFederation'));
       setIdpModal(null);
 
       if (data.requiresMfa) {
@@ -436,30 +441,34 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         user: data.user,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro na federação IdP.');
+      setError(err instanceof Error ? err.message : t('login.errFederation'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col justify-between">
-      <header className="min-h-14 py-1.5 px-6 border-b border-slate-800/80 bg-[#090D16] flex items-center justify-between gap-6 shrink-0">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 flex flex-col justify-between transition-colors duration-150">
+      <header className="sticky top-0 z-30 min-h-14 py-1.5 px-6 border-b border-slate-200 dark:border-slate-800/80 bg-white/95 dark:bg-[#090D16]/95 backdrop-blur flex items-center justify-between gap-6 shrink-0 transition-colors duration-150">
         <BrandHeader platformName={platformName} />
-        <div className="hidden sm:flex items-center gap-3 text-xs text-slate-400">
-          <span>OAuth 2.0 / OIDC</span>
-          <span aria-hidden="true">·</span>
-          <span>SQLite WAL / Cloudflare D1</span>
-          <span aria-hidden="true">·</span>
-          <span>LGPD & GDPR</span>
-          {executionEnvironment && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className={executionEnvironment === 'Produção' ? 'text-amber-400 font-medium' : 'text-slate-300'}>
-                {executionEnvironment}
-              </span>
-            </>
-          )}
+        <div className="flex items-center gap-2.5 sm:gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div className="hidden sm:flex items-center gap-3">
+            <span>{t('login.headerProtocols')}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('login.headerStorage')}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('login.headerCompliance')}</span>
+            {executionEnvironment && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className={executionEnvironment === 'Produção' ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-slate-700 dark:text-slate-300'}>
+                  {formatEnvironment(executionEnvironment)}
+                </span>
+              </>
+            )}
+          </div>
+          <LanguageToggle />
+          <ThemeToggle tooltipAlign="right" />
         </div>
       </header>
 
@@ -470,12 +479,12 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
           {!mfaPending ? (
             <>
               <div className="space-y-2 pb-5 border-b border-slate-800/80">
-                <p className="text-xs font-medium text-[#F6821F]">Controle de Acesso</p>
+                <p className="text-xs font-medium text-[#F6821F]">{t('login.kicker')}</p>
                 <h1 className="font-display text-2xl font-semibold text-white leading-tight [text-wrap:balance]">
-                  Identidade Digital
+                  {t('login.title')}
                 </h1>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  Informe as credenciais do usuário que está acessando o sistema
+                  {t('login.subtitle')}
                 </p>
               </div>
 
@@ -491,11 +500,11 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 <div ref={userComboRef} className="relative">
                   <div className="flex items-center justify-between mb-1.5">
                     <label htmlFor="login-user-input" className="block text-xs font-medium text-slate-300">
-                      Usuário
+                      {t('login.userLabel')}
                     </label>
                     {isQuickAccount && matchedQuickAccount && (
                       <span className="text-[11px] text-[#F6821F] font-medium">
-                        {matchedQuickAccount.label}
+                        {t(matchedQuickAccount.labelKey)}
                       </span>
                     )}
                   </div>
@@ -521,7 +530,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                       onKeyDown={(e) => {
                         if (e.key === 'Escape') setUserDropdownOpen(false);
                       }}
-                      placeholder="Selecione uma conta ou digite o login / e-mail"
+                      placeholder={t('login.userPlaceholder')}
                       className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-3.5 pr-16 py-2.5 text-sm text-white focus:outline-none focus:border-[#F6821F]"
                     />
                     <div className="absolute right-2 flex items-center gap-1">
@@ -529,7 +538,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                         <button
                           type="button"
                           onClick={handleSwitchToManualEntry}
-                          title="Limpar e digitar manualmente"
+                          title={t('login.clearManual')}
                           className="p-1 text-slate-400 hover:text-slate-200 rounded transition-colors"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -538,7 +547,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                       <button
                         type="button"
                         onClick={() => setUserDropdownOpen((prev) => !prev)}
-                        aria-label="Abrir opções de usuário"
+                        aria-label={t('login.openUserOptions')}
                         className="p-1 text-slate-400 hover:text-white rounded transition-colors"
                       >
                         <ChevronDown
@@ -553,7 +562,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                       {showDemoPanel && (
                         <>
                           <div className="px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80">
-                            Contas de {executionEnvironment}
+                            {t('login.envAccounts', { env: formatEnvironment(executionEnvironment) })}
                           </div>
                           <div className="divide-y divide-slate-800/60">
                             {QUICK_ACCOUNTS.map((acc) => {
@@ -595,14 +604,18 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                               showDemoPanel ? 'border-t border-slate-800/80' : ''
                             }`}
                           >
-                            Provedores de Identidade
+                            {t('login.idpHeader')}
                           </div>
                           <div className="divide-y divide-slate-800/60">
                             {availableIdps.map((idp) => (
                               <button
                                 key={idp.id}
                                 type="button"
-                                title={idp.simulation_mode ? `${idp.name} (Simulado)` : `${idp.name} (Produção)`}
+                                title={
+                                  idp.simulation_mode
+                                    ? t('login.idpSimulated', { name: idp.name })
+                                    : t('login.idpProduction', { name: idp.name })
+                                }
                                 onClick={() => {
                                   setUserDropdownOpen(false);
                                   void handleTriggerIdp(idp);
@@ -626,7 +639,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                         onClick={handleSwitchToManualEntry}
                         className="w-full px-3 py-2 text-left text-xs font-medium text-[#F6821F] hover:text-[#ff983f] hover:bg-slate-800/60 border-t border-slate-800/80 transition-colors"
                       >
-                        Digitar credenciais...
+                        {t('login.enterCredentials')}
                       </button>
                     </div>
                   )}
@@ -635,12 +648,12 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label htmlFor="login-password-input" className="block text-xs font-medium text-slate-300">
-                      Senha
+                      {t('login.passwordLabel')}
                     </label>
                     {isQuickAccount && (
                       <span className="text-[11px] text-slate-400 flex items-center gap-1">
                         <Lock className="w-3 h-3 text-slate-500" />
-                        <span>Preenchimento automático</span>
+                        <span>{t('login.autoFilled')}</span>
                       </span>
                     )}
                   </div>
@@ -655,7 +668,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     onChange={(e) => {
                       if (!isQuickAccount) setPassword(e.target.value);
                     }}
-                    placeholder="Digite a senha"
+                    placeholder={t('login.passwordPlaceholder')}
                     className={`w-full border rounded-md px-3.5 py-2.5 text-sm focus:outline-none ${
                       isQuickAccount
                         ? 'bg-[#090D16]/60 border-slate-800 text-slate-400 cursor-not-allowed'
@@ -669,74 +682,16 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                   disabled={loading}
                   className="w-full flex items-center justify-center gap-2 bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-md transition-colors whitespace-nowrap"
                 >
-                  <span>{loading ? 'Autenticando...' : 'Autenticar'}</span>
+                  <span>{loading ? t('login.authenticating') : t('login.authenticate')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
 
-              <hr className="border-0 border-t border-slate-800/80" />
-
-              {(executionEnvironment || currentSystem) && (
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr>
-                      <th colSpan={2} scope="colgroup" className="pb-2 text-left font-medium text-[#F6821F]">
-                        Sistema: {currentSystem ? currentSystem.slug : selectedSlug}
-                        {executionEnvironment ? ` (${executionEnvironment})` : ''}
-                      </th>
-                    </tr>
-                  </thead>
-                  {currentSystem && (
-                    <tbody>
-                      <tr>
-                        <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                          Algorítimo de Assinatura
-                        </th>
-                        <td className="py-0.5 text-right font-mono tabular-nums text-slate-400">
-                          {currentSystem.signingAlg}
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                          Expiração do Token
-                        </th>
-                        <td className="py-0.5 text-right font-mono tabular-nums text-slate-400">
-                          {currentSystem.jwtTtlSeconds}s
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                          Expiração do Cache
-                        </th>
-                        <td className="py-0.5 text-right font-mono tabular-nums text-slate-400">
-                          {currentSystem.edgeCacheTtl}s
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                          Autenticação Segura
-                        </th>
-                        <td className="py-0.5 text-right font-mono text-slate-400">
-                          {(() => {
-                            const labels: Record<string, string> = {
-                              totp: '2FA (TOTP)',
-                              sms: 'SMS',
-                              backup_code: 'Código de Backup',
-                            };
-                            const methods = (currentSystem.allowedMfaMethods || []).map(
-                              (m) => labels[m.toLowerCase()] || m.toUpperCase()
-                            );
-                            const reqLabel = currentSystem.requireMfa ? 'Obrigatório' : 'Opcional';
-                            return methods.length > 0
-                              ? `${methods.join(', ')} (${reqLabel})`
-                              : reqLabel;
-                          })()}
-                        </td>
-                      </tr>
-                    </tbody>
-                  )}
-                </table>
-              )}
+              <AuthGateTrailer
+                system={currentSystem ?? null}
+                fallbackSlug={selectedSlug}
+                executionEnvironment={executionEnvironment}
+              />
             </>
           ) : (
             /* Post-Login 2FA Gate */
@@ -745,13 +700,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs font-medium text-[#F6821F]">
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Verificação de Dois Fatores (2FA)</span>
+                    <span>{t('login.mfaKicker')}</span>
                   </div>
                   <h2 className="font-display text-xl font-semibold text-white">
-                    Confirme sua identidade para {mfaPending.systemName}
+                    {t('login.mfaTitle', { system: mfaPending.systemName })}
                   </h2>
                   <p className="text-xs text-slate-400">
-                    O JWT final será emitido somente após a conclusão deste desafio de segundo fator.
+                    {t('login.mfaSubtitle')}
                   </p>
                 </div>
                 <button
@@ -764,7 +719,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                   }}
                   className="text-xs text-slate-400 hover:text-white underline whitespace-nowrap shrink-0"
                 >
-                  Voltar
+                  {t('login.back')}
                 </button>
               </div>
 
@@ -787,7 +742,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     }`}
                   >
                     <KeyRound className="w-3.5 h-3.5" />
-                    <span>App Autenticador (TOTP)</span>
+                    <span>{t('login.mfaTotpBtn')}</span>
                   </button>
                 )}
                 {mfaPending.availableMethods.includes('sms') && (
@@ -801,7 +756,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     }`}
                   >
                     <Smartphone className="w-3.5 h-3.5" />
-                    <span>SMS OTP {mfaPending.phoneMasked ? `(${mfaPending.phoneMasked})` : ''}</span>
+                    <span>{t('login.mfaSmsBtn')} {mfaPending.phoneMasked ? `(${mfaPending.phoneMasked})` : ''}</span>
                   </button>
                 )}
                 {mfaPending.availableMethods.includes('backup_code') && (
@@ -814,7 +769,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                         : 'bg-[#090D16] border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    <span>Código de Backup</span>
+                    <span>{t('login.mfaBackupBtn')}</span>
                   </button>
                 )}
               </div>
@@ -823,7 +778,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 <div className="p-4 rounded-md bg-[#090D16] border border-slate-800 space-y-3">
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-xs text-slate-300">
-                      Envie um código OTP de 6 dígitos para {mfaPending.phoneMasked || 'seu telefone'}.
+                      {t('login.smsHint', { phone: mfaPending.phoneMasked || t('login.yourPhone') })}
                     </span>
                     <button
                       type="button"
@@ -831,13 +786,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                       disabled={loading}
                       className="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-white rounded whitespace-nowrap shrink-0"
                     >
-                      Enviar Código SMS
+                      {t('login.sendSms')}
                     </button>
                   </div>
                   {smsPreview && (
                     <div className="flex items-center gap-2 text-xs text-emerald-400 font-mono tabular-nums">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>Preview Sandbox SMS OTP: {smsPreview}</span>
+                      <span>{t('login.smsPreview', { code: smsPreview })}</span>
                     </div>
                   )}
                 </div>
@@ -846,7 +801,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
               <form onSubmit={handleVerifyMfa} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    {mfaMethod === 'backup_code' ? 'Código de Backup (XXXX-XXXX)' : 'Código de Verificação (6 dígitos)'}
+                    {mfaMethod === 'backup_code' ? t('login.backupCodeLabel') : t('login.totpCodeLabel')}
                   </label>
                   <input
                     type="text"
@@ -862,7 +817,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                   disabled={loading}
                   className="w-full bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-md transition-colors"
                 >
-                  {loading ? 'Validando 2FA...' : 'Confirmar 2FA e Emitir JWT'}
+                  {loading ? t('login.validatingMfa') : t('login.confirmMfaJwt')}
                 </button>
               </form>
             </div>
@@ -878,10 +833,10 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-base font-semibold text-white">
-                  Federação Externa · {idpModal.name}
+                  {t('login.idpModalTitle', { name: idpModal.name })}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Simule o retorno OIDC/SAML deste provedor para testar provisionamento JIT e desafio 2FA.
+                  {t('login.idpModalDesc')}
                 </p>
               </div>
               <button
@@ -889,12 +844,12 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 onClick={() => setIdpModal(null)}
                 className="text-xs text-slate-400 hover:text-white"
               >
-                Fechar
+                {t('login.close')}
               </button>
             </div>
             <form onSubmit={handleConfirmIdpSimulation} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">E-mail retornado pelo IdP</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">{t('login.idpEmailLabel')}</label>
                 <input
                   type="email"
                   required
@@ -905,7 +860,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Nome exibido</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">{t('login.idpDisplayNameLabel')}</label>
                 <input
                   type="text"
                   required
@@ -920,14 +875,14 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                   onClick={() => setIdpModal(null)}
                   className="px-4 py-2 text-xs text-slate-300 hover:text-white rounded-md border border-slate-700"
                 >
-                  Cancelar
+                  {t('login.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
                   className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                 >
-                  Concluir Login Federado
+                  {t('login.completeFederated')}
                 </button>
               </div>
             </form>

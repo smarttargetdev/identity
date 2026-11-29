@@ -28,7 +28,11 @@ import {
   X,
 } from 'lucide-react';
 import type { ExecutionEnvironment, PublicPlatformConfig } from '../domains/Identity';
+import { useLocale } from '../hooks/UseLocale';
+import { AuthGateTrailer } from './AuthGateTrailer';
 import { BrandHeader } from './BrandHeader';
+import { LanguageToggle } from './LanguageToggle';
+import { ThemeToggle } from './ThemeToggle';
 import { VersionBadge } from './VersionBadge';
 
 interface PublicSystemItem {
@@ -102,7 +106,7 @@ interface TokenGateProps {
 const QUICK_ACCOUNTS = [
   {
     id: 'admin',
-    label: 'Administrador Global',
+    labelKey: 'login.roleAdmin' as const,
     displayName: 'Osvandir Junior',
     loginIdentifier: 'administrator',
     email: 'administrator@smarttarget.com.br',
@@ -110,7 +114,7 @@ const QUICK_ACCOUNTS = [
   },
   {
     id: 'clara',
-    label: 'Operador do Sistema',
+    labelKey: 'login.roleOperator' as const,
     displayName: 'Clara Silva',
     loginIdentifier: 'operator',
     email: 'operator@smarttarget.com.br',
@@ -121,7 +125,9 @@ const QUICK_ACCOUNTS = [
 function readInitialRequestParams(): BootstrapParams {
   let postBootstrap: BootstrapParams = {};
   if (typeof document !== 'undefined') {
-    const el = document.getElementById('isg-token-portal-bootstrap');
+    const el =
+      document.getElementById('idp-token-portal-bootstrap') ??
+      document.getElementById('isg-token-portal-bootstrap');
     if (el?.textContent) {
       try {
         postBootstrap = JSON.parse(el.textContent) as BootstrapParams;
@@ -157,6 +163,7 @@ function readInitialRequestParams(): BootstrapParams {
 }
 
 export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNotify }) => {
+  const { locale, t, formatEnvironment } = useLocale();
   const initialParams = useMemo(() => readInitialRequestParams(), []);
   const lockedSystemParam = standalone ? initialParams.system || '' : initialParams.system || '';
   const hasLockedSystem = Boolean(lockedSystemParam);
@@ -165,7 +172,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
   const [idps, setIdps] = useState<PublicIdpItem[]>([]);
   const [systemsLoaded, setSystemsLoaded] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState('');
-  const [platformName, setPlatformName] = useState('Identity Secure Gate');
+  const [platformName, setPlatformName] = useState('Identity Provider');
   const [platformVersion, setPlatformVersion] = useState<PublicPlatformConfig['version']>();
   const [companyName, setCompanyName] = useState('Smart Target');
   const [copyrightYear, setCopyrightYear] = useState('2026');
@@ -180,7 +187,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
   const [idpModal, setIdpModal] = useState<{ providerType: string; name: string } | null>(null);
   const [idpEmail, setIdpEmail] = useState('');
-  const [idpName, setIdpName] = useState('Usuário Federado');
+  const [idpName, setIdpName] = useState(() => t('login.federatedDefaultName'));
 
   const [issuedResult, setIssuedResult] = useState<IssuedTokenResult | null>(null);
   const [copiedField, setCopiedField] = useState<'jwt' | 'json' | 'url' | null>(null);
@@ -198,7 +205,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
   const finalizeTokenResultRef = useRef<(data: IssuedTokenResult) => Promise<void>>(async () => {});
 
   // Embedded helper state for testing autonomous GET / POST launches
-  const [testSystemSlug, setTestSystemSlug] = useState('identity-gate');
+  const [testSystemSlug, setTestSystemSlug] = useState('identity-provider');
 
   useEffect(() => {
     selectedSlugRef.current = selectedSlug;
@@ -265,7 +272,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
           setCopyrightYear(cfg.copyrightYear);
         }
         if (env === 'Desenvolvimento') {
-          setEmail((curr) => curr || 'administrator@smarttarget.com.br');
+          setEmail((curr) => curr || QUICK_ACCOUNTS[0].loginIdentifier);
           setPassword((curr) => curr || 'Vektor@2026!');
           setIdpEmail((curr) => curr || 'administrator@smarttarget.com.br');
         }
@@ -286,11 +293,11 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
       ) {
         return;
       }
-      if (ev.data?.type === 'VEKTOR_IDP_ERROR') {
+      if (ev.data?.type === 'IDP_OAUTH_ERROR') {
         setError(ev.data.error || 'Falha na autenticação externa.');
         return;
       }
-      if (ev.data?.type === 'VEKTOR_IDP_CALLBACK' && ev.data?.ticket) {
+      if (ev.data?.type === 'IDP_OAUTH_CALLBACK' && ev.data?.ticket) {
         const targetSlug = selectedSlugRef.current;
         if (!targetSlug) {
           setError('Selecione ou informe um sistema ativo válido.');
@@ -375,7 +382,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
   const handleSelectQuickAccount = (acc: (typeof QUICK_ACCOUNTS)[number]) => {
     setMfaPending(null);
     setError(null);
-    setEmail(acc.email);
+    setEmail(acc.loginIdentifier);
     setPassword(acc.password);
     setUserDropdownOpen(false);
   };
@@ -433,13 +440,13 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
     setIssuedResult(result);
     setMfaPending(null);
     setMfaCode('');
-    onNotify?.(`Token JWT gerado para ${data.user.email} (${data.system.slug}).`);
+    onNotify?.(t('token.notifyIssued', { email: data.user.email, slug: data.system.slug }));
   };
   finalizeTokenResultRef.current = finalizeTokenResult;
 
   const handleTriggerIdp = async (idp: PublicIdpItem) => {
     if (lockedSystemInvalid || !selectedSlug) {
-      setError('Selecione ou informe um sistema ativo válido.');
+      setError(t('token.errSelectValidSystem'));
       return;
     }
     setError(null);
@@ -449,20 +456,20 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
       );
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Erro ao iniciar IdP externo.');
+        throw new Error(data.error || t('login.errIdpStart'));
       }
       if (data.simulation) {
         setIdpModal({ providerType: idp.provider_type, name: idp.name });
         return;
       }
       if (data.url) {
-        const popup = window.open(data.url, 'vektor_idp_oauth', 'width=600,height=700');
+        const popup = window.open(data.url, 'identity_provider_oauth', 'width=600,height=700');
         if (!popup) {
-          setError('O navegador bloqueou o pop-up de autenticação. Permita pop-ups para continuar.');
+          setError(t('login.errPopupBlocked'));
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao iniciar IdP externo.');
+      setError(err instanceof Error ? err.message : t('login.errIdpStart'));
     }
   };
 
@@ -470,7 +477,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
     e.preventDefault();
     if (!idpModal) return;
     if (lockedSystemInvalid || !selectedSlug) {
-      setError('Selecione ou informe um sistema ativo válido.');
+      setError(t('token.errSelectValidSystem'));
       return;
     }
     setLoading(true);
@@ -487,7 +494,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha na federação externa.');
+      if (!res.ok) throw new Error(data.error || t('login.errFederation'));
       setIdpModal(null);
 
       if (data.requiresMfa) {
@@ -512,7 +519,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         user: data.user,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro na federação IdP.');
+      setError(err instanceof Error ? err.message : t('login.errFederation'));
     } finally {
       setLoading(false);
     }
@@ -521,7 +528,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
   const handleSubmitCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     if (lockedSystemInvalid || !selectedSlug) {
-      setError('Selecione ou informe um sistema ativo válido.');
+      setError(t('token.errSelectValidSystem'));
       return;
     }
     setLoading(true);
@@ -536,7 +543,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Falha na autenticação.');
+        throw new Error(data.error || t('login.errAuthFailed'));
       }
 
       if (data.requiresMfa) {
@@ -561,7 +568,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         user: data.user,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro inesperado.');
+      setError(err instanceof Error ? err.message : t('login.errUnexpected'));
     } finally {
       setLoading(false);
     }
@@ -578,10 +585,10 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         body: JSON.stringify({ mfaToken: mfaPending.mfaToken }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha ao enviar SMS OTP.');
+      if (!res.ok) throw new Error(data.error || t('login.errSmsSend'));
       setSmsPreview(data.sandboxCodePreview || null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar SMS.');
+      setError(err instanceof Error ? err.message : t('login.errSmsSend'));
     } finally {
       setLoading(false);
     }
@@ -604,7 +611,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Código 2FA inválido.');
+      if (!res.ok) throw new Error(data.error || t('login.errMfaInvalid'));
 
       await finalizeTokenResult({
         accessToken: data.accessToken,
@@ -615,7 +622,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         user: data.user,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro na verificação 2FA.');
+      setError(err instanceof Error ? err.message : t('login.errMfaVerify'));
     } finally {
       setLoading(false);
     }
@@ -629,7 +636,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         setCopiedField((curr) => (curr === field ? null : curr));
       }, 2000);
     } catch {
-      onNotify?.('Não foi possível copiar para a área de transferência.');
+      onNotify?.(t('token.errClipboard'));
     }
   };
 
@@ -680,16 +687,16 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Token JWT Gerado com Sucesso</span>
+                <span>{t('token.issuedSuccess')}</span>
               </div>
               <h2 className="font-display text-xl font-semibold text-white">
                 {issuedResult.system.name} ({issuedResult.system.slug})
               </h2>
               <p className="text-xs text-slate-400">
-                Autenticado como <span className="font-mono text-slate-200">{issuedResult.user.email}</span> ·
-                Expiração em{' '}
+                {t('token.authenticatedAs')} <span className="font-mono text-slate-200">{issuedResult.user.email}</span> ·{' '}
+                {t('token.expiresAt')}{' '}
                 <span className="font-mono tabular-nums text-slate-200">
-                  {new Date(issuedResult.expiresAt).toLocaleString('pt-BR')}
+                  {new Date(issuedResult.expiresAt).toLocaleString(locale)}
                 </span>
               </p>
             </div>
@@ -702,13 +709,13 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-md transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Gerar Novo Token</span>
+              <span>{t('token.generateNew')}</span>
             </button>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-medium text-slate-300">Access Token (JWT)</label>
+              <label className="text-xs font-medium text-slate-300">{t('token.accessTokenLabel')}</label>
               <div className="flex items-center gap-2">
                 {issuedResult.decoded && (
                   <span
@@ -720,7 +727,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   >
                     <ShieldCheck className="w-3 h-3" />
                     <span>
-                      {issuedResult.decoded.validSignature ? 'Assinatura Válida' : 'Assinatura Inválida'} ·{' '}
+                      {issuedResult.decoded.validSignature ? t('token.validSignature') : t('token.invalidSignature')} ·{' '}
                       {String(issuedResult.decoded.header.alg || issuedResult.system.signingAlg || 'RS256')}
                     </span>
                   </span>
@@ -731,7 +738,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded transition-colors"
                 >
                   {copiedField === 'jwt' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedField === 'jwt' ? 'JWT Copiado' : 'Copiar JWT'}</span>
+                  <span>{copiedField === 'jwt' ? t('token.jwtCopied') : t('token.copyJwt')}</span>
                 </button>
               </div>
             </div>
@@ -739,7 +746,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               readOnly
               rows={4}
               value={issuedResult.accessToken}
-              aria-label="Token JWT gerado"
+              aria-label={t('token.accessTokenAria')}
               className="w-full bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-emerald-300 break-all focus:outline-none"
             />
           </div>
@@ -747,7 +754,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-[#090D16] border border-slate-800 rounded-md overflow-hidden">
               <div className="px-3 py-2 border-b border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span>Claims Decodificadas (JWT Payload)</span>
+                <span>{t('token.decodedClaims')}</span>
                 <span className="tabular-nums text-slate-500">TTL {issuedResult.expiresIn}s</span>
               </div>
               <pre className="p-3 text-[11px] font-mono text-slate-200 overflow-x-auto max-h-64 overflow-y-auto">
@@ -757,14 +764,14 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
             <div className="bg-[#090D16] border border-slate-800 rounded-md overflow-hidden">
               <div className="px-3 py-2 border-b border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span>Retorno JSON</span>
+                <span>{t('token.jsonReturn')}</span>
                 <button
                   type="button"
                   onClick={() => void copyText(jsonReturnPayload, 'json')}
                   className="inline-flex items-center gap-1 text-[#F6821F] hover:text-[#ff983f]"
                 >
                   {copiedField === 'json' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedField === 'json' ? 'Copiado' : 'Copiar JSON'}</span>
+                  <span>{copiedField === 'json' ? t('token.copied') : t('token.copyJson')}</span>
                 </button>
               </div>
               <pre className="p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-64 overflow-y-auto">
@@ -776,7 +783,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
           {authorizedRedirectUri && (
             <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-md bg-[#090D16] border border-slate-800">
               <div className="min-w-0">
-                <div className="text-xs font-medium text-white">Callback Autorizado Detectado</div>
+                <div className="text-xs font-medium text-white">{t('token.callbackDetected')}</div>
                 <div className="text-[11px] font-mono text-slate-400 truncate">{authorizedRedirectUri}</div>
               </div>
               <button
@@ -785,7 +792,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Retornar Token para Aplicação</span>
+                <span>{t('token.returnTokenToApp')}</span>
               </button>
             </div>
           )}
@@ -795,15 +802,13 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
           <div className="space-y-1.5 pb-4 border-b border-slate-800/80">
             <div className="flex items-center gap-2 text-xs font-medium text-[#F6821F]">
               <KeyRound className="w-3.5 h-3.5" />
-              <span>Controle de Acesso</span>
+              <span>{t('token.cardKicker')}</span>
             </div>
             <h2 className="font-display text-xl font-semibold text-white">
-              Validação de Identidade
+              {t('token.cardTitle')}
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              {hasLockedSystem
-                ? 'O sistema de destino foi definido pelos parâmetros da requisição e está bloqueado para alteração.'
-                : 'Selecione o sistema e informe as credenciais do usuário'}
+              {hasLockedSystem ? t('token.cardSubtitleLocked') : t('token.cardSubtitleSelect')}
             </p>
           </div>
 
@@ -811,12 +816,12 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
             <div ref={systemComboRef} className="relative">
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="token-system-field" className="block text-xs font-medium text-slate-300">
-                  Sistema
+                  {t('token.systemLabel')}
                 </label>
                 {hasLockedSystem && (
                   <span className="text-[11px] text-slate-400 flex items-center gap-1">
                     <Lock className="w-3 h-3 text-[#F6821F]" />
-                    <span>Definido via requisição (somente leitura)</span>
+                    <span>{t('token.systemLocked')}</span>
                   </span>
                 )}
               </div>
@@ -846,10 +851,10 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   {currentSystem
                     ? currentSystem.name
                     : hasLockedSystem && !systemsLoaded
-                      ? 'Carregando sistema...'
+                      ? t('token.loadingSystem')
                       : hasLockedSystem
                         ? lockedSystemParam
-                        : 'Selecione um sistema'}
+                        : t('token.selectSystem')}
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
@@ -900,7 +905,8 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               <div className="flex items-start gap-2.5 p-3 rounded-md bg-amber-950/40 border border-amber-700/60 text-xs text-amber-200">
                 <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                 <span>
-                  Sistema <strong className="font-mono">{lockedSystemParam}</strong> não encontrado ou desativado.
+                  {t('token.lockedSystemInvalidPre')} <strong className="font-mono">{lockedSystemParam}</strong>{' '}
+                  {t('token.lockedSystemInvalidPost')}
                 </span>
               </div>
             )}
@@ -915,10 +921,10 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
             <div ref={userComboRef} className="relative">
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="token-user-input" className="block text-xs font-medium text-slate-300">
-                  Usuário
+                  {t('login.userLabel')}
                 </label>
                 {isQuickAccount && matchedQuickAccount && (
-                  <span className="text-[11px] text-[#F6821F] font-medium">{matchedQuickAccount.label}</span>
+                  <span className="text-[11px] text-[#F6821F] font-medium">{t(matchedQuickAccount.labelKey)}</span>
                 )}
               </div>
               <div className="relative flex items-center">
@@ -943,7 +949,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setUserDropdownOpen(false);
                   }}
-                  placeholder="Selecione uma conta ou digite o login / e-mail"
+                  placeholder={t('login.userPlaceholder')}
                   className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-3.5 pr-16 py-2.5 text-sm text-white focus:outline-none focus:border-[#F6821F]"
                 />
                 <div className="absolute right-2 flex items-center gap-1">
@@ -951,7 +957,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                     <button
                       type="button"
                       onClick={handleSwitchToManualEntry}
-                      title="Limpar e digitar manualmente"
+                      title={t('login.clearManual')}
                       className="p-1 text-slate-400 hover:text-slate-200 rounded transition-colors"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -960,7 +966,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen((prev) => !prev)}
-                    aria-label="Abrir opções de usuário"
+                    aria-label={t('login.openUserOptions')}
                     className="p-1 text-slate-400 hover:text-white rounded transition-colors"
                   >
                     <ChevronDown
@@ -975,7 +981,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   {showDemoPanel && (
                     <>
                       <div className="px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80">
-                        Contas de {executionEnvironment}
+                        {t('login.envAccounts', { env: formatEnvironment(executionEnvironment) })}
                       </div>
                       <div className="divide-y divide-slate-800/60">
                         {QUICK_ACCOUNTS.map((acc) => {
@@ -1017,14 +1023,18 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                           showDemoPanel ? 'border-t border-slate-800/80' : ''
                         }`}
                       >
-                        Provedores de Identidade
+                        {t('login.idpHeader')}
                       </div>
                       <div className="divide-y divide-slate-800/60">
                         {availableIdps.map((idp) => (
                           <button
                             key={idp.id}
                             type="button"
-                            title={idp.simulation_mode ? `${idp.name} (Simulado)` : `${idp.name} (Produção)`}
+                            title={
+                              idp.simulation_mode
+                                ? t('login.idpSimulated', { name: idp.name })
+                                : t('login.idpProduction', { name: idp.name })
+                            }
                             onClick={() => {
                               setUserDropdownOpen(false);
                               void handleTriggerIdp(idp);
@@ -1048,7 +1058,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                     onClick={handleSwitchToManualEntry}
                     className="w-full px-3 py-2 text-left text-xs font-medium text-[#F6821F] hover:text-[#ff983f] hover:bg-slate-800/60 border-t border-slate-800/80 transition-colors"
                   >
-                    Digitar credenciais...
+                    {t('login.enterCredentials')}
                   </button>
                 </div>
               )}
@@ -1057,12 +1067,12 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="token-password-input" className="block text-xs font-medium text-slate-300">
-                  Senha
+                  {t('login.passwordLabel')}
                 </label>
                 {isQuickAccount && (
                   <span className="text-[11px] text-slate-400 flex items-center gap-1">
                     <Lock className="w-3 h-3 text-slate-500" />
-                    <span>Preenchimento automático</span>
+                    <span>{t('login.autoFilled')}</span>
                   </span>
                 )}
               </div>
@@ -1077,7 +1087,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                 onChange={(e) => {
                   if (!isQuickAccount) setPassword(e.target.value);
                 }}
-                placeholder="Digite a senha"
+                placeholder={t('login.passwordPlaceholder')}
                 className={`w-full border rounded-md px-3.5 py-2.5 text-sm focus:outline-none ${
                   isQuickAccount
                     ? 'bg-[#090D16]/60 border-slate-800 text-slate-400 cursor-not-allowed'
@@ -1091,75 +1101,16 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               disabled={loading || lockedSystemInvalid || !selectedSlug}
               className="w-full flex items-center justify-center gap-2 bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-md transition-colors whitespace-nowrap"
             >
-              <span>{loading ? 'Autenticando...' : 'Autenticar'}</span>
+              <span>{loading ? t('login.authenticating') : t('login.authenticate')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          {(executionEnvironment || currentSystem) && (
-            <>
-              <hr className="border-0 border-t border-slate-800/80" />
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr>
-                    <th colSpan={2} scope="colgroup" className="pb-2 text-left font-medium text-[#F6821F]">
-                      Sistema: {currentSystem ? currentSystem.slug : selectedSlug || lockedSystemParam || '—'}
-                      {executionEnvironment ? ` (${executionEnvironment})` : ''}
-                    </th>
-                  </tr>
-                </thead>
-                {currentSystem && (
-                  <tbody>
-                    <tr>
-                      <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                        Algorítimo de Assinatura
-                      </th>
-                      <td className="py-0.5 text-right font-mono tabular-nums text-slate-400">
-                        {currentSystem.signingAlg}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                        Expiração do Token
-                      </th>
-                      <td className="py-0.5 text-right font-mono tabular-nums text-slate-400">
-                        {currentSystem.jwtTtlSeconds}s
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                        Expiração do Cache
-                      </th>
-                      <td className="py-0.5 text-right font-mono tabular-nums text-slate-400">
-                        {currentSystem.edgeCacheTtl}s
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row" className="py-0.5 pr-4 text-left font-normal text-white">
-                        Autenticação Segura
-                      </th>
-                      <td className="py-0.5 text-right font-mono text-slate-400">
-                        {(() => {
-                          const labels: Record<string, string> = {
-                            totp: '2FA (TOTP)',
-                            sms: 'SMS',
-                            backup_code: 'Código de Backup',
-                          };
-                          const methods = (currentSystem.allowedMfaMethods || []).map(
-                            (m) => labels[m.toLowerCase()] || m.toUpperCase()
-                          );
-                          const reqLabel = currentSystem.requireMfa ? 'Obrigatório' : 'Opcional';
-                          return methods.length > 0
-                            ? `${methods.join(', ')} (${reqLabel})`
-                            : reqLabel;
-                        })()}
-                      </td>
-                    </tr>
-                  </tbody>
-                )}
-              </table>
-            </>
-          )}
+          <AuthGateTrailer
+            system={currentSystem}
+            fallbackSlug={selectedSlug || lockedSystemParam}
+            executionEnvironment={executionEnvironment}
+          />
         </>
       ) : (
         <div className="space-y-5">
@@ -1167,10 +1118,10 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs font-medium text-[#F6821F]">
                 <Lock className="w-3.5 h-3.5" />
-                <span>Verificação 2FA Necessária</span>
+                <span>{t('token.mfaRequired')}</span>
               </div>
               <h2 className="font-display text-lg font-semibold text-white">
-                Confirme o segundo fator para {mfaPending.systemName}
+                {t('token.mfaConfirmFor', { system: mfaPending.systemName })}
               </h2>
             </div>
             <button
@@ -1182,7 +1133,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               }}
               className="text-xs text-slate-400 hover:text-white"
             >
-              Voltar
+              {t('login.back')}
             </button>
           </div>
 
@@ -1201,7 +1152,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                     : 'bg-[#090D16] border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {method === 'totp' ? 'TOTP' : method === 'sms' ? 'SMS OTP' : 'Código de Backup'}
+                {method === 'totp' ? 'TOTP' : method === 'sms' ? t('login.mfaSmsBtn') : t('login.mfaBackupBtn')}
               </button>
             ))}
           </div>
@@ -1211,7 +1162,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-slate-300 flex items-center gap-1.5">
                   <Smartphone className="w-3.5 h-3.5 text-[#F6821F]" />
-                  <span>Destino: {mfaPending.phoneMasked || 'Telefone verificado'}</span>
+                  <span>{t('token.smsTarget', { phone: mfaPending.phoneMasked || t('token.verifiedPhone') })}</span>
                 </span>
                 <button
                   type="button"
@@ -1219,12 +1170,12 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   disabled={loading}
                   className="px-2.5 py-1 text-xs font-medium bg-[#111827] hover:bg-slate-800 border border-slate-700 text-white rounded"
                 >
-                  Enviar SMS
+                  {t('token.sendSmsShort')}
                 </button>
               </div>
               {smsPreview && (
                 <div className="text-xs font-mono text-emerald-400">
-                  Código Sandbox: <strong>{smsPreview}</strong>
+                  {t('token.sandboxCode')} <strong>{smsPreview}</strong>
                 </div>
               )}
             </div>
@@ -1239,7 +1190,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
           <form onSubmit={handleVerifyMfa} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Código de Verificação</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">{t('token.verificationCode')}</label>
               <input
                 type="text"
                 required
@@ -1254,7 +1205,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               disabled={loading}
               className="w-full bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-md transition-colors"
             >
-              {loading ? 'Validando...' : 'Validar 2FA e Gerar JWT'}
+              {loading ? t('token.validating') : t('token.validateMfaBtn')}
             </button>
           </form>
         </div>
@@ -1266,10 +1217,10 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-base font-semibold text-white">
-                  Federação Externa · {idpModal.name}
+                  {t('login.idpModalTitle', { name: idpModal.name })}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Simule o retorno OIDC/SAML deste provedor para testar provisionamento JIT e emissão de JWT.
+                  {t('token.idpModalDesc')}
                 </p>
               </div>
               <button
@@ -1277,12 +1228,12 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                 onClick={() => setIdpModal(null)}
                 className="text-xs text-slate-400 hover:text-white"
               >
-                Fechar
+                {t('login.close')}
               </button>
             </div>
             <form onSubmit={handleConfirmIdpSimulation} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">E-mail retornado pelo IdP</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">{t('login.idpEmailLabel')}</label>
                 <input
                   type="email"
                   required
@@ -1293,7 +1244,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Nome exibido</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">{t('login.idpDisplayNameLabel')}</label>
                 <input
                   type="text"
                   required
@@ -1308,14 +1259,14 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                   onClick={() => setIdpModal(null)}
                   className="px-4 py-2 text-xs text-slate-300 hover:text-white rounded-md border border-slate-700"
                 >
-                  Cancelar
+                  {t('login.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
                   className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md"
                 >
-                  Concluir Login Federado
+                  {t('login.completeFederated')}
                 </button>
               </div>
             </form>
@@ -1327,15 +1278,17 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
   if (standalone) {
     return (
-      <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col justify-between">
-        <header className="min-h-14 py-1.5 px-6 border-b border-slate-800/80 bg-[#090D16] flex items-center justify-between gap-6 shrink-0">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 flex flex-col justify-between transition-colors duration-150">
+        <header className="sticky top-0 z-30 min-h-14 py-1.5 px-6 border-b border-slate-200 dark:border-slate-800/80 bg-white/95 dark:bg-[#090D16]/95 backdrop-blur flex items-center justify-between gap-6 shrink-0 transition-colors duration-150">
           <BrandHeader platformName={platformName} />
-          <div className="flex items-center gap-4 text-xs text-slate-400">
+          <div className="flex items-center gap-2.5 sm:gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <LanguageToggle />
+            <ThemeToggle tooltipAlign="right" />
             <a
               href="/"
-              className="px-3 py-1.5 rounded-md bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-200 transition-colors whitespace-nowrap"
+              className="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 dark:bg-[#111827] dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
             >
-              Console IAM
+              {t('token.iamConsole')}
             </a>
           </div>
         </header>
@@ -1344,9 +1297,9 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
           <div className="max-w-2xl w-full mx-auto">{authCard}</div>
         </main>
 
-        <footer className="w-full px-6 py-4 border-t border-slate-800/60 flex items-center justify-between gap-4 text-xs text-slate-500">
+        <footer className="w-full px-6 py-4 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-3">
-            <span>{platformName} · Portal Autônomo de Token JWT</span>
+            <span>{platformName} · {t('token.standaloneFooter')}</span>
             <VersionBadge version={platformVersion} />
           </div>
           <span>© {copyrightYear}, {companyName}</span>
@@ -1361,9 +1314,9 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-xl font-semibold text-white">Obter Token</h1>
+          <h1 className="font-display text-xl font-semibold text-white">{t('token.pageTitle')}</h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Autenticação direta e retorno de token JWT, com acesso autônomo via GET ou POST em{' '}
+            {t('token.pageSubtitlePrefix')}{' '}
             <span className="font-mono text-slate-300">/obter-token</span>.
           </p>
         </div>
@@ -1375,7 +1328,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-200 rounded-md transition-colors whitespace-nowrap"
         >
           <ExternalLink className="w-3.5 h-3.5 text-[#F6821F]" />
-          <span>Abrir Tela Autônoma</span>
+          <span>{t('token.openStandalone')}</span>
         </a>
       </div>
 
@@ -1384,19 +1337,18 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
         <aside className="xl:col-span-5 bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h2 className="text-sm font-semibold text-white">Integração Autônoma (GET / POST)</h2>
+            <h2 className="text-sm font-semibold text-white">{t('token.integrationTitle')}</h2>
             <span className="text-[11px] font-mono text-[#F6821F]">/obter-token</span>
           </div>
 
           <p className="text-xs text-slate-400 leading-relaxed">
-            Envie o parâmetro <span className="font-mono text-slate-200">sistema</span> (ou{' '}
-            <span className="font-mono text-slate-200">system</span>) via query string GET ou corpo POST para travar o
-            campo de sistema como somente leitura na tela autônoma.
+            {t('token.integrationDescPrefix')} <span className="font-mono text-slate-200">sistema</span> ({t('token.integrationDescOr')}{' '}
+            <span className="font-mono text-slate-200">system</span>) {t('token.integrationDescSuffix')}
           </p>
 
           <div>
             <label htmlFor="test-launch-system" className="block text-xs font-medium text-slate-300 mb-1.5">
-              Sistema para testar abertura autônoma
+              {t('token.testSystemLabel')}
             </label>
             <select
               id="test-launch-system"
@@ -1414,14 +1366,14 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-              <span>Via GET (parâmetro na URL)</span>
+              <span>{t('token.viaGet')}</span>
               <button
                 type="button"
                 onClick={() => void copyText(`${window.location.origin}${getUrlWithSystem}`, 'url')}
                 className="text-[#F6821F] hover:text-[#ff983f] inline-flex items-center gap-1"
               >
                 {copiedField === 'url' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedField === 'url' ? 'Copiado' : 'Copiar URL'}</span>
+                <span>{copiedField === 'url' ? t('token.copied') : t('token.copyUrl')}</span>
               </button>
             </div>
             <div className="p-2.5 rounded bg-[#090D16] border border-slate-800 text-[11px] font-mono text-slate-300 break-all">
@@ -1434,12 +1386,12 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-md transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#F6821F]" />
-              <span>Abrir via GET com sistema travado</span>
+              <span>{t('token.openViaGet')}</span>
             </a>
           </div>
 
           <div className="space-y-2 pt-2 border-t border-slate-800/80">
-            <div className="text-[11px] font-mono text-slate-400">Via POST (payload JSON ou form-urlencoded)</div>
+            <div className="text-[11px] font-mono text-slate-400">{t('token.viaPost')}</div>
             <pre className="p-2.5 rounded bg-[#090D16] border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto">
               {`POST /obter-token\n{\n  "sistema": "${testSystemSlug}"\n}`}
             </pre>
@@ -1450,7 +1402,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-md transition-colors"
               >
                 <Send className="w-3.5 h-3.5 text-[#F6821F]" />
-                <span>Abrir via POST com sistema travado</span>
+                <span>{t('token.openViaPost')}</span>
               </button>
             </form>
           </div>

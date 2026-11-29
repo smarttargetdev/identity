@@ -96,7 +96,7 @@ function getAppUrl(req: express.Request): string {
 function getSystemBySlugOrId(identifier?: string): SystemRow | undefined {
   dbStats.totalReads += 1;
   if (!identifier) {
-    return db.prepare("SELECT * FROM systems WHERE slug = 'identity-gate' AND status = 'active'").get() as
+    return db.prepare("SELECT * FROM systems WHERE slug = 'identity-provider' AND status = 'active'").get() as
       | SystemRow
       | undefined;
   }
@@ -125,7 +125,7 @@ function createSessionAndAudit(params: {
     jti,
     authMethod,
     maskIp(req.ip),
-    String(req.headers['user-agent'] || 'VektorClient/1.0').slice(0, 120),
+    String(req.headers['user-agent'] || 'IdentityProviderClient/1.0').slice(0, 120),
     expiresAt,
     now
   );
@@ -1264,7 +1264,7 @@ async function startServer() {
 
     if (oauthError) {
       renderPopupPage(
-        { type: 'VEKTOR_IDP_ERROR', provider, error: oauthErrorDesc || oauthError },
+        { type: 'IDP_OAUTH_ERROR', provider, error: oauthErrorDesc || oauthError },
         'Falha na autenticacao externa. Esta janela fechara automaticamente.'
       );
       return;
@@ -1276,7 +1276,7 @@ async function startServer() {
 
     if (!code || !stateEntry || stateEntry.provider !== provider || stateEntry.expiresAt <= Date.now()) {
       renderPopupPage(
-        { type: 'VEKTOR_IDP_ERROR', provider, error: 'Sessao OAuth invalida ou expirada. Tente novamente.' },
+        { type: 'IDP_OAUTH_ERROR', provider, error: 'Sessao OAuth invalida ou expirada. Tente novamente.' },
         'Sessao OAuth expirada. Esta janela fechara automaticamente.'
       );
       return;
@@ -1288,7 +1288,7 @@ async function startServer() {
 
     if (!idp) {
       renderPopupPage(
-        { type: 'VEKTOR_IDP_ERROR', provider, error: 'Provedor externo nao habilitado.' },
+        { type: 'IDP_OAUTH_ERROR', provider, error: 'Provedor externo nao habilitado.' },
         'Provedor nao habilitado.'
       );
       return;
@@ -1329,7 +1329,7 @@ async function startServer() {
           headers: {
             Authorization: `Bearer ${tokenJson.access_token}`,
             Accept: 'application/vnd.github+json',
-            'User-Agent': 'Identity-Secure-Gate',
+            'User-Agent': 'Identity-Provider',
           },
         });
         if (!userResp.ok) {
@@ -1345,7 +1345,7 @@ async function startServer() {
             headers: {
               Authorization: `Bearer ${tokenJson.access_token}`,
               Accept: 'application/vnd.github+json',
-              'User-Agent': 'Identity-Secure-Gate',
+              'User-Agent': 'Identity-Provider',
             },
           });
           if (emailsResp.ok) {
@@ -1415,13 +1415,13 @@ async function startServer() {
       });
 
       renderPopupPage(
-        { type: 'VEKTOR_IDP_CALLBACK', provider, ticket },
+        { type: 'IDP_OAUTH_CALLBACK', provider, ticket },
         'Autenticacao externa concluida. Esta janela fechara automaticamente.'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao concluir autenticacao externa.';
       renderPopupPage(
-        { type: 'VEKTOR_IDP_ERROR', provider, error: msg },
+        { type: 'IDP_OAUTH_ERROR', provider, error: msg },
         'Erro na autenticacao externa. Esta janela fechara automaticamente.'
       );
     }
@@ -1553,7 +1553,7 @@ async function startServer() {
         .replace(/</g, '\\u003c')
         .replace(/>/g, '\\u003e')
         .replace(/&/g, '\\u0026');
-      const bootstrapTag = `<script id="isg-token-portal-bootstrap" type="application/json">${safeJson}</script>`;
+      const bootstrapTag = `<script id="idp-token-portal-bootstrap" type="application/json">${safeJson}</script>`;
 
       const templatePath = isProd
         ? path.join(distPath, 'index.html')
@@ -1630,6 +1630,6 @@ startServer().catch((err) => {
     operationOrRoute: 'startServer',
     statusCode: 500,
   });
-  console.error('Failed to start Identity Secure Gate (ISG) server:', err);
+  console.error('Failed to start Identity Provider server:', err);
   process.exit(1);
 });

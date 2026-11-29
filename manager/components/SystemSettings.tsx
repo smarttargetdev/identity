@@ -36,6 +36,8 @@ import {
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { playHealthAlertSound } from '../libraries/HealthAlertAudio';
+import type { I18nKey } from '../libraries/I18n';
+import { useLocale } from '../hooks/UseLocale';
 import { DetailedErrorLog } from './DetailedErrorLog';
 import { InfoTooltip } from './InfoTooltip';
 import type { ExecutionEnvironment, PlatformSystemSettings } from '../domains/Identity';
@@ -279,44 +281,44 @@ const RESET_SETTINGS_MUTATION = `
 
 const ENVIRONMENTS: Array<{
   value: ExecutionEnvironment;
-  description: string;
+  descKey: I18nKey;
 }> = [
   {
     value: 'Desenvolvimento',
-    description: 'Exibe o painel "Contas de Demonstração" na tela de login e facilita testes locais.',
+    descKey: 'settings.envDevDesc',
   },
   {
     value: 'Homologação',
-    description: 'Ambiente de pré-produção e QA mantendo "Contas de Demonstração" acessíveis.',
+    descKey: 'settings.envHomologDesc',
   },
   {
     value: 'Produção',
-    description: 'Oculta o painel "Contas de Demonstração" na tela de login e bloqueia atalhos de teste.',
+    descKey: 'settings.envProdDesc',
   },
 ];
 
 const TABS: Array<{
   id: SettingsTab;
-  label: string;
+  labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'environment', label: 'Ambientes', icon: Server },
-  { id: 'platform', label: 'Plataforma', icon: Globe },
-  { id: 'infra', label: 'Infraestrutura', icon: Code2 },
-  { id: 'auth', label: 'Autorização & Autenticação', icon: Lock },
-  { id: 'edge', label: 'Edge Cache & Auditoria', icon: Database },
-  { id: 'compliance', label: 'LGPD & Privacidade', icon: ShieldCheck },
-  { id: 'errors', label: 'Log de Erros Detalhado', icon: Bug },
+  { id: 'environment', labelKey: 'nav.sub.settingsEnv', icon: Server },
+  { id: 'platform', labelKey: 'nav.sub.settingsPlatform', icon: Globe },
+  { id: 'infra', labelKey: 'nav.sub.settingsInfra', icon: Code2 },
+  { id: 'auth', labelKey: 'nav.sub.settingsAuth', icon: Lock },
+  { id: 'edge', labelKey: 'nav.sub.settingsEdge', icon: Database },
+  { id: 'compliance', labelKey: 'nav.sub.settingsCompliance', icon: ShieldCheck },
+  { id: 'errors', labelKey: 'nav.sub.settingsErrors', icon: Bug },
 ];
 
-const SEPARATOR_OPTIONS: Array<{ value: '_' | '-'; label: string }> = [
-  { value: '_', label: '_ (Sublinhado)' },
-  { value: '-', label: '- (Hífen)' },
+const SEPARATOR_OPTION_KEYS: Array<{ value: '_' | '-'; labelKey: I18nKey }> = [
+  { value: '_', labelKey: 'settings.sepUnderscore' },
+  { value: '-', labelKey: 'settings.sepHyphen' },
 ];
 
-const SIGNING_ALG_OPTIONS: Array<{ value: 'RS256' | 'HS256'; label: string }> = [
-  { value: 'RS256', label: 'RS256 (Assimétrico + JWKS)' },
-  { value: 'HS256', label: 'HS256 (HMAC Compartilhado)' },
+const SIGNING_ALG_OPTION_KEYS: Array<{ value: 'RS256' | 'HS256'; labelKey: I18nKey }> = [
+  { value: 'RS256', labelKey: 'settings.algRs256' },
+  { value: 'HS256', labelKey: 'settings.algHs256' },
 ];
 
 interface CompactComboProps<T extends string> {
@@ -417,6 +419,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
   onNavigateToSystems,
   onSettingsUpdated,
 }) => {
+  const { locale, t, formatEnvironment } = useLocale();
   const [saved, setSaved] = useState<PlatformSystemSettings | null>(null);
   const [draft, setDraft] = useState<PlatformSystemSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -425,10 +428,20 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
   const [confirmProdModal, setConfirmProdModal] = useState(false);
   const [confirmResetModal, setConfirmResetModal] = useState(false);
 
+  const separatorOptions = useMemo(
+    () => SEPARATOR_OPTION_KEYS.map((opt) => ({ value: opt.value, label: t(opt.labelKey) })),
+    [t]
+  );
+
+  const signingAlgOptions = useMemo(
+    () => SIGNING_ALG_OPTION_KEYS.map((opt) => ({ value: opt.value, label: t(opt.labelKey) })),
+    [t]
+  );
+
   const activeTab: SettingsTab = (() => {
     if (!section || section === 'settings' || section === 'settings-environment') return 'environment';
     const mapped = section.replace(/^settings-/, '') as SettingsTab;
-    return TABS.some((t) => t.id === mapped) ? mapped : 'environment';
+    return TABS.some((tab) => tab.id === mapped) ? mapped : 'environment';
   })();
 
   const loadSettings = async () => {
@@ -447,7 +460,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       setSaved(data.systemSettings);
       setDraft(data.systemSettings);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao carregar configurações do sistema.');
+      onNotify(err instanceof Error ? err.message : t('settings.errLoad'));
     } finally {
       setLoading(false);
     }
@@ -525,11 +538,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       <div className="bg-[#111827] border border-red-800/50 rounded-lg p-8 max-w-2xl space-y-3">
         <div className="flex items-center gap-2.5 text-red-400">
           <ShieldAlert className="w-5 h-5 shrink-0" />
-          <h1 className="font-display text-lg font-semibold text-white">Acesso Restrito ao Administrador</h1>
+          <h1 className="font-display text-lg font-semibold text-white">{t('settings.restrictedTitle')}</h1>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          A configuração global de parâmetros do sistema e ambiente de execução pode ser acessada exclusivamente por
-          usuários com a função <span className="font-mono text-white">super_admin</span>.
+          {t('settings.restrictedBodyPrefix')} <span className="font-mono text-white">super_admin</span>.
         </p>
       </div>
     );
@@ -609,10 +621,12 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       setConfirmProdModal(false);
       onSettingsUpdated?.(data.updateSystemSettings);
       onNotify(
-        `Configurações salvas (Ambiente: ${data.updateSystemSettings.executionEnvironment}). Cache na borda atualizado.`
+        t('settings.notifySaved', {
+          env: formatEnvironment(data.updateSystemSettings.executionEnvironment),
+        })
       );
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao salvar configurações.');
+      onNotify(err instanceof Error ? err.message : t('settings.errSave'));
     } finally {
       setSaving(false);
     }
@@ -640,27 +654,29 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       setDraft(data.resetSystemSettings);
       setConfirmResetModal(false);
       onSettingsUpdated?.(data.resetSystemSettings);
-      onNotify('Parâmetros do sistema restaurados para os valores padrão (Ambiente: Desenvolvimento).');
+      onNotify(t('settings.notifyReset'));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao restaurar configurações padrão.');
+      onNotify(err instanceof Error ? err.message : t('settings.errReset'));
     } finally {
       setSaving(false);
     }
   };
 
-  const activeTabMeta = TABS.find((t) => t.id === activeTab);
+  const activeTabMeta = TABS.find((tab) => tab.id === activeTab);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <h1 className="font-display text-xl font-semibold text-white">
-            {activeTabMeta ? `Configurações · ${activeTabMeta.label}` : 'Configurações do Sistema'}
+            {activeTabMeta
+              ? t('settings.titleWithTab', { tab: t(activeTabMeta.labelKey) })
+              : t('settings.title')}
           </h1>
-          <InfoTooltip text="Parametrização global exclusiva do administrador: ambiente de execução, identidade da plataforma, JWT/OAuth 2.0, segurança 2FA, borda SQLite/Cache e conformidade LGPD." />
+          <InfoTooltip text={t('settings.tooltip')} />
           {activeTab === 'errors' && errorLogCount !== null && errorLogCount > 0 && (
             <span className="text-xs font-mono tabular-nums text-red-300">
-              · {errorLogCount} registro{errorLogCount > 1 ? 's' : ''}
+              · {t('settings.recordsCount', { count: errorLogCount })}
             </span>
           )}
         </div>
@@ -672,15 +688,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
               onClick={() => setDraft(saved)}
               className="px-3 py-2 text-xs text-slate-300 hover:text-white border border-slate-700 rounded-md whitespace-nowrap"
             >
-              Descartar Alterações
+              {t('settings.discardChanges')}
             </button>
           )}
           <button
             type="button"
             onClick={() => setConfirmResetModal(true)}
             disabled={loading || saving}
-            aria-label="Restaurar"
-            title="Restaurar"
+            aria-label={t('settings.reset')}
+            title={t('settings.reset')}
             className="relative group flex items-center justify-center p-2 text-xs text-slate-200 hover:text-white bg-[#111827] border border-slate-700/80 rounded-md transition-colors disabled:opacity-50 shrink-0"
           >
             <RotateCcw className="w-4 h-4" />
@@ -688,15 +704,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
               role="tooltip"
               className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
             >
-              Restaurar
+              {t('settings.reset')}
             </span>
           </button>
           <button
             type="submit"
             form="system-settings-form"
             disabled={loading || saving || !draft}
-            aria-label="Salvar"
-            title="Salvar"
+            aria-label={t('settings.save')}
+            title={t('settings.save')}
             className="relative group flex items-center justify-center p-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 rounded-md transition-colors shrink-0"
           >
             <Save className={`w-4 h-4 ${saving ? 'animate-pulse' : ''}`} />
@@ -704,7 +720,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
               role="tooltip"
               className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
             >
-              Salvar
+              {t('settings.save')}
             </span>
           </button>
         </div>
@@ -714,22 +730,28 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       {saved?.runtime && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 bg-[#111827] border border-slate-800/90 rounded-lg text-xs text-slate-400 font-mono tabular-nums">
           <span>
-            Ambiente Ativo:{' '}
+            {t('settings.activeEnvBar')}{' '}
             <strong className={saved.executionEnvironment === 'Produção' ? 'text-amber-400' : 'text-emerald-400'}>
-              {saved.executionEnvironment}
+              {formatEnvironment(saved.executionEnvironment)}
             </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>SQLite: {saved.runtime.sqliteJournalMode}</span>
           <span aria-hidden="true">·</span>
-          <span>Chave RSA: {saved.runtime.rsaKeyId}</span>
-          <span aria-hidden="true">·</span>
-          <span>Sistemas Ativos: {saved.runtime.activeSystemsCount}</span>
-          <span aria-hidden="true">·</span>
-          <span>Usuários Ativos: {saved.runtime.activeUsersCount}</span>
+          <span>
+            {t('settings.rsaKeyBar')} {saved.runtime.rsaKeyId}
+          </span>
           <span aria-hidden="true">·</span>
           <span>
-            Atualizado: {new Date(saved.updatedAt).toLocaleString('pt-BR')} ({saved.updatedBy})
+            {t('settings.activeSystemsBar')} {saved.runtime.activeSystemsCount}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {t('settings.activeUsersBar')} {saved.runtime.activeUsersCount}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {t('settings.updatedBar')} {new Date(saved.updatedAt).toLocaleString(locale)} ({saved.updatedBy})
           </span>
         </div>
       )}
@@ -748,7 +770,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       {loading || !draft ? (
         activeTab !== 'errors' && (
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-8 text-center text-xs text-slate-500">
-            Carregando parâmetros do sistema via GraphQL...
+            {t('settings.loadingParams')}
           </div>
         )
       ) : (
@@ -759,14 +781,14 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
           aria-labelledby={activeTabMeta ? `settings-tab-${activeTabMeta.id}` : undefined}
           className={activeTab === 'errors' ? 'hidden' : 'space-y-6'}
         >
-          {/* 1. Ambientes de Execução */}
+          {/* 1. Execution Environments */}
           {activeTab === 'environment' && (
             <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
               <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                 <Server className="w-4 h-4 text-[#F6821F]" />
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-white">Ambientes de Execução</h2>
-                  <InfoTooltip text="Define o comportamento da tela de autenticação, exposição de contas de demonstração e bloqueio de atalhos de teste." />
+                  <h2 className="text-sm font-semibold text-white">{t('settings.envSectionTitle')}</h2>
+                  <InfoTooltip text={t('settings.envSectionTooltip')} />
                 </div>
               </div>
 
@@ -784,8 +806,8 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                           : 'bg-[#090D16] border-slate-800 text-slate-300 hover:border-slate-600'
                       }`}
                     >
-                      <div className="text-xs font-semibold">{envOpt.value}</div>
-                      <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">{envOpt.description}</div>
+                      <div className="text-xs font-semibold">{formatEnvironment(envOpt.value)}</div>
+                      <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">{t(envOpt.descKey)}</div>
                     </button>
                   );
                 })}
@@ -793,15 +815,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
             </section>
           )}
 
-          {/* 1a. Plataforma (Identidade da Plataforma, Versão & Direitos Autorais) */}
+          {/* 1a. Platform (Platform Identity, Version & Copyright) */}
           {activeTab === 'platform' && (
             <>
               <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
                     <Globe className="w-4 h-4 text-[#F6821F]" />
-                    <h2 className="text-sm font-semibold text-white">Identidade da Plataforma</h2>
-                    <InfoTooltip text="Define o nome exibido e a descrição da plataforma (lidos e gravados no manifest.json em sincronia com o sistema principal), o emissor OIDC/JWT (iss) e a URL base para callbacks OAuth 2.0." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.platformIdentityTitle')}</h2>
+                    <InfoTooltip text={t('settings.platformIdentityTooltip')} />
                   </div>
                   {onNavigateToSystems ? (
                     <button
@@ -810,12 +832,18 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
                     >
                       <Link2 className="w-3.5 h-3.5 text-[#F6821F]" />
-                      <span>Sistema principal: <span className="font-mono text-slate-300">identity-secure-gate</span></span>
+                      <span>
+                        {t('settings.primarySystemLabel')}{' '}
+                        <span className="font-mono text-slate-300">identity-provider</span>
+                      </span>
                     </button>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
                       <Link2 className="w-3.5 h-3.5 text-[#F6821F]" />
-                      <span>Sistema principal: <span className="font-mono text-slate-300">identity-secure-gate</span></span>
+                      <span>
+                        {t('settings.primarySystemLabel')}{' '}
+                        <span className="font-mono text-slate-300">identity-provider</span>
+                      </span>
                     </span>
                   )}
                 </div>
@@ -823,7 +851,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label htmlFor="settings-platform-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Nome da Plataforma
+                      {t('settings.platformName')}
                     </label>
                     <input
                       id="settings-platform-name"
@@ -836,7 +864,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label htmlFor="settings-jwt-issuer" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Emissor de Token
+                      {t('settings.tokenIssuer')}
                     </label>
                     <input
                       id="settings-jwt-issuer"
@@ -849,20 +877,20 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label htmlFor="settings-app-base-url" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Servidor de Autenticação (Callback)
+                      {t('settings.authServerCallback')}
                     </label>
                     <input
                       id="settings-app-base-url"
                       type="text"
                       value={draft.appBaseUrl}
                       onChange={(e) => setDraft({ ...draft, appBaseUrl: e.target.value })}
-                      placeholder="Auto-detectar via Host / Proxy"
+                      placeholder={t('settings.autoDetectHost')}
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                     />
                   </div>
                   <div className="md:col-span-3">
                     <label htmlFor="settings-platform-description" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Descrição
+                      {t('settings.descriptionLabel')}
                     </label>
                     <textarea
                       id="settings-platform-description"
@@ -880,15 +908,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <Tag className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Versão</h2>
-                    <InfoTooltip text="Define os campos de versionamento da plataforma (Número, Distribuição, Revisão, Compilação e Apelido), lidos e gravados diretamente no manifest.json." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.versionTitle')}</h2>
+                    <InfoTooltip text={t('settings.versionTooltip')} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <div>
                     <label htmlFor="settings-version-number" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Número
+                      {t('settings.versionNumber')}
                     </label>
                     <input
                       id="settings-version-number"
@@ -902,7 +930,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label htmlFor="settings-version-release" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Distribuição
+                      {t('settings.versionRelease')}
                     </label>
                     <input
                       id="settings-version-release"
@@ -916,7 +944,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label htmlFor="settings-version-revision" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Revisão
+                      {t('settings.versionRevision')}
                     </label>
                     <input
                       id="settings-version-revision"
@@ -930,7 +958,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label htmlFor="settings-version-build" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Compilação
+                      {t('settings.versionBuild')}
                     </label>
                     <input
                       id="settings-version-build"
@@ -944,7 +972,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label htmlFor="settings-version-codename" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Apelido
+                      {t('settings.versionCodename')}
                     </label>
                     <input
                       id="settings-version-codename"
@@ -963,15 +991,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <Copyright className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Direitos Autorais</h2>
-                    <InfoTooltip text="Define a empresa e o ano exibidos no rodapé de direitos autorais da plataforma e das telas de autenticação." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.copyrightTitle')}</h2>
+                    <InfoTooltip text={t('settings.copyrightTooltip')} />
                   </div>
                 </div>
 
                 <div className="flex items-end gap-3">
                   <div className="flex-1 min-w-0">
                     <label htmlFor="settings-company-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Empresa
+                      {t('settings.company')}
                     </label>
                     <input
                       id="settings-company-name"
@@ -984,7 +1012,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div className="w-28 shrink-0">
                     <label htmlFor="settings-copyright-year" className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Ano
+                      {t('settings.year')}
                     </label>
                     <input
                       id="settings-copyright-year"
@@ -998,30 +1026,31 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  Exemplo: © {draft.companyName.trim() || 'Smart Target'}, {draft.copyrightYear.trim() || '2026'}
+                  {t('settings.examplePrefix')} © {draft.companyName.trim() || 'Smart Target'},{' '}
+                  {draft.copyrightYear.trim() || '2026'}
                 </div>
               </section>
             </>
           )}
 
-          {/* 1b. Prefixos e Normalização de Identificadores de Sistemas */}
+          {/* 1b. Prefixes & Identifier Normalization */}
           {activeTab === 'environment' && (
             <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
               <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                 <Layers className="w-4 h-4 text-[#F6821F]" />
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-white">Prefixos e Normalização</h2>
-                  <InfoTooltip text="Define os prefixos padrão para o sistema e o cliente, se os valores devem ser normalizados e o caracter separador (- ou _)." />
+                  <h2 className="text-sm font-semibold text-white">{t('settings.prefixesTitle')}</h2>
+                  <InfoTooltip text={t('settings.prefixesTooltip')} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
-                  <div className="text-xs font-semibold text-white">Identificador do Sistema</div>
+                  <div className="text-xs font-semibold text-white">{t('settings.systemIdentifier')}</div>
                   <div className="flex items-end gap-3">
                     <div className="flex-1 min-w-0">
                       <label htmlFor="system-id-prefix" className="block text-xs font-medium text-slate-300 mb-1.5">
-                        Prefixo
+                        {t('settings.prefix')}
                       </label>
                       <input
                         id="system-id-prefix"
@@ -1040,19 +1069,19 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                     </div>
                     <div className="w-20 shrink-0">
                       <label htmlFor="system-id-separator" className="block text-xs font-medium text-slate-300 mb-1.5">
-                        Separador
+                        {t('settings.separator')}
                       </label>
                       <CompactCombo
                         id="system-id-separator"
                         value={draft.systemIdSeparator}
-                        options={SEPARATOR_OPTIONS}
+                        options={separatorOptions}
                         centerValue
                         onChange={(val) => setDraft({ ...draft, systemIdSeparator: val })}
                       />
                     </div>
                   </div>
                   <div className="text-[11px] font-mono text-slate-400">
-                    Exemplo:{' '}
+                    {t('settings.examplePrefix')}{' '}
                     <span className="text-slate-200">
                       {(draft.systemIdPrefix || 'system').replace(/[-_]+$/g, '')}
                       {draft.systemIdSeparator}
@@ -1064,11 +1093,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                 </div>
 
                 <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
-                  <div className="text-xs font-semibold text-white">Identificador do Cliente</div>
+                  <div className="text-xs font-semibold text-white">{t('settings.clientIdentifier')}</div>
                   <div className="flex items-end gap-3">
                     <div className="flex-1 min-w-0">
                       <label htmlFor="client-id-prefix" className="block text-xs font-medium text-slate-300 mb-1.5">
-                        Prefixo
+                        {t('settings.prefix')}
                       </label>
                       <input
                         id="client-id-prefix"
@@ -1087,19 +1116,19 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                     </div>
                     <div className="w-20 shrink-0">
                       <label htmlFor="client-id-separator" className="block text-xs font-medium text-slate-300 mb-1.5">
-                        Separador
+                        {t('settings.separator')}
                       </label>
                       <CompactCombo
                         id="client-id-separator"
                         value={draft.clientIdSeparator}
-                        options={SEPARATOR_OPTIONS}
+                        options={separatorOptions}
                         centerValue
                         onChange={(val) => setDraft({ ...draft, clientIdSeparator: val })}
                       />
                     </div>
                   </div>
                   <div className="text-[11px] font-mono text-slate-400">
-                    Exemplo:{' '}
+                    {t('settings.examplePrefix')}{' '}
                     <span className="text-slate-200">
                       {(draft.clientIdPrefix || 'client').replace(/[-_]+$/g, '')}
                       {draft.clientIdSeparator}
@@ -1119,29 +1148,29 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                     onChange={(e) => setDraft({ ...draft, normalizeIdentifiers: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>
-                    Normalizar valores (substituir caracteres inválidos pelo separador do campo)
-                  </span>
+                  <span>{t('settings.normalizeCheck')}</span>
                 </label>
               </div>
             </section>
           )}
 
-          {/* 1c. Scripts de Implementação de Infraestrutura */}
+          {/* 1c. Infrastructure Deployment Scripts */}
           {activeTab === 'infra' && (
             <>
               <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <Terminal className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Cloudflare Worker & Wrangler (wrangler.toml)</h2>
-                    <InfoTooltip text="Parâmetros usados para gerar o manifesto wrangler.toml e o código do Edge Worker na página Infraestrutura." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.workerWranglerTitle')}</h2>
+                    <InfoTooltip text={t('settings.workerWranglerTooltip')} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">Nome do Worker</label>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      {t('settings.workerName')}
+                    </label>
                     <input
                       type="text"
                       required
@@ -1152,13 +1181,13 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                           infraWorkerName: e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''),
                         })
                       }
-                      placeholder="isg-edge-worker"
+                      placeholder="idp-edge-worker"
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Cloudflare Account ID (Opcional)
+                      {t('settings.cfAccountId')}
                     </label>
                     <input
                       type="text"
@@ -1169,12 +1198,14 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                           infraAccountId: e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''),
                         })
                       }
-                      placeholder="32 caracteres hexadecimais"
+                      placeholder={t('settings.cfAccountPlaceholder')}
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">Data de Compatibilidade</label>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      {t('settings.compatDate')}
+                    </label>
                     <input
                       type="date"
                       required
@@ -1184,7 +1215,9 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">Flags de Compatibilidade</label>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      {t('settings.compatFlags')}
+                    </label>
                     <input
                       type="text"
                       required
@@ -1196,19 +1229,19 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Emissor JWT do Worker (Opcional)
+                      {t('settings.workerJwtIssuer')}
                     </label>
                     <input
                       type="text"
                       value={draft.infraWorkerJwtIssuer}
                       onChange={(e) => setDraft({ ...draft, infraWorkerJwtIssuer: e.target.value })}
-                      placeholder={`Padrão global (${draft.jwtIssuer})`}
+                      placeholder={t('settings.globalDefaultPlaceholder', { issuer: draft.jwtIssuer })}
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Rota / Domínio Customizado (Opcional)
+                      {t('settings.customRoute')}
                     </label>
                     <input
                       type="text"
@@ -1228,7 +1261,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                       onChange={(e) => setDraft({ ...draft, infraWorkersDev: e.target.checked })}
                       className="rounded border-slate-700 bg-[#090D16]"
                     />
-                    <span>Habilitar subdomínio *.workers.dev (workers_dev = true)</span>
+                    <span>{t('settings.enableWorkersDev')}</span>
                   </label>
                 </div>
               </section>
@@ -1237,14 +1270,14 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <Database className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Banco de Dados D1 & Workers KV</h2>
-                    <InfoTooltip text="Bindings, nomes e identificadores dos recursos D1 e KV injetados nos scripts wrangler.toml, worker.ts e deploy.sh." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.d1KvTitle')}</h2>
+                    <InfoTooltip text={t('settings.d1KvTooltip')} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
-                    <div className="text-xs font-semibold text-white">Cloudflare D1 (SQLite na Borda)</div>
+                    <div className="text-xs font-semibold text-white">{t('settings.d1CardTitle')}</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-medium text-slate-300 mb-1.5">Binding</label>
@@ -1263,7 +1296,9 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-300 mb-1.5">Nome do Banco</label>
+                        <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                          {t('settings.dbName')}
+                        </label>
                         <input
                           type="text"
                           required
@@ -1274,7 +1309,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                               infraD1DatabaseName: e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''),
                             })
                           }
-                          placeholder="isg-d1"
+                          placeholder="idp-d1"
                           className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                         />
                       </div>
@@ -1339,15 +1374,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <FileCode2 className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Pacote de Deploy & Scripts Automatizados</h2>
-                    <InfoTooltip text="Controla o nome do pacote .zip exportado e os scripts auxiliares incluídos na geração da infraestrutura." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.deployBundleTitle')}</h2>
+                    <InfoTooltip text={t('settings.deployBundleTooltip')} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Nome do Pacote (.zip)
+                      {t('settings.bundleName')}
                     </label>
                     <input
                       type="text"
@@ -1359,13 +1394,13 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                           infraBundleFilename: e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''),
                         })
                       }
-                      placeholder="isg-cloudflare-d1-bundle"
+                      placeholder="idp-cloudflare-d1-bundle"
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Ambiente Wrangler (--env, Opcional)
+                      {t('settings.wranglerEnv')}
                     </label>
                     <input
                       type="text"
@@ -1390,7 +1425,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                       onChange={(e) => setDraft({ ...draft, infraIncludeDeployScript: e.target.checked })}
                       className="rounded border-slate-700 bg-[#090D16]"
                     />
-                    <span>Incluir script shell automatizado (deploy.sh)</span>
+                    <span>{t('settings.includeDeploySh')}</span>
                   </label>
                   <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                     <input
@@ -1399,39 +1434,42 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
                       onChange={(e) => setDraft({ ...draft, infraIncludeReadme: e.target.checked })}
                       className="rounded border-slate-700 bg-[#090D16]"
                     />
-                    <span>Incluir guia de provisionamento (README.md)</span>
+                    <span>{t('settings.includeReadme')}</span>
                   </label>
                 </div>
 
                 <div className="bg-[#090D16] border border-slate-800 rounded-md p-4 space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span>Prévia dos parâmetros em wrangler.toml & CLI</span>
+                    <span>{t('settings.wranglerPreview')}</span>
                     <span>
-                      Arquivo: <strong className="text-slate-200">{draft.infraBundleFilename || 'isg-cloudflare-d1-bundle'}.zip</strong>
+                      {t('settings.bundleFileLabel')}{' '}
+                      <strong className="text-slate-200">
+                        {draft.infraBundleFilename || 'idp-cloudflare-d1-bundle'}.zip
+                      </strong>
                     </span>
                   </div>
                   <pre className="text-[11px] font-mono text-slate-300 overflow-x-auto leading-relaxed">
-{`name = "${draft.infraWorkerName || 'isg-edge-worker'}"
+{`name = "${draft.infraWorkerName || 'idp-edge-worker'}"
 compatibility_date = "${draft.infraCompatibilityDate || '2026-03-01'}"
-${draft.infraAccountId ? `account_id = "${draft.infraAccountId}"\n` : ''}[[d1_databases]] -> binding="${draft.infraD1Binding || 'DB'}", database_name="${draft.infraD1DatabaseName || 'isg-d1'}"
+${draft.infraAccountId ? `account_id = "${draft.infraAccountId}"\n` : ''}[[d1_databases]] -> binding="${draft.infraD1Binding || 'DB'}", database_name="${draft.infraD1DatabaseName || 'idp-d1'}"
 [[kv_namespaces]] -> binding="${draft.infraKvBinding || 'IAM_KV'}", id="${draft.infraKvNamespaceId || '00000000000000000000000000000000'}"
 [vars] -> IAM_JWT_ISSUER="${draft.infraWorkerJwtIssuer || draft.jwtIssuer}" · DEFAULT_EDGE_CACHE_TTL="${draft.defaultEdgeCacheTtl}"
-$ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --file=./schema.d1.sql${draft.infraWranglerEnv ? ` --env ${draft.infraWranglerEnv}` : ''} && npx wrangler deploy${draft.infraWranglerEnv ? ` --env ${draft.infraWranglerEnv}` : ''}`}
+$ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'idp-d1'} --remote --file=./schema.d1.sql${draft.infraWranglerEnv ? ` --env ${draft.infraWranglerEnv}` : ''} && npx wrangler deploy${draft.infraWranglerEnv ? ` --env ${draft.infraWranglerEnv}` : ''}`}
                   </pre>
                 </div>
               </section>
             </>
           )}
 
-          {/* 2. Autorização & Autenticação */}
+          {/* 2. Authorization & Authentication */}
           {activeTab === 'auth' && (
             <>
               <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <KeyRound className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Tokens e Sessão</h2>
-                    <InfoTooltip text="Define os parâmetros padrão de assinatura criptográfica, fluxo OAuth 2.0 (PKCE) e prazos de expiração de tokens JWT, sessão e códigos de validação." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.tokensSessionTitle')}</h2>
+                    <InfoTooltip text={t('settings.tokensSessionTooltip')} />
                   </div>
                 </div>
 
@@ -1439,14 +1477,14 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <label htmlFor="default-signing-alg" className="block text-xs font-medium text-slate-300">
-                        Algorítimo de Assinatura
+                        {t('settings.signingAlgLabel')}
                       </label>
-                      <InfoTooltip text="Algoritmo criptográfico padrão aplicado a novos sistemas para assinar tokens JWT (RS256 com chave assimétrica e JWKS público, ou HS256 com segredo HMAC compartilhado)." />
+                      <InfoTooltip text={t('settings.signingAlgTooltip')} />
                     </div>
                     <CompactCombo
                       id="default-signing-alg"
                       value={draft.defaultSigningAlg}
-                      options={SIGNING_ALG_OPTIONS}
+                      options={signingAlgOptions}
                       menuAlign="left"
                       menuMinWidthClass="min-w-[230px]"
                       onChange={(val) => setDraft({ ...draft, defaultSigningAlg: val })}
@@ -1460,12 +1498,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                         onChange={(e) => setDraft({ ...draft, pkceRequired: e.target.checked })}
                         className="rounded border-slate-700 bg-[#090D16]"
                       />
-                      <span>Exigir PKCE S256 na autorização</span>
+                      <span>{t('settings.requirePkce')}</span>
                     </label>
-                    <InfoTooltip
-                      align="right"
-                      text="Quando habilitado, exige o envio de code_challenge com método S256 (SHA-256) nas chamadas de autorização e validação do code_verifier na troca pelo token, protegendo contra interceptação do código."
-                    />
+                    <InfoTooltip align="right" text={t('settings.requirePkceTooltip')} />
                   </div>
                 </div>
 
@@ -1473,9 +1508,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <label htmlFor="default-jwt-ttl" className="block text-xs font-medium text-slate-300">
-                        Expiração do Token
+                        {t('settings.tokenExpiration')}
                       </label>
-                      <InfoTooltip text="Tempo de vida padrão (em segundos, de 60 a 86400) antes de o token JWT expirar e exigir nova autenticação ou renovação." />
+                      <InfoTooltip text={t('settings.tokenExpirationTooltip')} />
                     </div>
                     <input
                       id="default-jwt-ttl"
@@ -1491,9 +1526,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <label htmlFor="session-warning-seconds" className="block text-xs font-medium text-slate-300">
-                        Expiração da Sessão
+                        {t('settings.sessionExpiration')}
                       </label>
-                      <InfoTooltip text="Antecedência (em segundos, de 30 a 1800) antes do vencimento do token em que o sistema exibe o aviso de expiração iminente da sessão ao usuário." />
+                      <InfoTooltip text={t('settings.sessionExpirationTooltip')} />
                     </div>
                     <input
                       id="session-warning-seconds"
@@ -1509,12 +1544,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <label htmlFor="oauth-code-ttl" className="block text-xs font-medium text-slate-300">
-                        Expiração de Validação
+                        {t('settings.validationExpiration')}
                       </label>
-                      <InfoTooltip
-                        align="right"
-                        text="Prazo de validade (em segundos, de 60 a 1800) para códigos de autorização OAuth 2.0, desafios temporários de segundo fator (2FA) e códigos SMS OTP."
-                      />
+                      <InfoTooltip align="right" text={t('settings.validationExpirationTooltip')} />
                     </div>
                     <input
                       id="oauth-code-ttl"
@@ -1537,23 +1569,23 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                   <Lock className="w-4 h-4 text-[#F6821F]" />
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">Segurança, Autenticação e Segundo Fator (2FA)</h2>
-                    <InfoTooltip text="Define políticas globais de senha e proteção contra força bruta, regras de segundo fator (2FA/SMS OTP), provisionamento JIT e auto-registro." />
+                    <h2 className="text-sm font-semibold text-white">{t('settings.security2faTitle')}</h2>
+                    <InfoTooltip text={t('settings.security2faTooltip')} />
                   </div>
                 </div>
 
                 <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-white">Política de Autenticação</span>
-                    <InfoTooltip text="Regras aplicadas às credenciais de acesso para exigir tamanho mínimo de senha e limitar tentativas falhas consecutivas." />
+                    <span className="text-xs font-semibold text-white">{t('settings.authPolicyTitle')}</span>
+                    <InfoTooltip text={t('settings.authPolicyTooltip')} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <div className="flex items-center gap-1.5 mb-1.5">
                         <label htmlFor="global-password-min-length" className="block text-xs font-medium text-slate-300">
-                          Tamanho de Senha
+                          {t('settings.passwordSize')}
                         </label>
-                        <InfoTooltip text="Quantidade mínima de caracteres (de 6 a 64) exigida na criação ou redefinição de senhas de usuários na plataforma." />
+                        <InfoTooltip text={t('settings.passwordSizeTooltip')} />
                       </div>
                       <input
                         id="global-password-min-length"
@@ -1569,12 +1601,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     <div>
                       <div className="flex items-center gap-1.5 mb-1.5">
                         <label htmlFor="max-login-attempts" className="block text-xs font-medium text-slate-300">
-                          Máximo de Falhas
+                          {t('settings.maxFailures')}
                         </label>
-                        <InfoTooltip
-                          align="right"
-                          text="Número máximo de tentativas de login inválidas (de 3 a 50) em uma janela de 5 minutos antes do bloqueio temporário por proteção contra força bruta."
-                        />
+                        <InfoTooltip align="right" text={t('settings.maxFailuresTooltip')} />
                       </div>
                       <input
                         id="max-login-attempts"
@@ -1593,8 +1622,8 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-white">Segundo Fator (2FA) e SMS OTP</span>
-                      <InfoTooltip text="Controla a exigência global de autenticação em dois fatores nos sistemas e o retorno em sandbox do código SMS OTP." />
+                      <span className="text-xs font-semibold text-white">{t('settings.secondFactorTitle')}</span>
+                      <InfoTooltip text={t('settings.secondFactorTooltip')} />
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
@@ -1605,9 +1634,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                             onChange={(e) => setDraft({ ...draft, globalRequireMfa: e.target.checked })}
                             className="rounded border-slate-700 bg-[#090D16]"
                           />
-                          <span>Exigir 2FA em todos os sistemas</span>
+                          <span>{t('settings.globalMfaCheck')}</span>
                         </label>
-                        <InfoTooltip text="Quando ativado, impõe a autenticação em dois fatores (TOTP ou SMS) em todos os sistemas da plataforma, mesmo naqueles em que o 2FA esteja marcado como opcional." />
+                        <InfoTooltip text={t('settings.globalMfaTooltip')} />
                       </div>
                       <div className="flex items-center gap-2">
                         <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
@@ -1617,20 +1646,17 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                             onChange={(e) => setDraft({ ...draft, smsSandboxPreview: e.target.checked })}
                             className="rounded border-slate-700 bg-[#090D16]"
                           />
-                          <span>Simular o código SMS OTP</span>
+                          <span>{t('settings.smsSandboxCheck')}</span>
                         </label>
-                        <InfoTooltip text="Inclui o código SMS OTP gerado diretamente na resposta JSON da API para facilitar testes e homologação quando não houver envio real de SMS." />
+                        <InfoTooltip text={t('settings.smsSandboxTooltip')} />
                       </div>
                     </div>
                   </div>
 
                   <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-white">Provisionamento de Usuários</span>
-                      <InfoTooltip
-                        align="right"
-                        text="Define como novos usuários podem ingressar na plataforma via provedores de identidade externos (JIT) ou auto-registro pela API."
-                      />
+                      <span className="text-xs font-semibold text-white">{t('settings.userProvTitle')}</span>
+                      <InfoTooltip align="right" text={t('settings.userProvTooltip')} />
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
@@ -1641,12 +1667,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                             onChange={(e) => setDraft({ ...draft, jitProvisioningEnabled: e.target.checked })}
                             className="rounded border-slate-700 bg-[#090D16]"
                           />
-                          <span>Provisionamento para provedores externos</span>
+                          <span>{t('settings.jitCheck')}</span>
                         </label>
-                        <InfoTooltip
-                          align="right"
-                          text="Cria ou atualiza automaticamente o usuário e seus vínculos no primeiro acesso via provedor de identidade externo (OAuth/OIDC/SAML)."
-                        />
+                        <InfoTooltip align="right" text={t('settings.jitTooltip')} />
                       </div>
                       <div className="flex items-center gap-2">
                         <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
@@ -1656,12 +1679,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                             onChange={(e) => setDraft({ ...draft, allowSelfRegistration: e.target.checked })}
                             className="rounded border-slate-700 bg-[#090D16]"
                           />
-                          <span>Permitir auto-registro de usuários</span>
+                          <span>{t('settings.selfRegCheck')}</span>
                         </label>
-                        <InfoTooltip
-                          align="right"
-                          text="Habilita o cadastro autônomo de novas contas através do endpoint público /api/auth/register; mantenha desativado para restringir a criação de usuários a administradores."
-                        />
+                        <InfoTooltip align="right" text={t('settings.selfRegTooltip')} />
                       </div>
                     </div>
                   </div>
@@ -1670,21 +1690,21 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
             </>
           )}
 
-          {/* 4. Edge Cache, SQLite WAL & Auditoria */}
+          {/* 4. Edge Cache, SQLite WAL & Audit */}
           {activeTab === 'edge' && (
             <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
               <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                 <Database className="w-4 h-4 text-[#F6821F]" />
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-white">Edge Cache, SQLite WAL e Auditoria</h2>
-                  <InfoTooltip text="Controle de cache distribuído, escrita em lote no SQLite WAL, mascaramento de PII e stream SSE." />
+                  <h2 className="text-sm font-semibold text-white">{t('settings.edgeAuditTitle')}</h2>
+                  <InfoTooltip text={t('settings.edgeAuditTooltip')} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    TTL Padrão do Edge Cache (seg)
+                    {t('settings.defaultEdgeTtl')}
                   </label>
                   <input
                     type="number"
@@ -1698,7 +1718,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Tamanho do Lote de Flush (Audit Logs)
+                    {t('settings.auditFlushBatch')}
                   </label>
                   <input
                     type="number"
@@ -1712,7 +1732,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Retenção da Trilha de Auditoria (dias)
+                    {t('settings.auditRetention')}
                   </label>
                   <input
                     type="number"
@@ -1734,7 +1754,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     onChange={(e) => setDraft({ ...draft, edgeCacheEnabled: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Edge Cache distribuído habilitado</span>
+                  <span>{t('settings.edgeCacheEnabled')}</span>
                 </label>
                 <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
@@ -1743,7 +1763,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     onChange={(e) => setDraft({ ...draft, piiMaskingEnabled: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Mascaramento de PII (e-mail/IP) em logs</span>
+                  <span>{t('settings.piiMaskingEnabled')}</span>
                 </label>
                 <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
@@ -1752,7 +1772,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     onChange={(e) => setDraft({ ...draft, telemetryStreamEnabled: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Broadcast SSE em tempo real ativo</span>
+                  <span>{t('settings.telemetryStreamEnabled')}</span>
                 </label>
               </div>
 
@@ -1764,10 +1784,8 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     <VolumeX className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
                   )}
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-white">
-                      Notificação sonora de Saúde do Sistema
-                    </span>
-                    <InfoTooltip text="Emite um alerta sonoro quando o status mudar para degraded (Atenção) ou critical (Latência Crítica)." />
+                    <span className="text-xs font-medium text-white">{t('settings.healthSoundTitle')}</span>
+                    <InfoTooltip text={t('settings.healthSoundTooltip')} />
                   </div>
                 </div>
 
@@ -1778,13 +1796,13 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     disabled={!draft.healthAlertSoundEnabled}
                     className="px-2.5 py-1 text-[11px] font-medium bg-[#090D16] hover:bg-slate-800 disabled:opacity-40 border border-slate-700 text-slate-200 rounded-md transition-colors"
                   >
-                    Testar som
+                    {t('settings.testSound')}
                   </button>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={draft.healthAlertSoundEnabled}
-                    aria-label="Habilitar notificações sonoras quando a saúde do sistema ficar degradada ou crítica"
+                    aria-label={t('settings.healthSoundAria')}
                     onClick={() =>
                       setDraft({ ...draft, healthAlertSoundEnabled: !draft.healthAlertSoundEnabled })
                     }
@@ -1805,21 +1823,21 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
             </section>
           )}
 
-          {/* 5. Conformidade LGPD & Privacidade */}
+          {/* 5. LGPD Compliance & Privacy */}
           {activeTab === 'compliance' && (
             <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 space-y-5">
               <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
                 <ShieldCheck className="w-4 h-4 text-[#F6821F]" />
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-white">Conformidade LGPD e Privacidade do Titular</h2>
-                  <InfoTooltip text="Políticas padrão de privacidade, consentimento explícito, portabilidade JSON e direito ao esquecimento." />
+                  <h2 className="text-sm font-semibold text-white">{t('settings.lgpdTitle')}</h2>
+                  <InfoTooltip text={t('settings.lgpdTooltip')} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Versão Padrão da Política de Privacidade
+                    {t('settings.defaultPrivacyVer')}
                   </label>
                   <input
                     type="text"
@@ -1839,7 +1857,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     onChange={(e) => setDraft({ ...draft, requireExplicitConsent: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Exigir consentimento explícito por sistema</span>
+                  <span>{t('settings.requireConsentCheck')}</span>
                 </label>
                 <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
@@ -1848,7 +1866,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     onChange={(e) => setDraft({ ...draft, allowDataPortabilityExport: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Permitir exportação JSON pelo titular</span>
+                  <span>{t('settings.allowExportCheck')}</span>
                 </label>
                 <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
@@ -1857,7 +1875,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                     onChange={(e) => setDraft({ ...draft, allowSelfErasure: e.target.checked })}
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
-                  <span>Permitir anonimização pelo próprio titular</span>
+                  <span>{t('settings.allowErasureCheck')}</span>
                 </label>
               </div>
             </section>
@@ -1872,7 +1890,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-amber-400">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                <h3 className="font-display text-base font-semibold text-white">Ativar Ambiente de Produção</h3>
+                <h3 className="font-display text-base font-semibold text-white">{t('settings.confirmProdTitle')}</h3>
               </div>
               <button
                 type="button"
@@ -1883,9 +1901,10 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
               </button>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Ao definir o ambiente de execução como <strong className="text-white">Produção</strong>, o painel{' '}
-              <strong className="text-white">Contas de Demonstração</strong> será removido da tela de login e nenhuma
-              credencial de teste será preenchida automaticamente.
+              {t('settings.confirmProdBody1')}{' '}
+              <strong className="text-white">{formatEnvironment('Produção')}</strong>, {t('settings.confirmProdBody2')}{' '}
+              <strong className="text-white">{t('settings.demoAccountsLabel')}</strong>{' '}
+              {t('settings.confirmProdBody3')}
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -1893,7 +1912,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 onClick={() => setConfirmProdModal(false)}
                 className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
               >
-                Cancelar
+                {t('settings.cancel')}
               </button>
               <button
                 type="button"
@@ -1901,7 +1920,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 onClick={() => void executeSave()}
                 className="px-4 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
               >
-                {saving ? 'Aplicando...' : 'Confirmar Produção'}
+                {saving ? t('settings.applying') : t('settings.confirmProdBtn')}
               </button>
             </div>
           </div>
@@ -1913,7 +1932,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-[#111827] border border-slate-700 rounded-lg p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-display text-base font-semibold text-white">Restaurar Parâmetros Padrão</h3>
+              <h3 className="font-display text-base font-semibold text-white">{t('settings.confirmResetTitle')}</h3>
               <button
                 type="button"
                 onClick={() => setConfirmResetModal(false)}
@@ -1923,8 +1942,9 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
               </button>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Todos os parâmetros globais serão revertidos para os valores iniciais recomendados, incluindo o ambiente de
-              execução padrão <strong className="text-white">Desenvolvimento</strong>. Deseja continuar?
+              {t('settings.confirmResetBody1')}{' '}
+              <strong className="text-white">{formatEnvironment('Desenvolvimento')}</strong>.{' '}
+              {t('settings.confirmResetBody2')}
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -1932,7 +1952,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 onClick={() => setConfirmResetModal(false)}
                 className="px-4 py-2 text-xs text-slate-300 border border-slate-700 rounded-md"
               >
-                Cancelar
+                {t('settings.cancel')}
               </button>
               <button
                 type="button"
@@ -1940,7 +1960,7 @@ $ npx wrangler d1 execute ${draft.infraD1DatabaseName || 'isg-d1'} --remote --fi
                 onClick={() => void handleConfirmReset()}
                 className="px-4 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md"
               >
-                {saving ? 'Restaurando...' : 'Restaurar Padrões'}
+                {saving ? t('settings.restoring') : t('settings.confirmResetBtn')}
               </button>
             </div>
           </div>

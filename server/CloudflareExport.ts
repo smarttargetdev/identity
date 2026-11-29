@@ -21,14 +21,14 @@ export interface CloudflareArtifactFile {
 }
 
 export function buildWranglerToml(s: PlatformSettings): string {
-  const workerName = s.infraWorkerName || 'isg-edge-worker';
+  const workerName = s.infraWorkerName || 'idp-edge-worker';
   const compatibilityDate = s.infraCompatibilityDate || '2026-03-01';
   const compatFlags = (s.infraCompatibilityFlags || 'nodejs_compat')
     .split(',')
     .map((f) => f.trim())
     .filter(Boolean);
   const d1Binding = s.infraD1Binding || 'DB';
-  const d1Name = s.infraD1DatabaseName || 'isg-d1';
+  const d1Name = s.infraD1DatabaseName || 'idp-d1';
   const d1Id = s.infraD1DatabaseId || '00000000-0000-0000-0000-000000000000';
   const kvBinding = s.infraKvBinding || 'IAM_KV';
   const kvId = s.infraKvNamespaceId || '00000000-0000-0000-0000-000000000000';
@@ -100,7 +100,7 @@ export function buildWranglerToml(s: PlatformSettings): string {
 }
 
 function buildWorkerTs(s: PlatformSettings): string {
-  const workerName = s.infraWorkerName || 'isg-edge-worker';
+  const workerName = s.infraWorkerName || 'idp-edge-worker';
   const d1Binding = s.infraD1Binding || 'DB';
   const kvBinding = s.infraKvBinding || 'IAM_KV';
   const edgeTtl = Number(s.defaultEdgeCacheTtl ?? 120);
@@ -255,7 +255,7 @@ export default {
     // 2. OAuth Token Endpoint on Edge Worker
     if (url.pathname === '/api/oauth/token' && request.method === 'POST') {
       const secret = new TextEncoder().encode(env.JWT_HMAC_FALLBACK);
-      const jwt = await new SignJWT({ sys: 'identity-gate', roles: ['member'] })
+      const jwt = await new SignJWT({ sys: 'identity-provider', roles: ['member'] })
         .setProtectedHeader({ alg: 'HS256' })
         .setIssuer(env.IAM_JWT_ISSUER)
         .setIssuedAt()
@@ -271,8 +271,8 @@ export default {
 }
 
 function buildDeployScript(s: PlatformSettings): string {
-  const workerName = s.infraWorkerName || 'isg-edge-worker';
-  const d1Name = s.infraD1DatabaseName || 'isg-d1';
+  const workerName = s.infraWorkerName || 'idp-edge-worker';
+  const d1Name = s.infraD1DatabaseName || 'idp-d1';
   const kvBinding = s.infraKvBinding || 'IAM_KV';
   const envFlag = s.infraWranglerEnv ? ` --env ${s.infraWranglerEnv}` : '';
 
@@ -310,8 +310,8 @@ function buildDeployScript(s: PlatformSettings): string {
 }
 
 function buildDeployReadme(s: PlatformSettings): string {
-  const workerName = s.infraWorkerName || 'isg-edge-worker';
-  const d1Name = s.infraD1DatabaseName || 'isg-d1';
+  const workerName = s.infraWorkerName || 'idp-edge-worker';
+  const d1Name = s.infraD1DatabaseName || 'idp-d1';
   const d1Binding = s.infraD1Binding || 'DB';
   const kvBinding = s.infraKvBinding || 'IAM_KV';
   const issuer = s.infraWorkerJwtIssuer || s.jwtIssuer || 'https://iam.sua-empresa.workers.dev';
@@ -347,7 +347,7 @@ ${s.infraWranglerEnv ? `- Ambiente Wrangler: \`${s.infraWranglerEnv}\`\n` : ''}
 
 export function getInfraBundleFilename(): string {
   const s = getPlatformSettings();
-  return s.infraBundleFilename || 'isg-cloudflare-d1-bundle';
+  return s.infraBundleFilename || 'idp-cloudflare-d1-bundle';
 }
 
 export function getCloudflareBundleFiles(): CloudflareArtifactFile[] {

@@ -1631,7 +1631,7 @@ const rootValue = {
     );
     dbStats.totalWrites += 1;
     bumpSystemPolicyVersion(id);
-    if (id === 'identity-secure-gate') {
+    if (id === 'identity-provider') {
       updatePlatformSettings(
         {
           platformName: nextName,
@@ -1662,8 +1662,8 @@ const rootValue = {
 
   deleteSystem: ({ id }: { id: string }, ctx: GraphQLRequestContext) => {
     const jwt = requirePermission(ctx, 'iam:systems:write');
-    if (id === 'identity-secure-gate') {
-      throw new Error('PROTECTED_RESOURCE: O sistema principal Identity Secure Gate nao pode ser removido.');
+    if (id === 'identity-provider') {
+      throw new Error('PROTECTED_RESOURCE: O sistema principal Identity Provider nao pode ser removido.');
     }
     const existing = db.prepare('SELECT * FROM systems WHERE id = ?').get(id) as SystemRow | undefined;
     if (!existing) throw new Error('NOT_FOUND: Sistema nao encontrado.');

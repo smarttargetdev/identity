@@ -11,6 +11,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import { translate, type AppLocale } from '../libraries/I18n';
+import { useLocale } from './UseLocale';
 import type { LatencyTrendPoint } from '../domains/Identity';
 
 export type SystemHealthLevel = 'healthy' | 'degraded' | 'critical' | 'loading';
@@ -112,17 +114,20 @@ function mergeSampleIntoTrend(
   return nextBuckets;
 }
 
-export function classifyLatency(avgLatencyMs: number): {
+export function classifyLatency(
+  avgLatencyMs: number,
+  locale: AppLocale = 'pt-BR'
+): {
   level: Exclude<SystemHealthLevel, 'loading'>;
   label: string;
 } {
   if (avgLatencyMs >= 300) {
-    return { level: 'critical', label: 'Latência Crítica' };
+    return { level: 'critical', label: translate(locale, 'health.critical') };
   }
   if (avgLatencyMs >= 100) {
-    return { level: 'degraded', label: 'Atenção' };
+    return { level: 'degraded', label: translate(locale, 'health.degraded') };
   }
-  return { level: 'healthy', label: 'Saudável' };
+  return { level: 'healthy', label: translate(locale, 'health.healthy') };
 }
 
 export function useSystemHealth(params: {
@@ -132,6 +137,7 @@ export function useSystemHealth(params: {
   refreshSignal?: number;
 }): SystemHealthState {
   const { token, canReadAuditLogs, telemetryStreamEnabled = true, refreshSignal = 0 } = params;
+  const { locale, t } = useLocale();
 
   const [samples, setSamples] = useState<RecentAuditSample[] | null>(null);
   const [latencyTrend, setLatencyTrend] = useState<LatencyTrendPoint[]>([]);
@@ -261,7 +267,7 @@ export function useSystemHealth(params: {
       if (sampleCount === 0) {
         return {
           level: 'healthy',
-          label: 'Saudável',
+          label: t('health.healthy'),
           avgLatencyMs: 0,
           maxLatencyMs: 0,
           sampleCount: 0,
@@ -278,7 +284,7 @@ export function useSystemHealth(params: {
         if (s.status === 'error') errorCount += 1;
       }
       const avgLatencyMs = Number((sum / sampleCount).toFixed(1));
-      const classification = classifyLatency(avgLatencyMs);
+      const classification = classifyLatency(avgLatencyMs, locale);
       return {
         level: classification.level,
         label: classification.label,
@@ -292,7 +298,7 @@ export function useSystemHealth(params: {
 
     if (fallbackHealth !== null) {
       const avgLatencyMs = Number(fallbackHealth.avgLatencyMs.toFixed(1));
-      const classification = classifyLatency(avgLatencyMs);
+      const classification = classifyLatency(avgLatencyMs, locale);
       return {
         level: classification.level,
         label: classification.label,
@@ -306,12 +312,12 @@ export function useSystemHealth(params: {
 
     return {
       level: 'loading',
-      label: 'Verificando',
+      label: t('health.checking'),
       avgLatencyMs: null,
       maxLatencyMs: null,
       sampleCount: 0,
       errorCount: 0,
       latencyTrend,
     };
-  }, [samples, fallbackHealth, latencyTrend]);
+  }, [samples, fallbackHealth, latencyTrend, locale, t]);
 }

@@ -13,6 +13,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Play, Download, Code2, Zap, RefreshCw } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { InfoTooltip } from './InfoTooltip';
+import { useLocale } from '../hooks/UseLocale';
+import type { I18nKey } from '../libraries/I18n';
 import type { DiagnosticHeaders } from '../domains/Identity';
 
 interface GraphqlAndCloudflareProps {
@@ -27,8 +29,10 @@ interface CloudflareFile {
   content: string;
 }
 
-const PRESET_QUERIES: Record<string, string> = {
-  'Sistemas & Roles (Batched)': `query EdgeSystemsAndRoles {
+const PRESET_QUERIES: Array<{ labelKey: I18nKey; query: string }> = [
+  {
+    labelKey: 'infra.presetSystems',
+    query: `query EdgeSystemsAndRoles {
   systems {
     id
     name
@@ -45,7 +49,10 @@ const PRESET_QUERIES: Record<string, string> = {
     }
   }
 }`,
-  'Usuários Multi-Sistema (Zero N+1)': `query EdgeUsersBatched {
+  },
+  {
+    labelKey: 'infra.presetUsers',
+    query: `query EdgeUsersBatched {
   users(limit: 20) {
     id
     email
@@ -60,7 +67,10 @@ const PRESET_QUERIES: Record<string, string> = {
     }
   }
 }`,
-  'Meu Perfil & Consentimentos': `query MyIdentityAndLgpd {
+  },
+  {
+    labelKey: 'infra.presetProfile',
+    query: `query MyIdentityAndLgpd {
   me {
     id
     email
@@ -76,14 +86,16 @@ const PRESET_QUERIES: Record<string, string> = {
     }
   }
 }`,
-};
+  },
+];
 
 export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ token, onNotify }) => {
-  const [queryText, setQueryText] = useState(PRESET_QUERIES['Sistemas & Roles (Batched)']);
+  const { t } = useLocale();
+  const [queryText, setQueryText] = useState(PRESET_QUERIES[0].query);
   const [resultText, setResultText] = useState('');
   const [lastDiag, setLastDiag] = useState<DiagnosticHeaders | null>(null);
   const [cfFiles, setCfFiles] = useState<CloudflareFile[]>([]);
-  const [bundleFilename, setBundleFilename] = useState('isg-cloudflare-d1-bundle');
+  const [bundleFilename, setBundleFilename] = useState('idp-cloudflare-d1-bundle');
   const [activeFilePath, setActiveFilePath] = useState('src/worker.ts');
 
   const fetchBundle = useCallback(async () => {
@@ -113,7 +125,7 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
       setLastDiag(diagnostics);
       setResultText(JSON.stringify(data, null, 2));
     } catch (err) {
-      setResultText(JSON.stringify({ error: err instanceof Error ? err.message : 'Erro GraphQL' }, null, 2));
+      setResultText(JSON.stringify({ error: err instanceof Error ? err.message : 'GraphQL Error' }, null, 2));
     }
   };
 
@@ -122,22 +134,22 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <h1 className="font-display text-xl font-semibold text-white">Infraestrutura e Borda</h1>
-        <InfoTooltip text="Teste o cache distribuído sensível à expiração JWT e baixe o pacote pronto para deploy na borda da Cloudflare." />
+        <h1 className="font-display text-xl font-semibold text-white">{t('infra.title')}</h1>
+        <InfoTooltip text={t('infra.tooltip')} />
       </div>
 
       {/* GraphQL Explorer with Live Cache & SQLite Read Counter */}
       <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div className="flex flex-wrap items-center gap-2">
-            {Object.entries(PRESET_QUERIES).map(([label, q]) => (
+            {PRESET_QUERIES.map((preset) => (
               <button
-                key={label}
+                key={preset.labelKey}
                 type="button"
-                onClick={() => setQueryText(q)}
+                onClick={() => setQueryText(preset.query)}
                 className="px-2.5 py-1 text-xs bg-[#090D16] border border-slate-800 hover:border-slate-600 text-slate-300 rounded"
               >
-                {label}
+                {t(preset.labelKey)}
               </button>
             ))}
           </div>
@@ -147,7 +159,7 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
               onClick={() => void executeQuery(true)}
               className="px-3 py-1.5 text-xs border border-slate-700 text-slate-300 hover:text-white rounded"
             >
-              Forçar MISS
+              {t('infra.forceMiss')}
             </button>
             <button
               type="button"
@@ -155,7 +167,7 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
               className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded"
             >
               <Play className="w-3.5 h-3.5" />
-              <span>Executar Query (Cache Borda)</span>
+              <span>{t('infra.runQuery')}</span>
             </button>
           </div>
         </div>
@@ -166,11 +178,11 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
               CF-Cache-Status: {lastDiag.cacheStatus}
             </span>
             <span className="text-slate-400">·</span>
-            <span className="text-slate-200">Duração: {lastDiag.durationMs.toFixed(2)} ms</span>
+            <span className="text-slate-200">{t('infra.diagDuration')}: {lastDiag.durationMs.toFixed(2)} ms</span>
             <span className="text-slate-400">·</span>
-            <span className="text-slate-200">Consultas SQLite: {lastDiag.sqliteQueriesCount}</span>
+            <span className="text-slate-200">{t('infra.diagSqlite')}: {lastDiag.sqliteQueriesCount}</span>
             <span className="text-slate-400">·</span>
-            <span className="text-slate-300">TTL Restante (cap JWT): {lastDiag.ttlRemaining}s</span>
+            <span className="text-slate-300">{t('infra.diagTtl')}: {lastDiag.ttlRemaining}s</span>
             <span className="text-slate-400">·</span>
             <span className="text-slate-500">Key: {lastDiag.cacheKey}</span>
           </div>
@@ -184,7 +196,7 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
             className="w-full bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#F6821F]"
           />
           <pre className="bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-sky-300 overflow-auto max-h-[290px]">
-            {resultText || '// Execute a query duas vezes seguidas para observar MISS -> HIT (0 consultas SQLite).'}
+            {resultText || t('infra.resultPlaceholder')}
           </pre>
         </div>
       </div>
@@ -195,8 +207,8 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
           <div className="flex items-center gap-2.5">
             <Code2 className="w-4 h-4 text-[#F6821F]" />
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-white">Pacote Pronto Cloudflare Workers + D1 + Workers KV</h2>
-              <InfoTooltip text="Manifesto Wrangler, migração D1 com índices de cobertura e Worker com Cache API limitada ao exp do JWT. Parametrizado em Configurações > Infraestrutura." />
+              <h2 className="text-sm font-semibold text-white">{t('infra.bundleTitle')}</h2>
+              <InfoTooltip text={t('infra.bundleTooltip')} />
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -204,10 +216,10 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
               type="button"
               onClick={() => {
                 void fetchBundle();
-                onNotify('Scripts de infraestrutura atualizados com os parâmetros atuais.');
+                onNotify(t('infra.notifyRefreshed'));
               }}
-              aria-label="Atualizar scripts"
-              title="Atualizar scripts"
+              aria-label={t('infra.refreshScripts')}
+              title={t('infra.refreshScripts')}
               className="p-2 text-xs text-slate-300 hover:text-white bg-[#090D16] border border-slate-700/80 rounded-md transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -215,11 +227,11 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
             <a
               href="/api/cloudflare/download"
               download={`${bundleFilename}.zip`}
-              onClick={() => onNotify(`Download do pacote ${bundleFilename}.zip iniciado.`)}
+              onClick={() => onNotify(t('infra.notifyDownloadStarted', { filename: bundleFilename }))}
               className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Baixar Pacote .ZIP</span>
+              <span>{t('infra.downloadZip')}</span>
             </a>
           </div>
         </div>

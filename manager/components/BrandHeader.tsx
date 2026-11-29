@@ -22,7 +22,7 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({ platformName }) => (
       alt={platformName}
       className="w-[34px] h-[34px] object-contain shrink-0"
     />
-    <span className="font-display text-sm font-semibold tracking-tight text-white leading-tight whitespace-nowrap truncate">
+    <span className="font-display text-sm font-semibold tracking-tight text-slate-900 dark:text-white leading-tight whitespace-nowrap truncate">
       {platformName}
     </span>
   </div>

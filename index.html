@@ -3,10 +3,10 @@
   File: index.html
   Kind: HTML
   Container: /
-  Summary: Documento HTML raiz e ponto de entrada da interface web Identity Secure Gate.
+  Summary: Documento HTML raiz e ponto de entrada da interface web Identity Provider.
   Version: 1.0.0
   Created: 2026-11-24
-  Modified: 2026-11-24
+  Modified: 2026-11-28
   Developer: Osvandir Júnior
 -->
 <html lang="pt-BR" class="dark">
@@ -14,17 +14,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="https://assets.smarttarget.com.br/company/target.svg" />
-    <title>Identity Secure Gate (ISG) — Identidade, OAuth 2.0 e Governanca na Borda</title>
-    <meta name="description" content="Plataforma Identity Secure Gate (ISG) de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
-    <meta property="og:title" content="Identity Secure Gate (ISG) — Identidade, OAuth 2.0 e Governanca na Borda" />
-    <meta property="og:description" content="Plataforma Identity Secure Gate (ISG) de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
+    <title>Identity Provider — Identidade, OAuth 2.0 e Governanca na Borda</title>
+    <meta name="description" content="Plataforma Identity Provider de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
+    <meta property="og:title" content="Identity Provider — Identidade, OAuth 2.0 e Governanca na Borda" />
+    <meta property="og:description" content="Plataforma Identity Provider de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('idp_theme_mode_v1') || localStorage.getItem('isg_theme_mode_v1');
+          var theme = saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'dark';
+          var resolved =
+            theme === 'system'
+              ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+              : theme;
+          var root = document.documentElement;
+          root.classList.toggle('dark', resolved === 'dark');
+          root.classList.toggle('light', resolved === 'light');
+          root.style.colorScheme = resolved;
+          var savedLocale = localStorage.getItem('idp_locale_v1') || localStorage.getItem('isg_locale_v1');
+          if (savedLocale === 'pt-BR' || savedLocale === 'en-US') {
+            root.lang = savedLocale;
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#090D16] text-slate-100 antialiased selection:bg-[#F6821F]/30 selection:text-white">
+  <body class="bg-slate-50 text-slate-900 dark:bg-[#090D16] dark:text-slate-100 antialiased selection:bg-[#F6821F]/30 selection:text-slate-900 dark:selection:text-white transition-colors duration-150">
     <div id="root"></div>
     <script type="module" src="/manager/Loader.tsx"></script>
   </body>

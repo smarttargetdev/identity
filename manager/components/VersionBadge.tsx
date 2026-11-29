@@ -12,6 +12,7 @@
 import React from 'react';
 import manifest from '../../manifest.json';
 import type { PlatformVersionInfo } from '../domains/Identity';
+import { useLocale } from '../hooks/UseLocale';
 
 interface ManifestVersion {
   release?: number;
@@ -28,6 +29,7 @@ interface VersionBadgeProps {
 }
 
 export const VersionBadge: React.FC<VersionBadgeProps> = ({ className = '', version: liveVersion }) => {
+  const { t } = useLocale();
   const manifestVersion = (manifest?.version ?? {}) as ManifestVersion;
   const version: ManifestVersion = liveVersion ?? manifestVersion;
   const release = Number(version.release ?? 1);
@@ -36,13 +38,14 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({ className = '', vers
   const rawCodebase = String(version.codebase ?? version.codename ?? '').trim();
   const codebase = rawCodebase.toLowerCase();
 
-  const label = codebase ? `Versão ${release}.${revision}.${build} - ${codebase}` : `Versão ${release}.${revision}.${build}`;
+  const prefix = t('version.label');
+  const label = codebase ? `${prefix} ${release}.${revision}.${build} - ${codebase}` : `${prefix} ${release}.${revision}.${build}`;
 
   return (
     <span
       title={label}
       aria-label={label}
-      className={`inline-flex items-center px-2 py-0.5 rounded border border-slate-800/90 bg-[#0D131F] font-mono tabular-nums text-[11px] text-slate-400 tracking-tight ${className}`.trim()}
+      className={`inline-flex items-center px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800/90 bg-slate-100 dark:bg-[#0D131F] font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-400 tracking-tight ${className}`.trim()}
     >
       {label}
     </span>

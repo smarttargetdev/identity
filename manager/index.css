@@ -20,14 +20,23 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+  }
+
+  html.dark {
     color-scheme: dark;
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html.dark body {
     background-color: #090D16;
     color: #F1F5F9;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1, h2, h3, h4, .font-display {
@@ -40,21 +49,145 @@
   }
 }
 
-/* Subtle custom scrollbars matching dark technical console */
+/* Light-mode adaptations for legacy unprefixed dark surfaces inside content panels */
+html:not(.dark) {
+  & .bg-\[\#090D16\],
+  & .bg-\[\#090D16\]\/60,
+  & .bg-\[\#090D16\]\/70,
+  & .bg-\[\#090D16\]\/95 {
+    background-color: #F8FAFC;
+  }
+
+  & .bg-\[\#0D131F\] {
+    background-color: #F1F5F9;
+  }
+
+  & .bg-\[\#111827\] {
+    background-color: #FFFFFF;
+  }
+
+  & .bg-slate-900,
+  & .bg-slate-900\/40,
+  & .bg-slate-900\/80 {
+    background-color: #F1F5F9;
+  }
+
+  & .bg-slate-800,
+  & .bg-slate-800\/30,
+  & .bg-slate-800\/35,
+  & .bg-slate-800\/40,
+  & .bg-slate-800\/60,
+  & .bg-slate-800\/70,
+  & .bg-slate-800\/80 {
+    background-color: #E2E8F0;
+  }
+
+  & .hover\:bg-slate-800:hover,
+  & .hover\:bg-slate-800\/40:hover,
+  & .hover\:bg-slate-800\/60:hover {
+    background-color: #E2E8F0;
+  }
+
+  & .border-slate-800,
+  & .border-slate-800\/60,
+  & .border-slate-800\/70,
+  & .border-slate-800\/80,
+  & .border-slate-800\/90,
+  & .border-slate-700,
+  & .border-slate-700\/60,
+  & .border-slate-700\/80,
+  & .border-slate-700\/90 {
+    border-color: #CBD5E1;
+  }
+
+  & .text-white:not(.bg-red-600):not(.bg-emerald-600):not(.bg-\[\#F6821F\]) {
+    color: #0F172A;
+  }
+
+  & .text-slate-100,
+  & .text-slate-200 {
+    color: #1E293B;
+  }
+
+  & .text-slate-300 {
+    color: #334155;
+  }
+
+  & .text-slate-400 {
+    color: #475569;
+  }
+
+  & .text-slate-500 {
+    color: #64748B;
+  }
+
+  & .bg-emerald-950\/50,
+  & .bg-emerald-950\/60 {
+    background-color: rgba(16, 185, 129, 0.12);
+  }
+
+  & .bg-amber-950\/20,
+  & .bg-amber-950\/30,
+  & .bg-amber-950\/35,
+  & .bg-amber-950\/40,
+  & .bg-amber-950\/50,
+  & .bg-amber-950\/60 {
+    background-color: rgba(245, 158, 11, 0.14);
+  }
+
+  & .bg-red-950\/35,
+  & .bg-red-950\/40,
+  & .bg-red-950\/50,
+  & .bg-red-950\/60 {
+    background-color: rgba(239, 68, 68, 0.12);
+  }
+
+  & .text-emerald-300,
+  & .text-emerald-400 {
+    color: #047857;
+  }
+
+  & .text-amber-200,
+  & .text-amber-300,
+  & .text-amber-400 {
+    color: #B45309;
+  }
+
+  & .text-red-100,
+  & .text-red-200,
+  & .text-red-300,
+  & .text-red-400 {
+    color: #B91C1C;
+  }
+}
+
+/* Subtle custom scrollbars matching light/dark technical console */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090D16;
+  background: #F1F5F9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1E293B;
+  background: #CBD5E1;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #090D16;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #1E293B;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }

@@ -23,6 +23,8 @@ import {
   Phone,
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
+import { useLocale } from '../hooks/UseLocale';
+import type { I18nKey } from '../libraries/I18n';
 import { InfoTooltip } from './InfoTooltip';
 import type { IamSystem, IamUser, PhoneType, UserPhone } from '../domains/Identity';
 
@@ -90,12 +92,22 @@ interface PhoneTypeCheckedComboProps {
   ariaLabel?: string;
 }
 
+const PHONE_TYPE_LABEL_KEYS: Record<PhoneType, I18nKey> = {
+  Fixo: 'users.phoneType.Fixo',
+  Móvel: 'users.phoneType.Móvel',
+  WhatsApp: 'users.phoneType.WhatsApp',
+  Skype: 'users.phoneType.Skype',
+  Residencial: 'users.phoneType.Residencial',
+  Comercial: 'users.phoneType.Comercial',
+};
+
 const PhoneTypeCheckedCombo: React.FC<PhoneTypeCheckedComboProps> = ({
   id,
   value,
   onChange,
-  ariaLabel = 'Selecionar tipos do telefone',
+  ariaLabel,
 }) => {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -119,18 +131,19 @@ const PhoneTypeCheckedCombo: React.FC<PhoneTypeCheckedComboProps> = ({
 
   const toggleOption = (opt: PhoneType) => {
     if (value.includes(opt)) {
-      onChange(value.filter((t) => t !== opt));
+      onChange(value.filter((item) => item !== opt));
     } else {
       onChange([...value, opt]);
     }
   };
 
+  const translatedLabels = value.map((v) => t(PHONE_TYPE_LABEL_KEYS[v]));
   const summaryText =
-    value.length === 0
-      ? 'Selecionar tipo...'
-      : value.length <= 2
-        ? value.join(', ')
-        : `${value[0]}, ${value[1]} +${value.length - 2}`;
+    translatedLabels.length === 0
+      ? t('users.selectPhoneType')
+      : translatedLabels.length <= 2
+        ? translatedLabels.join(', ')
+        : `${translatedLabels[0]}, ${translatedLabels[1]} +${translatedLabels.length - 2}`;
 
   return (
     <div ref={containerRef} className="relative">
@@ -138,7 +151,7 @@ const PhoneTypeCheckedCombo: React.FC<PhoneTypeCheckedComboProps> = ({
         id={id}
         type="button"
         role="combobox"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel || t('users.selectPhoneTypesAria')}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((prev) => !prev)}
@@ -182,7 +195,7 @@ const PhoneTypeCheckedCombo: React.FC<PhoneTypeCheckedComboProps> = ({
                   >
                     {checked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                   </span>
-                  <span>{opt}</span>
+                  <span>{t(PHONE_TYPE_LABEL_KEYS[opt])}</span>
                 </button>
               </li>
             );
@@ -203,6 +216,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   canWriteUsers = false,
   onNotify,
 }) => {
+  const { t } = useLocale();
   const [users, setUsers] = useState<IamUser[]>([]);
   const [systems, setSystems] = useState<IamSystem[]>([]);
   const [search, setSearch] = useState('');
@@ -255,7 +269,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         if (refreshed) setBindingUser(refreshed);
       }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao listar usuários via GraphQL.', 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errList'), 'error');
     } finally {
       setLoading(false);
     }
@@ -313,11 +327,11 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   const handleAddPhoneItem = () => {
     const cleanNum = newPhoneNumber.trim();
     if (!cleanNum) {
-      onNotify('Informe o número ou contato do telefone antes de adicionar.', 'warning');
+      onNotify(t('users.warnPhoneEmpty'), 'warning');
       return;
     }
     if (newPhoneTypes.length === 0) {
-      onNotify('Selecione ao menos um tipo para o telefone.', 'warning');
+      onNotify(t('users.warnPhoneType'), 'warning');
       return;
     }
     setPhones((prev) => [
@@ -342,11 +356,11 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     if (!editingPhoneId) return;
     const cleanNum = editingPhoneNumber.trim();
     if (!cleanNum) {
-      onNotify('O número/contato do telefone não pode ficar vazio.', 'warning');
+      onNotify(t('users.warnPhoneEditEmpty'), 'warning');
       return;
     }
     if (editingPhoneTypes.length === 0) {
-      onNotify('Selecione ao menos um tipo para o telefone.', 'warning');
+      onNotify(t('users.warnPhoneType'), 'warning');
       return;
     }
     setPhones((prev) =>
@@ -371,7 +385,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteUsers) {
-      onNotify('Permissão iam:users:write necessária para alterar usuários.', 'warning');
+      onNotify(t('users.errPermWrite'), 'warning');
       return;
     }
 
@@ -430,7 +444,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
             },
           },
         });
-        onNotify(`Usuário ${displayName.trim()} atualizado via GraphQL.`);
+        onNotify(t('users.notifyUpdated', { name: displayName.trim() }));
       } else {
         await gqlRequest({
           token,
@@ -458,19 +472,19 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
             },
           },
         });
-        onNotify(`Usuário ${email.trim()} criado e vinculado via GraphQL.`);
+        onNotify(t('users.notifyCreated', { email: email.trim() }));
       }
       setCreating(false);
       setEditing(null);
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao salvar usuário.', 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errSave'), 'error');
     }
   };
 
   const handleDeleteUser = async (u: IamUser) => {
     if (!canWriteUsers) {
-      onNotify('Permissão iam:users:write necessária para remover usuários.', 'warning');
+      onNotify(t('users.errPermDelete'), 'warning');
       return;
     }
     try {
@@ -487,7 +501,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       onNotify(data.deleteUser.message);
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao excluir usuário.', 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errDelete'), 'error');
     }
   };
 
@@ -505,10 +519,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         `,
         variables: { userId: bindingUser.id, systemId: bindSystemId, roleId: bindRoleId },
       });
-      onNotify('Vínculo multi-sistema aplicado e versão de permissões incrementada.');
+      onNotify(t('users.notifyBindApplied'));
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao vincular usuário.', 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errBind'), 'error');
     }
   };
 
@@ -524,10 +538,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         `,
         variables: { bindingId },
       });
-      onNotify('Vínculo removido e cache invalidado.');
+      onNotify(t('users.notifyBindRemoved'));
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Erro ao remover vínculo.', 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errUnbind'), 'error');
     }
   };
 
@@ -538,15 +552,15 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-xl font-semibold text-white">Contas de Usuário</h1>
-          <InfoTooltip text="CRUD completo via GraphQL com resolução em lote DataLoader (zero N+1) e versionamento instantâneo de permissões." />
+          <h1 className="font-display text-xl font-semibold text-white">{t('users.title')}</h1>
+          <InfoTooltip text={t('users.tooltip')} />
         </div>
         {canWriteUsers && (
           <button
             type="button"
             onClick={openCreate}
-            aria-label="Novo Usuário"
-            title="Novo Usuário"
+            aria-label={t('users.new')}
+            title={t('users.new')}
             className="relative group flex items-center justify-center p-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md transition-colors"
           >
             <UserPlus className="w-4 h-4" />
@@ -554,7 +568,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
               role="tooltip"
               className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
             >
-              Novo Usuário
+              {t('users.new')}
             </span>
           </button>
         )}
@@ -566,7 +580,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nome, login ou e-mail..."
+          placeholder={t('users.searchPlaceholder')}
           className="bg-[#111827] border border-slate-800 rounded-md px-3.5 py-2 text-xs text-white w-72 focus:outline-none focus:border-[#F6821F]"
         />
         <select
@@ -574,7 +588,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
           onChange={(e) => setFilterSystemId(e.target.value)}
           className="bg-[#111827] border border-slate-800 rounded-md px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
         >
-          <option value="">Todos os sistemas</option>
+          <option value="">{t('users.allSystems')}</option>
           {systems.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -588,26 +602,26 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
           <table className="w-full text-left border-collapse">
             <thead className="border-b border-slate-800 text-[11px] text-slate-400">
               <tr>
-                <th className="py-3 px-4 font-medium">Usuário</th>
-                <th className="py-3 px-4 font-medium">Telefones</th>
-                <th className="py-3 px-4 font-medium">Sistemas e Roles</th>
-                <th className="py-3 px-4 font-medium">2FA</th>
-                <th className="py-3 px-4 font-medium">Status</th>
-                <th className="py-3 px-4 font-medium text-right">Ver. Perm.</th>
-                <th className="py-3 px-4 font-medium text-right">Ações</th>
+                <th className="py-3 px-4 font-medium">{t('users.colUser')}</th>
+                <th className="py-3 px-4 font-medium">{t('users.colPhones')}</th>
+                <th className="py-3 px-4 font-medium">{t('users.colBindings')}</th>
+                <th className="py-3 px-4 font-medium">{t('users.col2fa')}</th>
+                <th className="py-3 px-4 font-medium">{t('users.colStatus')}</th>
+                <th className="py-3 px-4 font-medium text-right">{t('users.colPermVer')}</th>
+                <th className="py-3 px-4 font-medium text-right">{t('users.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-xs">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-500">
-                    Carregando usuários via GraphQL...
+                    {t('users.loading')}
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-500">
-                    Nenhum usuário encontrado.
+                    {t('users.empty')}
                   </td>
                 </tr>
               ) : (
@@ -628,14 +642,14 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         {userPhones.length === 0 ? (
-                          <span className="text-slate-500">Nenhum</span>
+                          <span className="text-slate-500">{t('users.noPhones')}</span>
                         ) : (
                           <div className="space-y-1">
                             {userPhones.map((ph) => (
                               <div key={ph.id} className="text-[11px] font-mono tabular-nums text-slate-300">
                                 <span>{ph.number}</span>
                                 <span className="text-slate-500 font-sans ml-1.5">
-                                  ({ph.types.join(' · ')})
+                                  ({ph.types.map((pt) => t(PHONE_TYPE_LABEL_KEYS[pt])).join(' · ')})
                                 </span>
                               </div>
                             ))}
@@ -644,7 +658,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         {u.bindings.length === 0 ? (
-                          <span className="text-slate-500">Sem vínculos</span>
+                          <span className="text-slate-500">{t('users.noBindings')}</span>
                         ) : (
                           <div className="space-y-1">
                             {u.bindings.map((b) => (
@@ -657,7 +671,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       </td>
                       <td className="py-3 px-4 text-slate-300 font-mono text-[11px]">
                         {[u.totpEnabled ? 'TOTP' : null, u.phoneVerified ? 'SMS' : null].filter(Boolean).join(' + ') ||
-                          'Inativo'}
+                          t('users.mfaInactive')}
                       </td>
                       <td className="py-3 px-4">
                         <span
@@ -670,10 +684,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                           }
                         >
                           {u.status === 'active'
-                            ? 'Ativo'
+                            ? t('users.statusActive')
                             : u.status === 'locked'
-                              ? 'Bloqueado'
-                              : 'Anonimizado'}
+                              ? t('users.statusLocked')
+                              : t('users.statusAnonymized')}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-400">
@@ -691,7 +705,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                                   setBindRoleId(systems[0].roles?.[0]?.id || '');
                                 }
                               }}
-                              title="Gerenciar Vínculos"
+                              title={t('users.manageBindings')}
                               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-sky-400 transition-colors"
                             >
                               <Link2 className="w-3.5 h-3.5" />
@@ -699,7 +713,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => openEdit(u)}
-                              title="Editar Usuário"
+                              title={t('users.editUser')}
                               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -708,7 +722,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleDeleteUser(u)}
-                                title="Remover Usuário"
+                                title={t('users.deleteUser')}
                                 className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-red-400 transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -716,7 +730,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                             )}
                           </div>
                         ) : (
-                          <span className="text-[11px] text-slate-500">Somente leitura</span>
+                          <span className="text-[11px] text-slate-500">{t('users.readOnly')}</span>
                         )}
                       </td>
                     </tr>
@@ -734,7 +748,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
           <div className="max-w-2xl w-full bg-[#111827] border border-slate-700 rounded-lg p-6 space-y-5 my-auto">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-display text-base font-semibold text-white">
-                {editing ? `Editar Usuário: ${editing.displayName}` : 'Novo Usuário'}
+                {editing ? t('users.modalEditTitle', { name: editing.displayName }) : t('users.modalCreateTitle')}
               </h3>
               <button
                 type="button"
@@ -742,7 +756,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                   setCreating(false);
                   setEditing(null);
                 }}
-                aria-label="Fechar janela"
+                aria-label={t('users.closeModal')}
                 className="text-slate-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
@@ -753,7 +767,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="user-display-name" className="block text-xs font-medium text-slate-300 mb-1">
-                    Nome Completo
+                    {t('users.fullName')}
                   </label>
                   <input
                     id="user-display-name"
@@ -768,7 +782,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
 
                 <div>
                   <label htmlFor="user-login-identifier" className="block text-xs font-medium text-slate-300 mb-1">
-                    Identificador de Login
+                    {t('users.loginIdentifier')}
                   </label>
                   <input
                     id="user-login-identifier"
@@ -783,7 +797,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
 
                 <div>
                   <label htmlFor="user-email" className="block text-xs font-medium text-slate-300 mb-1">
-                    Endereço de Email
+                    {t('users.emailAddress')}
                   </label>
                   <input
                     id="user-email"
@@ -798,7 +812,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
 
                 <div>
                   <label htmlFor="user-account-status" className="block text-xs font-medium text-slate-300 mb-1">
-                    Status da Conta
+                    {t('users.accountStatus')}
                   </label>
                   <select
                     id="user-account-status"
@@ -807,9 +821,9 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                     onChange={(e) => setStatus(e.target.value as 'active' | 'locked')}
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F] disabled:opacity-60"
                   >
-                    <option value="active">Ativo</option>
-                    <option value="locked">Bloqueado</option>
-                    {status === 'anonymized' && <option value="anonymized">Anonimizado</option>}
+                    <option value="active">{t('users.statusActive')}</option>
+                    <option value="locked">{t('users.statusLocked')}</option>
+                    {status === 'anonymized' && <option value="anonymized">{t('users.statusAnonymized')}</option>}
                   </select>
                 </div>
               </div>
@@ -818,7 +832,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <div>
                     <label htmlFor="user-password" className="block text-xs font-medium text-slate-300 mb-1">
-                      Senha Inicial
+                      {t('users.initialPassword')}
                     </label>
                     <input
                       id="user-password"
@@ -827,13 +841,13 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Mínimo 8 caracteres"
+                      placeholder={t('users.passwordMinPlaceholder')}
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
                     />
                   </div>
                   <div>
                     <label htmlFor="user-init-system" className="block text-xs font-medium text-slate-300 mb-1">
-                      Sistema Inicial
+                      {t('users.initialSystem')}
                     </label>
                     <select
                       id="user-init-system"
@@ -855,7 +869,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                   </div>
                   <div>
                     <label htmlFor="user-init-role" className="block text-xs font-medium text-slate-300 mb-1">
-                      Role Inicial
+                      {t('users.initialRole')}
                     </label>
                     <select
                       id="user-init-role"
@@ -878,10 +892,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5 text-[#F6821F]" />
-                    <span className="text-xs font-medium text-slate-200">Telefones</span>
+                    <span className="text-xs font-medium text-slate-200">{t('users.phonesHeading')}</span>
                   </div>
                   <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                    {phones.length} item{phones.length === 1 ? '' : 's'}
+                    {t('users.phonesCount', { count: phones.length })}
                   </span>
                 </div>
 
@@ -889,7 +903,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_200px_auto] gap-2 items-end">
                   <div>
                     <label htmlFor="new-phone-number" className="block text-[11px] text-slate-400 mb-1">
-                      Número / Contato
+                      {t('users.phoneNumberLabel')}
                     </label>
                     <input
                       id="new-phone-number"
@@ -902,19 +916,19 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                           handleAddPhoneItem();
                         }
                       }}
-                      placeholder="+55 11 99999-0000 ou usuario.skype"
+                      placeholder="+55 11 99999-0000"
                       className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-[#F6821F]"
                     />
                   </div>
                   <div>
                     <label htmlFor="new-phone-type-combo" className="block text-[11px] text-slate-400 mb-1">
-                      Tipo
+                      {t('users.phoneTypeLabel')}
                     </label>
                     <PhoneTypeCheckedCombo
                       id="new-phone-type-combo"
                       value={newPhoneTypes}
                       onChange={setNewPhoneTypes}
-                      ariaLabel="Tipo do novo telefone"
+                      ariaLabel={t('users.selectPhoneTypesAria')}
                     />
                   </div>
                   <button
@@ -923,7 +937,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                     className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5 text-[#F6821F]" />
-                    <span>Adicionar</span>
+                    <span>{t('users.addPhoneBtn')}</span>
                   </button>
                 </div>
 
@@ -931,7 +945,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-0.5">
                   {phones.length === 0 ? (
                     <div className="px-3 py-3 text-xs text-slate-500 border border-dashed border-slate-800 rounded-md text-center">
-                      Nenhum telefone adicionado. Preencha o número, marque os tipos e clique em Adicionar.
+                      {t('users.emptyPhonesHint')}
                     </div>
                   ) : (
                     phones.map((item) => {
@@ -946,21 +960,21 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                               type="text"
                               value={editingPhoneNumber}
                               onChange={(e) => setEditingPhoneNumber(e.target.value)}
-                              aria-label="Editar número do telefone"
+                              aria-label={t('users.phoneNumberLabel')}
                               className="w-full bg-[#111827] border border-slate-700 rounded-md px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-[#F6821F]"
                             />
                             <PhoneTypeCheckedCombo
                               id={`edit-phone-type-${item.id}`}
                               value={editingPhoneTypes}
                               onChange={setEditingPhoneTypes}
-                              ariaLabel="Editar tipos do telefone"
+                              ariaLabel={t('users.selectPhoneTypesAria')}
                             />
                             <div className="flex items-center justify-end gap-1 shrink-0">
                               <button
                                 type="button"
                                 onClick={commitEditPhoneItem}
-                                title="Confirmar edição do telefone"
-                                aria-label="Confirmar edição do telefone"
+                                title={t('users.confirmPhoneEdit')}
+                                aria-label={t('users.confirmPhoneEdit')}
                                 className="p-1.5 rounded bg-[#F6821F] hover:bg-[#e27316] text-slate-950 transition-colors"
                               >
                                 <Check className="w-3.5 h-3.5" />
@@ -968,8 +982,8 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setEditingPhoneId(null)}
-                                title="Cancelar edição do telefone"
-                                aria-label="Cancelar edição do telefone"
+                                title={t('users.cancelPhoneEdit')}
+                                aria-label={t('users.cancelPhoneEdit')}
                                 className="p-1.5 rounded border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -989,14 +1003,16 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                             <span aria-hidden="true" className="text-slate-600">
                               ·
                             </span>
-                            <span className="text-slate-400">{item.types.join(' · ')}</span>
+                            <span className="text-slate-400">
+                              {item.types.map((pt) => t(PHONE_TYPE_LABEL_KEYS[pt])).join(' · ')}
+                            </span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
                               onClick={() => startEditPhoneItem(item)}
-                              title="Editar telefone"
-                              aria-label={`Editar telefone ${item.number}`}
+                              title={t('users.editPhone')}
+                              aria-label={`${t('users.editPhone')} ${item.number}`}
                               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -1004,8 +1020,8 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleDeletePhoneItem(item.id)}
-                              title="Excluir telefone"
-                              aria-label={`Excluir telefone ${item.number}`}
+                              title={t('users.deletePhone')}
+                              aria-label={`${t('users.deletePhone')} ${item.number}`}
                               className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-red-400 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1025,20 +1041,20 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                     setCreating(false);
                     setEditing(null);
                   }}
-                  aria-label="Cancelar"
-                  title="Cancelar"
+                  aria-label={t('users.cancel')}
+                  title={t('users.cancel')}
                   className="px-4 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 rounded-md transition-colors whitespace-nowrap"
                 >
-                  Cancelar
+                  {t('users.cancel')}
                 </button>
                 <button
                   type="submit"
-                  aria-label="Salvar"
-                  title="Salvar"
+                  aria-label={t('users.save')}
+                  title={t('users.save')}
                   className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded-md transition-colors whitespace-nowrap"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Salvar</span>
+                  <span>{t('users.save')}</span>
                 </button>
               </div>
             </form>
@@ -1053,7 +1069,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="font-display text-base font-semibold text-white">
-                  Vínculos Multi-Sistema · {bindingUser.displayName}
+                  {t('users.bindingsTitle', { name: bindingUser.displayName })}
                 </h3>
                 <p className="text-xs text-slate-400 font-mono">
                   {bindingUser.loginIdentifier} · {bindingUser.email}
@@ -1080,14 +1096,14 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                     onClick={() => handleRemoveBinding(b.id)}
                     className="text-red-400 hover:text-red-300 text-xs"
                   >
-                    Remover
+                    {t('users.removeBinding')}
                   </button>
                 </div>
               ))}
             </div>
 
             <form onSubmit={handleAssignBinding} className="pt-4 border-t border-slate-800 space-y-3">
-              <div className="text-xs font-medium text-slate-300">Adicionar Novo Vínculo Sistema + Role</div>
+              <div className="text-xs font-medium text-slate-300">{t('users.addBindingTitle')}</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <select
                   value={bindSystemId}
@@ -1119,7 +1135,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
               </div>
               <div className="flex justify-end">
                 <button type="submit" className="px-4 py-2 text-xs font-semibold bg-[#F6821F] text-slate-950 rounded-md">
-                  Aplicar
+                  {t('users.applyBinding')}
                 </button>
               </div>
             </form>

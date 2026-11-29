@@ -60,7 +60,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = 'left' }
       </button>
       <span
         role="tooltip"
-        className={`absolute top-full mt-1.5 z-40 w-64 sm:w-80 bg-[#090D16] border border-slate-700/90 text-[11px] font-sans font-normal text-slate-200 rounded-md px-3 py-2 shadow-xl leading-relaxed whitespace-normal transition-opacity duration-150 ${
+        className={`absolute top-full mt-1.5 z-40 w-64 sm:w-80 bg-white dark:bg-[#090D16] border border-slate-200 dark:border-slate-700/90 text-[11px] font-sans font-normal text-slate-700 dark:text-slate-200 rounded-md px-3 py-2 shadow-xl leading-relaxed whitespace-normal transition-opacity duration-150 ${
           align === 'right' ? 'right-0' : 'left-0'
         } ${
           pinned

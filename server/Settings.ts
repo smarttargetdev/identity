@@ -91,7 +91,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   versionCodename: 'genesis',
   companyName: 'Smart Target',
   copyrightYear: '2026',
-  jwtIssuer: process.env.IAM_JWT_ISSUER || 'https://isg.edge.local',
+  jwtIssuer: process.env.IAM_JWT_ISSUER || 'https://idp.edge.local',
   appBaseUrl: process.env.APP_URL || '',
   defaultJwtTtlSeconds: 3600,
   defaultSigningAlg: 'RS256',
@@ -121,7 +121,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   normalizeIdentifiers: true,
   systemIdSeparator: '-',
   clientIdSeparator: '_',
-  infraWorkerName: 'isg-edge-worker',
+  infraWorkerName: 'idp-edge-worker',
   infraAccountId: '',
   infraCompatibilityDate: '2026-03-01',
   infraCompatibilityFlags: 'nodejs_compat',
@@ -129,11 +129,11 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   infraWorkersDev: true,
   infraWorkerJwtIssuer: '',
   infraD1Binding: 'DB',
-  infraD1DatabaseName: 'isg-d1',
+  infraD1DatabaseName: 'idp-d1',
   infraD1DatabaseId: '00000000-0000-0000-0000-000000000000',
   infraKvBinding: 'IAM_KV',
   infraKvNamespaceId: '00000000-0000-0000-0000-000000000000',
-  infraBundleFilename: 'isg-cloudflare-d1-bundle',
+  infraBundleFilename: 'idp-cloudflare-d1-bundle',
   infraWranglerEnv: '',
   infraIncludeDeployScript: true,
   infraIncludeReadme: true,
@@ -299,7 +299,7 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
 function syncPrimarySystemIdentity(name: string, description: string): void {
   const existing = db
     .prepare('SELECT name, description, policy_version FROM systems WHERE id = ?')
-    .get('identity-secure-gate') as { name: string; description: string; policy_version: number } | undefined;
+    .get('identity-provider') as { name: string; description: string; policy_version: number } | undefined;
   if (!existing) return;
   if (existing.name === name && existing.description === description) return;
 
@@ -307,8 +307,8 @@ function syncPrimarySystemIdentity(name: string, description: string): void {
   const nextPolicyVersion = Number(existing.policy_version || 1) + 1;
   db.prepare(
     'UPDATE systems SET name = ?, description = ?, policy_version = ?, updated_at = ? WHERE id = ?'
-  ).run(name, description, nextPolicyVersion, now, 'identity-secure-gate');
-  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:identity-secure-gate', ?, ?)").run(
+  ).run(name, description, nextPolicyVersion, now, 'identity-provider');
+  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:identity-provider', ?, ?)").run(
     String(nextPolicyVersion),
     now
   );
@@ -339,16 +339,31 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
     let migrated = false;
     if (
       parsed.platformName === 'Smarties Secure Gate' ||
-      parsed.platformName === 'Smarties Gate'
+      parsed.platformName === 'Smarties Gate' ||
+      parsed.platformName === 'Identity Secure Gate' ||
+      parsed.platformName === 'Secure Identity Gate'
     ) {
-      parsed.platformName = 'Identity Secure Gate';
+      parsed.platformName = 'Identity Provider';
       migrated = true;
     }
     if (
       parsed.jwtIssuer === 'https://smarties-gate.edge.local' ||
-      parsed.jwtIssuer === 'https://smarties-secure-gate.edge.local'
+      parsed.jwtIssuer === 'https://smarties-secure-gate.edge.local' ||
+      parsed.jwtIssuer === 'https://isg.edge.local'
     ) {
-      parsed.jwtIssuer = 'https://isg.edge.local';
+      parsed.jwtIssuer = 'https://idp.edge.local';
+      migrated = true;
+    }
+    if (parsed.infraWorkerName === 'isg-edge-worker') {
+      parsed.infraWorkerName = 'idp-edge-worker';
+      migrated = true;
+    }
+    if (parsed.infraD1DatabaseName === 'isg-d1') {
+      parsed.infraD1DatabaseName = 'idp-d1';
+      migrated = true;
+    }
+    if (parsed.infraBundleFilename === 'isg-cloudflare-d1-bundle') {
+      parsed.infraBundleFilename = 'idp-cloudflare-d1-bundle';
       migrated = true;
     }
     if (

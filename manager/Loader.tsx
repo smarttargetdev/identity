@@ -12,7 +12,12 @@
 import {createRoot} from 'react-dom/client';
 import Application from './Application.tsx';
 import {FirebaseErrorBoundary, FirebaseProvider} from './components/FirebaseProvider.tsx';
+import {initLocale} from './hooks/UseLocale.ts';
+import {initTheme} from './hooks/UseTheme.ts';
 import './index.css';
+
+initTheme();
+initLocale();
 
 createRoot(document.getElementById('root')!).render(
   <FirebaseErrorBoundary>

@@ -19,18 +19,12 @@ import {
   Code2,
   FileCheck2,
   UserCircle2,
-  LogOut,
   CheckCircle2,
   AlertTriangle,
   AlertOctagon,
-  Clock,
   X,
   ScrollText,
   Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Maximize2,
-  Minimize2,
   ChevronDown,
   ChevronRight,
   TrendingUp,
@@ -39,18 +33,20 @@ import {
   History,
   KeyRound,
   Fingerprint,
-  Menu,
   Server,
   Lock,
   Database,
   ShieldCheck,
   Bug,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import type { OverviewSection } from './OverviewTelemetry';
 import type { SettingsSection } from './SystemSettings';
-import { LatencySparkline } from './LatencySparkline';
-import { BrandHeader } from './BrandHeader';
+import { ConsoleHeader } from './ConsoleHeader';
 import { VersionBadge } from './VersionBadge';
+import { useLocale } from '../hooks/UseLocale';
+import type { I18nKey } from '../libraries/I18n';
 import type { SystemHealthState } from '../hooks/UseSystemHealth';
 import type { AuthSessionState, DiagnosticHeaders, PlatformVersionInfo } from '../domains/Identity';
 
@@ -79,76 +75,73 @@ export interface DashboardToastState {
 
 export const NAV_ITEMS: Array<{
   id: NavTab;
-  label: string;
+  labelKey: I18nKey;
   group: 'admin' | 'infra' | 'self';
   icon: React.ComponentType<{ className?: string }>;
-  shortcut: string;
   adminOnly?: boolean;
   requiredPermission?: string;
 }> = [
-  { id: 'overview', label: 'Visão Geral', group: 'admin', icon: Activity, shortcut: 'o' },
-  { id: 'identities', label: 'Identidades', group: 'admin', icon: Fingerprint, shortcut: 'd' },
-  { id: 'rbac', label: 'Acesso', group: 'admin', icon: Shield, shortcut: 'r' },
+  { id: 'overview', labelKey: 'nav.overview', group: 'admin', icon: Activity },
+  { id: 'identities', labelKey: 'nav.identities', group: 'admin', icon: Fingerprint },
+  { id: 'rbac', labelKey: 'nav.rbac', group: 'admin', icon: Shield },
   {
     id: 'audit-logs',
-    label: 'Auditoria',
+    labelKey: 'nav.auditLogs',
     group: 'admin',
     icon: ScrollText,
-    shortcut: 'a',
     requiredPermission: 'iam:audit:read',
   },
-  { id: 'settings', label: 'Configurações', group: 'admin', icon: Settings, shortcut: 'c', adminOnly: true },
-  { id: 'idps', label: 'Provedores', group: 'infra', icon: Globe, shortcut: 'i' },
-  { id: 'graphql', label: 'Infraestrutura', group: 'infra', icon: Code2, shortcut: 'f' },
-  { id: 'get-token', label: 'Obter Token', group: 'infra', icon: KeyRound, shortcut: 't' },
-  { id: 'compliance', label: 'Conformidade', group: 'self', icon: FileCheck2, shortcut: 'l' },
-  { id: 'profile', label: 'Perfil', group: 'self', icon: UserCircle2, shortcut: 'p' },
+  { id: 'settings', labelKey: 'nav.settings', group: 'admin', icon: Settings, adminOnly: true },
+  { id: 'idps', labelKey: 'nav.idps', group: 'infra', icon: Globe },
+  { id: 'graphql', labelKey: 'nav.graphql', group: 'infra', icon: Code2 },
+  { id: 'get-token', labelKey: 'nav.getToken', group: 'infra', icon: KeyRound },
+  { id: 'compliance', labelKey: 'nav.compliance', group: 'self', icon: FileCheck2 },
+  { id: 'profile', labelKey: 'nav.profile', group: 'self', icon: UserCircle2 },
 ];
 
 export const IDENTITIES_SUBMENUS: Array<{
   id: IdentitySubTab;
-  label: string;
+  labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
-  shortcut: string;
   requiredPermission?: string;
 }> = [
-  { id: 'systems', label: 'Sistemas', icon: AppWindow, shortcut: 's' },
-  { id: 'users', label: 'Usuários', icon: Users, shortcut: 'u', requiredPermission: 'iam:users:read' },
+  { id: 'systems', labelKey: 'nav.sub.systems', icon: AppWindow },
+  { id: 'users', labelKey: 'nav.sub.users', icon: Users, requiredPermission: 'iam:users:read' },
 ];
 
 export const SETTINGS_SUBMENUS: Array<{
   id: Exclude<SettingsSection, 'settings'>;
-  label: string;
+  labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'settings-environment', label: 'Ambientes', icon: Server },
-  { id: 'settings-platform', label: 'Plataforma', icon: Globe },
-  { id: 'settings-infra', label: 'Infraestrutura', icon: Code2 },
-  { id: 'settings-auth', label: 'Autorização & Autenticação', icon: Lock },
-  { id: 'settings-edge', label: 'Edge Cache & Auditoria', icon: Database },
-  { id: 'settings-compliance', label: 'LGPD & Privacidade', icon: ShieldCheck },
-  { id: 'settings-errors', label: 'Log de Erros Detalhado', icon: Bug },
+  { id: 'settings-environment', labelKey: 'nav.sub.settingsEnv', icon: Server },
+  { id: 'settings-platform', labelKey: 'nav.sub.settingsPlatform', icon: Globe },
+  { id: 'settings-infra', labelKey: 'nav.sub.settingsInfra', icon: Code2 },
+  { id: 'settings-auth', labelKey: 'nav.sub.settingsAuth', icon: Lock },
+  { id: 'settings-edge', labelKey: 'nav.sub.settingsEdge', icon: Database },
+  { id: 'settings-compliance', labelKey: 'nav.sub.settingsCompliance', icon: ShieldCheck },
+  { id: 'settings-errors', labelKey: 'nav.sub.settingsErrors', icon: Bug },
 ];
 
 export const OVERVIEW_SUBMENUS: Array<{
   id: OverviewSection;
-  label: string;
+  labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
   requiredPermission?: string;
 }> = [
-  { id: 'overview-stats', label: 'Estatísticas', icon: Users },
-  { id: 'overview-trend', label: 'Usuários Ativos', icon: TrendingUp },
-  { id: 'overview-http', label: 'Respostas do Servidor', icon: ServerCrash },
-  { id: 'overview-edge', label: 'Métricas de Borda', icon: Zap },
-  { id: 'overview-health', label: 'Histórico de Saúde', icon: History },
-  { id: 'overview-alerts', label: 'Alertas Recentes', icon: AlertOctagon, requiredPermission: 'iam:audit:read' },
-  { id: 'overview-audit', label: 'Logs de Auditoria', icon: ScrollText, requiredPermission: 'iam:audit:read' },
+  { id: 'overview-stats', labelKey: 'nav.sub.overviewStats', icon: Users },
+  { id: 'overview-trend', labelKey: 'nav.sub.overviewTrend', icon: TrendingUp },
+  { id: 'overview-http', labelKey: 'nav.sub.overviewHttp', icon: ServerCrash },
+  { id: 'overview-edge', labelKey: 'nav.sub.overviewEdge', icon: Zap },
+  { id: 'overview-health', labelKey: 'nav.sub.overviewHealth', icon: History },
+  { id: 'overview-alerts', labelKey: 'nav.sub.overviewAlerts', icon: AlertOctagon, requiredPermission: 'iam:audit:read' },
+  { id: 'overview-audit', labelKey: 'nav.sub.overviewAudit', icon: ScrollText, requiredPermission: 'iam:audit:read' },
 ];
 
-const GROUP_LABELS: Record<'admin' | 'infra' | 'self', string> = {
-  admin: 'Administração GraphQL',
-  infra: 'Borda, OAuth & D1',
-  self: 'Titular & Privacidade',
+const GROUP_LABEL_KEYS: Record<'admin' | 'infra' | 'self', I18nKey> = {
+  admin: 'nav.group.admin',
+  infra: 'nav.group.infra',
+  self: 'nav.group.self',
 };
 
 interface DashboardLayoutProps {
@@ -165,7 +158,6 @@ interface DashboardLayoutProps {
   lastDiag: DiagnosticHeaders | null;
   formattedRemaining: string;
   isExpiringSoon: boolean;
-  shortcutChordPending: boolean;
   overviewMenuExpanded: boolean;
   onToggleOverviewMenu: () => void;
   onExpandOverviewMenu: () => void;
@@ -195,7 +187,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   lastDiag,
   formattedRemaining,
   isExpiringSoon,
-  shortcutChordPending,
   overviewMenuExpanded,
   onToggleOverviewMenu,
   onExpandOverviewMenu,
@@ -210,44 +201,48 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onLogout,
   children,
 }) => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const { t } = useLocale();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [isExpandedView, setIsExpandedView] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const breadcrumb = useMemo(() => {
     const overviewSub = OVERVIEW_SUBMENUS.find((s) => s.id === activeTab);
     if (overviewSub) {
-      return { group: GROUP_LABELS.admin, section: 'Visão Geral', detail: overviewSub.label };
+      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.overview'), detail: t(overviewSub.labelKey) };
     }
     const identitySub = IDENTITIES_SUBMENUS.find((s) => s.id === activeTab);
     if (identitySub) {
-      return { group: GROUP_LABELS.admin, section: 'Identidades', detail: identitySub.label };
+      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.identities'), detail: t(identitySub.labelKey) };
     }
     const settingsSub = SETTINGS_SUBMENUS.find((s) => s.id === activeTab);
     if (settingsSub) {
-      return { group: GROUP_LABELS.admin, section: 'Configurações', detail: settingsSub.label };
+      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.settings'), detail: t(settingsSub.labelKey) };
     }
     if (activeTab === 'settings') {
-      return { group: GROUP_LABELS.admin, section: 'Configurações', detail: 'Ambientes' };
+      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.settings'), detail: t('nav.sub.settingsEnv') };
     }
     const navItem = NAV_ITEMS.find((i) => i.id === activeTab);
     if (navItem) {
-      return { group: GROUP_LABELS[navItem.group], section: navItem.label, detail: null };
+      return { group: t(GROUP_LABEL_KEYS[navItem.group]), section: t(navItem.labelKey), detail: null };
     }
-    return { group: GROUP_LABELS.admin, section: 'Visão Geral', detail: null };
-  }, [activeTab]);
+    return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.overview'), detail: null };
+  }, [activeTab, t]);
 
-  const selectAndCloseMobile = (tab: NavTab) => {
+  const selectMenuTab = (tab: NavTab) => {
     onSelectTab(tab);
-    setMobileMenuOpen(false);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setIsSidebarCollapsed(true);
+    }
   };
 
   const renderSidebarNavigation = (collapsed: boolean) => (
-    <nav aria-label="Navegação principal" className={`${collapsed ? 'p-2 space-y-3' : 'p-3 space-y-5'}`}>
+    <nav aria-label={t('header.mainNavAria')} className={`${collapsed ? 'p-2 space-y-3' : 'p-3 space-y-5'}`}>
       <div>
         {!collapsed && (
           <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">
-            {GROUP_LABELS.admin}
+            {t(GROUP_LABEL_KEYS.admin)}
           </div>
         )}
         <div className="space-y-0.5">
@@ -255,6 +250,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             (i) => i.group === 'admin' && (!i.adminOnly || isSuperAdmin) && hasPermission(i.requiredPermission)
           ).map((item) => {
             const Icon = item.icon;
+            const itemLabel = t(item.labelKey);
             const isOverviewGroup = item.id === 'overview';
             const isIdentitiesGroup = item.id === 'identities';
             const isSettingsGroup = item.id === 'settings';
@@ -273,19 +269,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        selectAndCloseMobile('overview');
+                        selectMenuTab('overview');
                         onExpandOverviewMenu();
                       }}
-                      title={`${item.label} (g ${item.shortcut})`}
-                      aria-label={item.label}
-                      className={`flex-1 flex items-center ${
+                      title={itemLabel}
+                      aria-label={itemLabel}
+                      className={`flex-1 flex items-center cursor-pointer ${
                         collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
                       } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                         isActive
-                          ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
+                          ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
                           : isOverviewChildActive
-                            ? 'bg-slate-800/40 text-slate-100 border border-slate-700/60'
-                            : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                            ? 'bg-slate-200/70 dark:bg-slate-800/40 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700/60'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -294,11 +290,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                             isActive || isOverviewChildActive ? 'text-[#F6821F]' : 'text-slate-400'
                           }`}
                         />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
+                        {!collapsed && <span className="truncate">{itemLabel}</span>}
                       </span>
-                      {!collapsed && (
-                        <span className="text-[10px] font-mono text-slate-600 shrink-0">g {item.shortcut}</span>
-                      )}
                     </button>
                     {!collapsed && (
                       <button
@@ -306,8 +299,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                         onClick={onToggleOverviewMenu}
                         aria-label={
                           overviewMenuExpanded
-                            ? 'Recolher submenus da Visão Geral'
-                            : 'Expandir submenus da Visão Geral'
+                            ? t('nav.collapseOverviewSub')
+                            : t('nav.expandOverviewSub')
                         }
                         aria-expanded={overviewMenuExpanded}
                         className="p-1.5 rounded-md text-slate-500 hover:text-slate-200 hover:bg-slate-800/40 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60"
@@ -322,19 +315,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                   </div>
 
                   {!collapsed && overviewMenuExpanded && (
-                    <div className="ml-3.5 pl-2 border-l border-slate-800/90 space-y-0.5 py-0.5">
+                    <div className="ml-3.5 pl-2 border-l border-slate-200 dark:border-slate-800/90 space-y-0.5 py-0.5">
                       {OVERVIEW_SUBMENUS.filter((sub) => hasPermission(sub.requiredPermission)).map((sub) => {
                         const SubIcon = sub.icon;
+                        const subLabel = t(sub.labelKey);
                         const isSubActive = activeTab === sub.id;
                         return (
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => selectAndCloseMobile(sub.id)}
+                            onClick={() => selectMenuTab(sub.id)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                               isSubActive
-                                ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
-                                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                                ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                             }`}
                           >
                             <SubIcon
@@ -342,7 +336,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                                 isSubActive ? 'text-[#F6821F]' : 'text-slate-500'
                               }`}
                             />
-                            <span className="truncate">{sub.label}</span>
+                            <span className="truncate">{subLabel}</span>
                           </button>
                         );
                       })}
@@ -354,6 +348,37 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
             if (isIdentitiesGroup) {
               const visibleIdentitySubs = IDENTITIES_SUBMENUS.filter((sub) => hasPermission(sub.requiredPermission));
+              if (collapsed) {
+                return (
+                  <div key={item.id} className="space-y-0.5">
+                    {visibleIdentitySubs.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const subLabel = t(sub.labelKey);
+                      const isSubActive = activeTab === sub.id;
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => selectMenuTab(sub.id)}
+                          title={subLabel}
+                          aria-label={subLabel}
+                          className={`w-full flex items-center justify-center px-2 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
+                            isSubActive
+                              ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
+                          }`}
+                        >
+                          <SubIcon
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isSubActive ? 'text-[#F6821F]' : 'text-slate-400'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
               return (
                 <div key={item.id} className="space-y-0.5">
                   <div className="flex items-center gap-0.5">
@@ -361,20 +386,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       type="button"
                       onClick={() => {
                         if (!isIdentitiesChildActive) {
-                          selectAndCloseMobile(visibleIdentitySubs[0]?.id ?? 'systems');
+                          selectMenuTab(visibleIdentitySubs[0]?.id ?? 'systems');
                         }
                         onExpandIdentitiesMenu();
                       }}
-                      title={`${item.label} (g ${item.shortcut})`}
-                      aria-label={item.label}
-                      className={`flex-1 flex items-center ${
-                        collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
-                      } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
+                      title={itemLabel}
+                      aria-label={itemLabel}
+                      className={`flex-1 flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                         isActive
-                          ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
+                          ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
                           : isIdentitiesChildActive
-                            ? 'bg-slate-800/40 text-slate-100 border border-slate-700/60'
-                            : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                            ? 'bg-slate-200/70 dark:bg-slate-800/40 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700/60'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -383,48 +406,44 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                             isActive || isIdentitiesChildActive ? 'text-[#F6821F]' : 'text-slate-400'
                           }`}
                         />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
+                        <span className="truncate">{itemLabel}</span>
                       </span>
-                      {!collapsed && (
-                        <span className="text-[10px] font-mono text-slate-600 shrink-0">g {item.shortcut}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onToggleIdentitiesMenu}
+                      aria-label={
+                        identitiesMenuExpanded
+                          ? t('nav.collapseIdentitiesSub')
+                          : t('nav.expandIdentitiesSub')
+                      }
+                      aria-expanded={identitiesMenuExpanded}
+                      className="p-1.5 rounded-md text-slate-500 hover:text-slate-200 hover:bg-slate-800/40 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60"
+                    >
+                      {identitiesMenuExpanded ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
                       )}
                     </button>
-                    {!collapsed && (
-                      <button
-                        type="button"
-                        onClick={onToggleIdentitiesMenu}
-                        aria-label={
-                          identitiesMenuExpanded
-                            ? 'Recolher submenus de Identidades'
-                            : 'Expandir submenus de Identidades'
-                        }
-                        aria-expanded={identitiesMenuExpanded}
-                        className="p-1.5 rounded-md text-slate-500 hover:text-slate-200 hover:bg-slate-800/40 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60"
-                      >
-                        {identitiesMenuExpanded ? (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    )}
                   </div>
 
-                  {!collapsed && identitiesMenuExpanded && (
-                    <div className="ml-3.5 pl-2 border-l border-slate-800/90 space-y-0.5 py-0.5">
+                  {identitiesMenuExpanded && (
+                    <div className="ml-3.5 pl-2 border-l border-slate-200 dark:border-slate-800/90 space-y-0.5 py-0.5">
                       {visibleIdentitySubs.map((sub) => {
                         const SubIcon = sub.icon;
+                        const subLabel = t(sub.labelKey);
                         const isSubActive = activeTab === sub.id;
                         return (
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => selectAndCloseMobile(sub.id)}
-                            title={`${sub.label} (g ${sub.shortcut})`}
+                            onClick={() => selectMenuTab(sub.id)}
+                            title={subLabel}
                             className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                               isSubActive
-                                ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
-                                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                                ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                             }`}
                           >
                             <span className="flex items-center gap-2 min-w-0">
@@ -433,10 +452,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                                   isSubActive ? 'text-[#F6821F]' : 'text-slate-500'
                                 }`}
                               />
-                              <span className="truncate">{sub.label}</span>
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-600 shrink-0">
-                              g {sub.shortcut}
+                              <span className="truncate">{subLabel}</span>
                             </span>
                           </button>
                         );
@@ -454,21 +470,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        if (!isSettingsChildActive) {
-                          selectAndCloseMobile(SETTINGS_SUBMENUS[0].id);
+                        if (collapsed || !isSettingsChildActive) {
+                          selectMenuTab(SETTINGS_SUBMENUS[0].id);
                         }
                         onExpandSettingsMenu();
                       }}
-                      title={`${item.label} (g ${item.shortcut})`}
-                      aria-label={item.label}
-                      className={`flex-1 flex items-center ${
+                      title={itemLabel}
+                      aria-label={itemLabel}
+                      className={`flex-1 flex items-center cursor-pointer ${
                         collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
                       } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                         isActive
-                          ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
+                          ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
                           : isSettingsChildActive
-                            ? 'bg-slate-800/40 text-slate-100 border border-slate-700/60'
-                            : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                            ? 'bg-slate-200/70 dark:bg-slate-800/40 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700/60'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -477,11 +493,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                             isActive || isSettingsChildActive ? 'text-[#F6821F]' : 'text-slate-400'
                           }`}
                         />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
+                        {!collapsed && <span className="truncate">{itemLabel}</span>}
                       </span>
-                      {!collapsed && (
-                        <span className="text-[10px] font-mono text-slate-600 shrink-0">g {item.shortcut}</span>
-                      )}
                     </button>
                     {!collapsed && (
                       <button
@@ -489,8 +502,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                         onClick={onToggleSettingsMenu}
                         aria-label={
                           settingsMenuExpanded
-                            ? 'Recolher submenus de Configurações'
-                            : 'Expandir submenus de Configurações'
+                            ? t('nav.collapseSettingsSub')
+                            : t('nav.expandSettingsSub')
                         }
                         aria-expanded={settingsMenuExpanded}
                         className="p-1.5 rounded-md text-slate-500 hover:text-slate-200 hover:bg-slate-800/40 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60"
@@ -505,9 +518,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                   </div>
 
                   {!collapsed && settingsMenuExpanded && (
-                    <div className="ml-3.5 pl-2 border-l border-slate-800/90 space-y-0.5 py-0.5">
+                    <div className="ml-3.5 pl-2 border-l border-slate-200 dark:border-slate-800/90 space-y-0.5 py-0.5">
                       {SETTINGS_SUBMENUS.map((sub) => {
                         const SubIcon = sub.icon;
+                        const subLabel = t(sub.labelKey);
                         const isSubActive =
                           activeTab === sub.id ||
                           (activeTab === 'settings' && sub.id === 'settings-environment');
@@ -515,11 +529,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => selectAndCloseMobile(sub.id)}
+                            onClick={() => selectMenuTab(sub.id)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                               isSubActive
-                                ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
-                                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                                ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                             }`}
                           >
                             <SubIcon
@@ -527,7 +541,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                                 isSubActive ? 'text-[#F6821F]' : 'text-slate-500'
                               }`}
                             />
-                            <span className="truncate">{sub.label}</span>
+                            <span className="truncate">{subLabel}</span>
                           </button>
                         );
                       })}
@@ -541,96 +555,89 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => selectAndCloseMobile(item.id)}
-                title={`${item.label} (g ${item.shortcut})`}
-                aria-label={item.label}
-                className={`w-full flex items-center ${
+                onClick={() => selectMenuTab(item.id)}
+                title={itemLabel}
+                aria-label={itemLabel}
+                className={`w-full flex items-center cursor-pointer ${
                   collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
                 } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                   isActive
-                    ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                    ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#F6821F]' : 'text-slate-400'}`} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="truncate">{itemLabel}</span>}
                 </span>
-                {!collapsed && (
-                  <span className="text-[10px] font-mono text-slate-600 shrink-0">g {item.shortcut}</span>
-                )}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className={collapsed ? 'border-t border-slate-800/70 pt-3' : ''}>
+      <div className={collapsed ? 'border-t border-slate-200 dark:border-slate-800/70 pt-3' : ''}>
         {!collapsed && (
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{GROUP_LABELS.infra}</div>
+          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS.infra)}</div>
         )}
         <div className="space-y-0.5">
           {NAV_ITEMS.filter((i) => i.group === 'infra').map((item) => {
             const Icon = item.icon;
+            const itemLabel = t(item.labelKey);
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => selectAndCloseMobile(item.id)}
-                title={`${item.label} (g ${item.shortcut})`}
-                aria-label={item.label}
-                className={`w-full flex items-center ${
+                onClick={() => selectMenuTab(item.id)}
+                title={itemLabel}
+                aria-label={itemLabel}
+                className={`w-full flex items-center cursor-pointer ${
                   collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
                 } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                   isActive
-                    ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                    ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#F6821F]' : 'text-slate-400'}`} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="truncate">{itemLabel}</span>}
                 </span>
-                {!collapsed && (
-                  <span className="text-[10px] font-mono text-slate-600 shrink-0">g {item.shortcut}</span>
-                )}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className={collapsed ? 'border-t border-slate-800/70 pt-3' : ''}>
+      <div className={collapsed ? 'border-t border-slate-200 dark:border-slate-800/70 pt-3' : ''}>
         {!collapsed && (
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{GROUP_LABELS.self}</div>
+          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS.self)}</div>
         )}
         <div className="space-y-0.5">
           {NAV_ITEMS.filter((i) => i.group === 'self').map((item) => {
             const Icon = item.icon;
+            const itemLabel = t(item.labelKey);
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => selectAndCloseMobile(item.id)}
-                title={`${item.label} (g ${item.shortcut})`}
-                aria-label={item.label}
-                className={`w-full flex items-center ${
+                onClick={() => selectMenuTab(item.id)}
+                title={itemLabel}
+                aria-label={itemLabel}
+                className={`w-full flex items-center cursor-pointer ${
                   collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
                 } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                   isActive
-                    ? 'bg-[#F6821F]/15 text-white border border-[#F6821F]/40'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                    ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#F6821F]' : 'text-slate-400'}`} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="truncate">{itemLabel}</span>}
                 </span>
-                {!collapsed && (
-                  <span className="text-[10px] font-mono text-slate-600 shrink-0">g {item.shortcut}</span>
-                )}
               </button>
             );
           })}
@@ -642,17 +649,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const renderUserFooter = (collapsed: boolean) =>
     collapsed ? (
       <div
-        className="p-3 border-t border-slate-800/80 flex items-center justify-center"
+        className="p-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-center"
         title={`${session.user.displayName} (${session.user.email})`}
       >
-        <div className="w-8 h-8 rounded-md bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-xs font-semibold text-slate-200 uppercase">
-          {(session.user.displayName || session.user.email).slice(0, 2)}
+        <div className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/80 flex items-center justify-center text-slate-600 dark:text-slate-300">
+          <UserCircle2 className="w-4 h-4 shrink-0" />
         </div>
       </div>
     ) : (
-      <div className="p-4 border-t border-slate-800/80 space-y-1.5 text-[11px]">
-        <div className="text-slate-200 font-medium truncate">{session.user.displayName}</div>
-        <div className="font-mono text-slate-400 truncate">{session.user.email}</div>
+      <div className="p-4 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5 text-[11px]">
+        <div className="text-slate-800 dark:text-slate-200 font-medium truncate">{session.user.displayName}</div>
+        <div className="font-mono text-slate-500 dark:text-slate-400 truncate">{session.user.email}</div>
         <div className="font-mono text-slate-500 truncate">
           {session.system.slug} · {session.user.roles.join(', ') || 'member'}
         </div>
@@ -660,284 +667,123 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     );
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 flex">
-      {/* Desktop Collapsible Sidebar (hidden on mobile and in Expanded View) */}
-      {!isExpandedView && (
-        <aside
-          aria-label="Barra lateral de navegação"
-          className={`hidden md:flex ${
-            isSidebarCollapsed ? 'w-16' : 'w-[272px]'
-          } shrink-0 bg-[#0D131F] border-r border-slate-800/80 flex-col justify-between transition-all duration-200`}
-        >
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div
-              className={`min-h-14 py-1.5 border-b border-slate-800/80 bg-[#090D16] flex items-center sticky top-0 z-10 ${
-                isSidebarCollapsed ? 'px-2 justify-center' : 'px-5 justify-between gap-2'
-              }`}
-            >
-              {!isSidebarCollapsed && <BrandHeader platformName={platformName} />}
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-150">
+      {/* Fixed Full-Width Top Header */}
+      <ConsoleHeader
+        platformName={platformName}
+        breadcrumb={breadcrumb}
+        isExpandedView={isExpandedView}
+        onToggleExpandedView={() => setIsExpandedView((prev) => !prev)}
+        lastDiag={lastDiag}
+        systemHealth={systemHealth}
+        formattedRemaining={formattedRemaining}
+        isExpiringSoon={isExpiringSoon}
+        onLogout={onLogout}
+      />
+
+      {/* Body Below Fixed Header: Collapsible Sidebar + Main Viewport */}
+      <div className="flex-1 flex pt-14 min-w-0 relative">
+        {/* Mobile Backdrop Below Fixed Header When Expanded */}
+        {!isExpandedView && !isSidebarCollapsed && (
+          <div
+            aria-hidden="true"
+            onClick={() => setIsSidebarCollapsed(true)}
+            className="fixed inset-0 top-14 z-10 bg-black/40 dark:bg-black/60 backdrop-blur-xs md:hidden"
+          />
+        )}
+
+        {/* Collapsible Sidebar Below Fixed Header (Always visible on all screen sizes; icons-only when closed) */}
+        {!isExpandedView && (
+          <aside
+            aria-label={t('header.sidebarAria')}
+            className={`${
+              isSidebarCollapsed
+                ? 'w-16 sticky top-14 h-[calc(100vh-3.5rem)] z-20'
+                : 'fixed top-14 left-0 bottom-0 w-[264px] z-20 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-[272px]'
+            } shrink-0 bg-white dark:bg-[#0D131F] border-r border-slate-200 dark:border-slate-800/80 flex flex-col justify-between transition-all duration-200 shadow-lg md:shadow-none`}
+          >
+            <div className={`border-b border-slate-200 dark:border-slate-800/80 shrink-0 ${isSidebarCollapsed ? 'p-2' : 'px-3 py-2'}`}>
               <button
                 type="button"
                 onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-                aria-label={isSidebarCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
-                title={isSidebarCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
-                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60"
+                aria-expanded={!isSidebarCollapsed}
+                aria-label={isSidebarCollapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
+                title={isSidebarCollapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
+                className={`w-full flex items-center cursor-pointer ${
+                  isSidebarCollapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-1.5'
+                } rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60`}
               >
+                {!isSidebarCollapsed && <span className="truncate">{t('header.collapseMenuShort')}</span>}
                 {isSidebarCollapsed ? (
-                  <PanelLeftOpen className="w-4 h-4" />
+                  <PanelLeftOpen className="w-4 h-4 shrink-0" />
                 ) : (
-                  <PanelLeftClose className="w-4 h-4" />
+                  <PanelLeftClose className="w-4 h-4 shrink-0" />
                 )}
               </button>
             </div>
 
-            {renderSidebarNavigation(isSidebarCollapsed)}
-          </div>
-
-          {renderUserFooter(isSidebarCollapsed)}
-        </aside>
-      )}
-
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex" role="dialog" aria-modal="true" aria-label="Menu de navegação">
-          <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-10 w-[280px] max-w-[85vw] bg-[#0D131F] border-r border-slate-800/90 flex flex-col justify-between h-full">
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="min-h-14 py-1.5 px-5 border-b border-slate-800/80 bg-[#090D16] flex items-center justify-between gap-2 sticky top-0 z-10">
-                <BrandHeader platformName={platformName} />
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Fechar menu de navegação"
-                  className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              {renderSidebarNavigation(false)}
+            <div className="min-h-0 flex-1 overflow-y-auto pt-1">
+              {renderSidebarNavigation(isSidebarCollapsed)}
             </div>
-            {renderUserFooter(false)}
+
+            {renderUserFooter(isSidebarCollapsed)}
           </aside>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar */}
-        <header className="min-h-14 py-1.5 px-4 sm:px-6 border-b border-slate-800/80 bg-[#090D16] flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Abrir menu de navegação"
-              className="md:hidden p-2 rounded-md bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-200 transition-colors shrink-0"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-
-            {(isExpandedView || isSidebarCollapsed) && (
-              <div className="shrink-0">
-                <BrandHeader platformName={platformName} />
-              </div>
-            )}
-
-            <nav aria-label="Localização atual" className="hidden sm:flex items-center gap-2 text-xs text-slate-400 min-w-0">
-              {!(isExpandedView || isSidebarCollapsed) && (
-                <>
-                  <span className="text-slate-500 truncate">{breadcrumb.group}</span>
-                  <span aria-hidden="true" className="text-slate-700">
-                    /
-                  </span>
-                </>
-              )}
-              <span className="font-medium text-slate-200 truncate">{breadcrumb.section}</span>
-              {breadcrumb.detail && (
-                <>
-                  <span aria-hidden="true" className="text-slate-700">
-                    /
-                  </span>
-                  <span className="text-[#F6821F] font-medium truncate">{breadcrumb.detail}</span>
-                </>
-              )}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {shortcutChordPending && (
-              <span className="px-2 py-0.5 rounded bg-[#F6821F]/15 border border-[#F6821F]/50 text-[11px] font-mono text-[#F6821F] whitespace-nowrap">
-                g + …
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsExpandedView((prev) => !prev)}
-              aria-pressed={isExpandedView}
-              aria-label={isExpandedView ? 'Restaurar' : 'Expandir'}
-              title={isExpandedView ? 'Restaurar' : 'Expandir'}
-              className={`hidden md:flex relative group items-center justify-center p-2 text-xs font-medium rounded-md border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
-                isExpandedView
-                  ? 'bg-[#F6821F]/15 border-[#F6821F]/50 text-white'
-                  : 'bg-[#111827] hover:bg-slate-800 border-slate-700/80 text-slate-200'
-              }`}
-            >
-              {isExpandedView ? (
-                <Minimize2 className="w-4 h-4 text-[#F6821F]" />
-              ) : (
-                <Maximize2 className="w-4 h-4 text-slate-400" />
-              )}
-              <span
-                role="tooltip"
-                className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-              >
-                {isExpandedView ? 'Restaurar' : 'Expandir'}
-              </span>
-            </button>
-
-            {lastDiag && (
-              <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono tabular-nums text-slate-400 whitespace-nowrap">
-                <span className={lastDiag.cacheStatus === 'HIT' ? 'text-emerald-400' : 'text-amber-400'}>
-                  CF:{lastDiag.cacheStatus}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{lastDiag.durationMs.toFixed(1)}ms</span>
-                <span aria-hidden="true">·</span>
-                <span>SQL:{lastDiag.sqliteQueriesCount}</span>
-              </div>
-            )}
-
-            <div
-              role="status"
-              aria-label={`Saúde do Sistema: ${systemHealth.label}${
-                systemHealth.avgLatencyMs !== null
-                  ? `, latência média ${systemHealth.avgLatencyMs.toFixed(1)} ms`
-                  : ''
-              }`}
-              title={
-                systemHealth.avgLatencyMs !== null
-                  ? `Saúde do Sistema: ${systemHealth.label} · Latência média: ${systemHealth.avgLatencyMs.toFixed(1)}ms (${systemHealth.sampleCount} logs recentes, máx ${systemHealth.maxLatencyMs?.toFixed(1) ?? '0.0'}ms). Tendência últimos 10 min: máx ${(
-                      systemHealth.latencyTrend.reduce((acc, p) => Math.max(acc, p.avgLatencyMs), 0)
-                    ).toFixed(1)}ms. Faixas: Verde < 100ms · Amarelo 100–299ms · Vermelho ≥ 300ms.`
-                  : 'Calculando saúde do sistema pelos logs de auditoria recentes...'
-              }
-              className={`hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md border text-[11px] whitespace-nowrap ${
-                systemHealth.level === 'critical'
-                  ? 'bg-red-950/35 border-red-800/60 text-red-200'
-                  : systemHealth.level === 'degraded'
-                    ? 'bg-amber-950/35 border-amber-700/60 text-amber-200'
-                    : systemHealth.level === 'healthy'
-                      ? 'bg-[#111827] border-emerald-800/60 text-slate-200'
-                      : 'bg-[#111827] border-slate-800 text-slate-400'
-              }`}
-            >
-              {systemHealth.level === 'critical' ? (
-                <AlertOctagon className="w-3.5 h-3.5 text-red-400 shrink-0" />
-              ) : systemHealth.level === 'degraded' ? (
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              ) : systemHealth.level === 'healthy' ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              ) : (
-                <Activity className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              )}
-              <span className="font-medium">Saúde do Sistema</span>
-              <LatencySparkline points={systemHealth.latencyTrend} level={systemHealth.level} />
-              {systemHealth.avgLatencyMs !== null && (
-                <span
-                  className={`font-mono tabular-nums ${
-                    systemHealth.level === 'critical'
-                      ? 'text-red-300'
-                      : systemHealth.level === 'degraded'
-                        ? 'text-amber-300'
-                        : 'text-emerald-400'
-                  }`}
-                >
-                  {systemHealth.avgLatencyMs.toFixed(1)}ms
-                </span>
-              )}
-            </div>
-
-            <div
-              className={`hidden md:flex items-center gap-1.5 text-[11px] font-mono tabular-nums whitespace-nowrap ${
-                isExpiringSoon ? 'text-amber-400' : 'text-slate-400'
-              }`}
-              title="Tempo restante do token JWT da sessão"
-            >
-              <Clock className="w-3 h-3" />
-              <span>{formattedRemaining}</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={onLogout}
-              aria-label="Sair"
-              title="Sair"
-              className="relative group flex items-center justify-center p-2 text-xs font-medium bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-200 rounded-md transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60"
-            >
-              <LogOut className="w-4 h-4" />
-              <span
-                role="tooltip"
-                className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-              >
-                Sair
-              </span>
-            </button>
-          </div>
-        </header>
-
-        {/* Notification Banner */}
-        {toast && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className={`mt-4 px-4 py-2.5 rounded-md border flex items-center justify-between gap-3 text-xs ${
-              isExpandedView ? 'mx-auto max-w-[1312px] w-[calc(100%-3rem)]' : 'mx-4 sm:mx-6'
-            } ${
-              toast.variant === 'error'
-                ? 'bg-red-950/60 border-red-700/70 text-red-100'
-                : toast.variant === 'warning'
-                  ? 'bg-amber-950/60 border-amber-600/70 text-amber-100'
-                  : 'bg-emerald-950/60 border-emerald-700/70 text-emerald-100'
-            }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              {toast.variant === 'error' ? (
-                <AlertOctagon className="w-4 h-4 text-red-400 shrink-0" />
-              ) : toast.variant === 'warning' ? (
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              )}
-              <span className="truncate">{toast.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={onDismissToast}
-              aria-label="Fechar notificação"
-              className="text-slate-300 hover:text-white p-0.5 shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
         )}
 
-        {/* Active Identity Metrics & Console Viewport */}
-        <main
-          id="main-content"
-          className={`flex-1 p-4 sm:p-6 max-w-[1360px] w-full ${isExpandedView ? 'mx-auto' : ''}`}
-        >
-          {children}
-        </main>
+        {/* Main Content Area */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Notification Banner */}
+          {toast && (
+            <div
+              role="alert"
+              aria-live="polite"
+              className={`mt-4 px-4 py-2.5 rounded-md border flex items-center justify-between gap-3 text-xs ${
+                isExpandedView ? 'mx-auto max-w-[1312px] w-[calc(100%-3rem)]' : 'mx-4 sm:mx-6'
+              } ${
+                toast.variant === 'error'
+                  ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/60 dark:border-red-700/70 dark:text-red-100'
+                  : toast.variant === 'warning'
+                    ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/60 dark:border-amber-600/70 dark:text-amber-100'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-700/70 dark:text-emerald-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {toast.variant === 'error' ? (
+                  <AlertOctagon className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" />
+                ) : toast.variant === 'warning' ? (
+                  <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                )}
+                <span className="truncate">{toast.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={onDismissToast}
+                aria-label={t('header.dismissToast')}
+                className="text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white p-0.5 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
-        <footer className="w-full px-4 sm:px-6 py-3.5 border-t border-slate-800/60 flex items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex items-center gap-3">
-            <span>{platformName}</span>
-            <VersionBadge version={platformVersion} />
-          </div>
-          <span>© {copyrightYear}, {companyName}</span>
-        </footer>
+          {/* Active Identity Metrics & Console Viewport */}
+          <main
+            id="main-content"
+            className={`flex-1 p-4 sm:p-6 max-w-[1360px] w-full ${isExpandedView ? 'mx-auto' : ''}`}
+          >
+            {children}
+          </main>
+
+          <footer className="w-full px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-4 text-xs text-slate-500">
+            <div className="flex items-center gap-3">
+              <span>{platformName}</span>
+              <VersionBadge version={platformVersion} />
+            </div>
+            <span>© {copyrightYear}, {companyName}</span>
+          </footer>
+        </div>
       </div>
     </div>
   );

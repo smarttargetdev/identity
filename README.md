@@ -270,7 +270,7 @@ erDiagram
 | :--- | :--- | :--- | :--- | :--- |
 | **Administrador Global** | `administrator@smarttarget.com.br` | `Vektor@2026!` | Opcional | `super_admin` (acesso total + `EdgePay` + `Atlas Analytics`) |
 | **Operadora IAM** | `operator@smarttarget.com.br` | `Clara@2026!` | SMS Ativo (`+55 21 98420-1190`) | `iam_operator` |
-| **Analista** | `rafael.costa@vektor.iam` | `Rafael@2026!` | Inativo | `analytics_viewer` (`Atlas Analytics`) / `gateway_developer` (`EdgePay`) |
+| **Analista** | `rafael.costa@smarttarget.com.br` | `Rafael@2026!` | Inativo | `analytics_viewer` (`Atlas Analytics`) / `gateway_developer` (`EdgePay`) |
 
 ### Sistemas OAuth 2.0 Iniciais
 
