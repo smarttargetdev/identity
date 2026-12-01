@@ -44,57 +44,23 @@ import {
   Mail,
   ClipboardList,
 } from 'lucide-react';
-import { OverviewSection } from './OverviewTelemetry';
-import { SettingsSection } from './SystemSettings';
 import { ConsoleHeader } from './ConsoleHeader';
 import { VersionBadge } from './VersionBadge';
 import { useLocale } from '../hooks/UseLocale';
 import type { I18nKey } from '../libraries/I18n';
 import type { SystemHealthState } from '../hooks/UseSystemHealth';
-import type { AuthSessionState, DiagnosticHeaders, PlatformVersionInfo } from '../domains/Identity';
+import {
+  IdentitySubTab,
+  NavTab,
+  OverviewSection,
+  SettingsSection,
+  ToastVariant,
+  type AuthSessionState,
+  type DiagnosticHeaders,
+  type PlatformVersionInfo,
+} from '../domains/Identity';
 
-export enum NavTab {
-  OVERVIEW = 'overview',
-  OVERVIEW_STATS = 'overview-stats',
-  OVERVIEW_TREND = 'overview-trend',
-  OVERVIEW_HTTP = 'overview-http',
-  OVERVIEW_EDGE = 'overview-edge',
-  OVERVIEW_HEALTH = 'overview-health',
-  OVERVIEW_ALERTS = 'overview-alerts',
-  OVERVIEW_AUDIT = 'overview-audit',
-  IDENTITIES = 'identities',
-  SYSTEMS = 'systems',
-  USERS = 'users',
-  RBAC = 'rbac',
-  AUDIT_LOGS = 'audit-logs',
-  SETTINGS = 'settings',
-  SETTINGS_ENVIRONMENT = 'settings-environment',
-  SETTINGS_PLATFORM = 'settings-platform',
-  SETTINGS_INFRA = 'settings-infra',
-  SETTINGS_AUTH = 'settings-auth',
-  SETTINGS_EDGE = 'settings-edge',
-  SETTINGS_COMPLIANCE = 'settings-compliance',
-  SETTINGS_ERRORS = 'settings-errors',
-  IDPS = 'idps',
-  GRAPHQL = 'graphql',
-  GET_TOKEN = 'get-token',
-  CALENDAR = 'calendar',
-  GMAIL = 'gmail',
-  FORMS = 'forms',
-  COMPLIANCE = 'compliance',
-  PROFILE = 'profile',
-}
-
-export enum IdentitySubTab {
-  SYSTEMS = 'systems',
-  USERS = 'users',
-}
-
-export enum ToastVariant {
-  SUCCESS = 'success',
-  ERROR = 'error',
-  WARNING = 'warning',
-}
+export { NavTab, IdentitySubTab, ToastVariant };
 
 enum NavGroup {
   ADMIN = 'admin',

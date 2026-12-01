@@ -27,7 +27,7 @@ import type { I18nKey } from '../libraries/I18n';
 import { useLocale } from '../hooks/UseLocale';
 import { DetailedErrorLog } from './DetailedErrorLog';
 import { InfoTooltip } from './InfoTooltip';
-import { ExecutionEnvironment, type PlatformSystemSettings } from '../domains/Identity';
+import { ExecutionEnvironment, SettingsSection, type PlatformSystemSettings } from '../domains/Identity';
 import { SettingsEnvironmentSection } from './settings/SettingsEnvironmentSection';
 import { SettingsPlatformSection } from './settings/SettingsPlatformSection';
 import { SettingsInfrastructureSection } from './settings/SettingsInfrastructureSection';
@@ -36,16 +36,7 @@ import { SettingsEdgeSection } from './settings/SettingsEdgeSection';
 import { SettingsComplianceSection } from './settings/SettingsComplianceSection';
 import { SettingsConfirmModals } from './settings/SettingsConfirmModals';
 
-export enum SettingsSection {
-  SETTINGS = 'settings',
-  SETTINGS_ENVIRONMENT = 'settings-environment',
-  SETTINGS_PLATFORM = 'settings-platform',
-  SETTINGS_INFRA = 'settings-infra',
-  SETTINGS_AUTH = 'settings-auth',
-  SETTINGS_EDGE = 'settings-edge',
-  SETTINGS_COMPLIANCE = 'settings-compliance',
-  SETTINGS_ERRORS = 'settings-errors',
-}
+export { SettingsSection };
 
 interface SystemSettingsProps {
   token: string;

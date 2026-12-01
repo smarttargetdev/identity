@@ -28,8 +28,7 @@ import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
 import type { I18nKey } from '../libraries/I18n';
 import { InfoTooltip } from './InfoTooltip';
-import { ToastVariant } from './DashboardLayout';
-import { AuditStatus, EdgeCacheStatus, type AuditLog, type DiagnosticHeaders, type IamSystem } from '../domains/Identity';
+import { AuditStatus, EdgeCacheStatus, ToastVariant, type AuditLog, type DiagnosticHeaders, type IamSystem } from '../domains/Identity';
 
 export interface AuditLogsProps {
   token: string;

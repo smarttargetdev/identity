@@ -51,6 +51,71 @@ export {
   UserStatus,
 };
 
+export enum NavTab {
+  OVERVIEW = 'overview',
+  OVERVIEW_STATS = 'overview-stats',
+  OVERVIEW_TREND = 'overview-trend',
+  OVERVIEW_HTTP = 'overview-http',
+  OVERVIEW_EDGE = 'overview-edge',
+  OVERVIEW_HEALTH = 'overview-health',
+  OVERVIEW_ALERTS = 'overview-alerts',
+  OVERVIEW_AUDIT = 'overview-audit',
+  IDENTITIES = 'identities',
+  SYSTEMS = 'systems',
+  USERS = 'users',
+  RBAC = 'rbac',
+  AUDIT_LOGS = 'audit-logs',
+  SETTINGS = 'settings',
+  SETTINGS_ENVIRONMENT = 'settings-environment',
+  SETTINGS_PLATFORM = 'settings-platform',
+  SETTINGS_INFRA = 'settings-infra',
+  SETTINGS_AUTH = 'settings-auth',
+  SETTINGS_EDGE = 'settings-edge',
+  SETTINGS_COMPLIANCE = 'settings-compliance',
+  SETTINGS_ERRORS = 'settings-errors',
+  IDPS = 'idps',
+  GRAPHQL = 'graphql',
+  GET_TOKEN = 'get-token',
+  CALENDAR = 'calendar',
+  GMAIL = 'gmail',
+  FORMS = 'forms',
+  COMPLIANCE = 'compliance',
+  PROFILE = 'profile',
+}
+
+export enum IdentitySubTab {
+  SYSTEMS = 'systems',
+  USERS = 'users',
+}
+
+export enum ToastVariant {
+  SUCCESS = 'success',
+  ERROR = 'error',
+  WARNING = 'warning',
+}
+
+export enum OverviewSection {
+  OVERVIEW = 'overview',
+  OVERVIEW_STATS = 'overview-stats',
+  OVERVIEW_TREND = 'overview-trend',
+  OVERVIEW_HTTP = 'overview-http',
+  OVERVIEW_EDGE = 'overview-edge',
+  OVERVIEW_HEALTH = 'overview-health',
+  OVERVIEW_ALERTS = 'overview-alerts',
+  OVERVIEW_AUDIT = 'overview-audit',
+}
+
+export enum SettingsSection {
+  SETTINGS = 'settings',
+  SETTINGS_ENVIRONMENT = 'settings-environment',
+  SETTINGS_PLATFORM = 'settings-platform',
+  SETTINGS_INFRA = 'settings-infra',
+  SETTINGS_AUTH = 'settings-auth',
+  SETTINGS_EDGE = 'settings-edge',
+  SETTINGS_COMPLIANCE = 'settings-compliance',
+  SETTINGS_ERRORS = 'settings-errors',
+}
+
 export interface DiagnosticHeaders {
   cacheStatus: string;
   cacheKey: string;

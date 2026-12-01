@@ -51,11 +51,12 @@ import { useLocale } from '../hooks/UseLocale';
 import { AuditLogs } from './AuditLogs';
 import { HealthHistoryPanel } from './HealthHistoryPanel';
 import { InfoTooltip } from './InfoTooltip';
-import { ToastVariant } from './DashboardLayout';
 import {
   AuditStatus,
   EdgeCacheStatus,
   HealthTransitionStatus,
+  OverviewSection,
+  ToastVariant,
   UserStatus,
   type AuditLog,
   type ComplianceSummary,
@@ -66,16 +67,7 @@ import {
   type SystemHealthEvent,
 } from '../domains/Identity';
 
-export enum OverviewSection {
-  OVERVIEW = 'overview',
-  OVERVIEW_STATS = 'overview-stats',
-  OVERVIEW_TREND = 'overview-trend',
-  OVERVIEW_HTTP = 'overview-http',
-  OVERVIEW_EDGE = 'overview-edge',
-  OVERVIEW_HEALTH = 'overview-health',
-  OVERVIEW_ALERTS = 'overview-alerts',
-  OVERVIEW_AUDIT = 'overview-audit',
-}
+export { OverviewSection };
 
 interface OverviewTelemetryProps {
   token: string;
