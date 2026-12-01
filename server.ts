@@ -105,7 +105,7 @@ function getAppUrl(req: express.Request): string {
 function getSystemBySlugOrId(identifier?: string): SystemRow | undefined {
   dbStats.totalReads += 1;
   if (!identifier) {
-    return db.prepare("SELECT * FROM systems WHERE slug = 'secure-identity-gate' AND status = 'active'").get() as
+    return db.prepare("SELECT * FROM systems WHERE slug = 'secure-identity' AND status = 'active'").get() as
       | SystemRow
       | undefined;
   }

@@ -46,7 +46,7 @@ export const SettingsPlatformSection: React.FC<SettingsPlatformSectionProps> = (
               <Link2 className="w-3.5 h-3.5 text-[#F6821F]" />
               <span>
                 {t('settings.primarySystemLabel')}{' '}
-                <span className="font-mono text-slate-300">secure-identity-gate</span>
+                <span className="font-mono text-slate-300">secure-identity</span>
               </span>
             </button>
           ) : (
@@ -54,7 +54,7 @@ export const SettingsPlatformSection: React.FC<SettingsPlatformSectionProps> = (
               <Link2 className="w-3.5 h-3.5 text-[#F6821F]" />
               <span>
                 {t('settings.primarySystemLabel')}{' '}
-                <span className="font-mono text-slate-300">secure-identity-gate</span>
+                <span className="font-mono text-slate-300">secure-identity</span>
               </span>
             </span>
           )}

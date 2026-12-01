@@ -171,17 +171,25 @@ function openDatabase(): Database.Database {
 
   const preferredPath = rawSqlitePath
     ? path.resolve(projectRoot, rawSqlitePath)
-    : path.join(projectRoot, 'data', 'identity-gate.sqlite');
+    : path.join(projectRoot, 'database', 'identity.db');
 
   try {
     const preferredDir = path.dirname(preferredPath);
     if (!fs.existsSync(preferredDir)) {
       fs.mkdirSync(preferredDir, { recursive: true });
     }
+    if (!fs.existsSync(preferredPath)) {
+      for (const suffix of ['-wal', '-shm']) {
+        const orphan = `${preferredPath}${suffix}`;
+        if (fs.existsSync(orphan)) {
+          fs.unlinkSync(orphan);
+        }
+      }
+    }
     return new Database(preferredPath);
   } catch (err) {
-    const fallbackDir = path.join(os.tmpdir(), 'identity-gate');
-    const fallbackPath = path.join(fallbackDir, 'identity-gate.sqlite');
+    const fallbackDir = path.join(os.tmpdir(), 'database');
+    const fallbackPath = path.join(fallbackDir, 'identity.db');
     console.warn(
       `[Database] Unable to open SQLite at "${preferredPath}" (${err instanceof Error ? err.message : String(err)}). Falling back to "${fallbackPath}".`
     );
@@ -624,16 +632,16 @@ export function seedInitialData(): void {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const sysCoreId = 'secure-identity-gate';
+  const sysCoreId = 'secure-identity';
   const sysPayId = 'sys-edgepay-gw';
   const sysAtlasId = 'sys-atlas-bi';
 
   insertSystem.run(
     sysCoreId,
     'Secure Identity',
-    'secure-identity-gate',
+    'secure-identity',
     'Painel principal de governanca IAM, emissao de tokens e gestao multi-sistema.',
-    'cid_secure_identity_gate',
+    'secure-identity',
     sha256('csec_vektor_core_demo_secret'),
     JSON.stringify(['https://idp.edge.local/callback', 'http://localhost:3000/oauth/sandbox']),
     JSON.stringify(['authorization_code', 'password', 'refresh_token', 'client_credentials']),
@@ -938,7 +946,7 @@ export function seedInitialData(): void {
       actor_hash: sha256(adminId).slice(0, 16),
       actor_masked: 'ad***@smarttarget.com.br',
       system_id: sysCoreId,
-      system_slug: 'secure-identity-gate',
+      system_slug: 'secure-identity',
       action: 'SYSTEM_BOOTSTRAP',
       resource_type: 'system',
       resource_id: sysCoreId,
@@ -972,25 +980,25 @@ export function seedInitialData(): void {
 
 seedInitialData();
 
-// Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate', 'identity-provider') to 'secure-identity-gate'
-for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-provider']) {
+// Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate', 'identity-provider', 'secure-identity-gate') to 'secure-identity'
+for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-provider', 'secure-identity-gate']) {
   const legacyCoreRow = db.prepare('SELECT id FROM systems WHERE id = ?').get(legacyId);
-  const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'secure-identity-gate'").get();
+  const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'secure-identity'").get();
   if (legacyCoreRow && !newCoreRow) {
     db.pragma('foreign_keys = OFF');
     try {
       db.transaction(() => {
-        db.prepare("UPDATE systems SET id = 'secure-identity-gate' WHERE id = ?").run(legacyId);
-        db.prepare("UPDATE roles SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE permissions SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE user_system_bindings SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE sessions SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE consent_records SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE oauth_codes SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE mfa_challenges SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE audit_logs SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE audit_logs SET resource_id = 'secure-identity-gate' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
-        db.prepare("UPDATE kv_store SET kv_key = 's_ver:secure-identity-gate' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
+        db.prepare("UPDATE systems SET id = 'secure-identity' WHERE id = ?").run(legacyId);
+        db.prepare("UPDATE roles SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE permissions SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE user_system_bindings SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE sessions SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE consent_records SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE oauth_codes SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE mfa_challenges SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE audit_logs SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE audit_logs SET resource_id = 'secure-identity' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
+        db.prepare("UPDATE kv_store SET kv_key = 's_ver:secure-identity' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
       })();
     } finally {
       db.pragma('foreign_keys = ON');
@@ -998,13 +1006,13 @@ for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-pro
   }
 }
 
-db.prepare("UPDATE systems SET name = 'Secure Identity' WHERE id = 'secure-identity-gate' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate')").run();
-db.prepare("UPDATE systems SET slug = 'secure-identity-gate' WHERE id = 'secure-identity-gate' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider')").run();
-db.prepare("UPDATE systems SET client_id = 'cid_secure_identity_gate' WHERE id = 'secure-identity-gate' AND client_id IN ('cid_secure_gate', 'cid_identity_provider')").run();
+db.prepare("UPDATE systems SET name = 'Secure Identity' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate')").run();
+db.prepare("UPDATE systems SET slug = 'secure-identity' WHERE id = 'secure-identity' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
+db.prepare("UPDATE systems SET client_id = 'secure-identity' WHERE id = 'secure-identity' AND client_id IN ('cid_secure_gate', 'cid_identity_provider', 'cid_secure_identity_gate')").run();
 db.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
 db.prepare("UPDATE systems SET name = 'Atlas Analytics' WHERE id = 'sys-atlas-bi' AND name = 'Atlas Analytics Portal'").run();
 db.prepare("UPDATE systems SET slug = 'atlas-analytics' WHERE id = 'sys-atlas-bi' AND slug = 'atlas-bi'").run();
-db.prepare("UPDATE audit_logs SET system_slug = 'secure-identity-gate' WHERE system_id = 'secure-identity-gate' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider')").run();
+db.prepare("UPDATE audit_logs SET system_slug = 'secure-identity' WHERE system_id = 'secure-identity' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
 db.prepare("UPDATE audit_logs SET system_slug = 'edgepay-gateway' WHERE system_id = 'sys-edgepay-gw' AND system_slug = 'edgepay-api'").run();
 db.prepare("UPDATE audit_logs SET system_slug = 'atlas-analytics' WHERE system_id = 'sys-atlas-bi' AND system_slug = 'atlas-bi'").run();
 db.prepare("UPDATE users SET email = 'administrator@smarttarget.com.br' WHERE id = 'usr-admin-01' AND email = 'admin@vektor.iam'").run();
@@ -1019,7 +1027,7 @@ const existingSystemsForClientId = db.prepare('SELECT id, slug, client_id FROM s
   client_id: string;
 }>;
 for (const sys of existingSystemsForClientId) {
-  if (/^(cid|cli)_/.test(sys.client_id)) continue;
+  if (sys.id === 'secure-identity' || /^(cid|cli)_/.test(sys.client_id)) continue;
   const expectedClientId = `cid_${sys.slug.trim().replace(/-/g, '_').replace(/[^a-z0-9_]/gi, '_')}`;
   if (sys.client_id !== expectedClientId) {
     const conflict = db

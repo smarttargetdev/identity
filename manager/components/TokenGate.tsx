@@ -216,7 +216,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
   const finalizeTokenResultRef = useRef<(data: IssuedTokenResult) => Promise<void>>(async () => {});
 
   // Embedded helper state for testing autonomous GET / POST launches
-  const [testSystemSlug, setTestSystemSlug] = useState('secure-identity-gate');
+  const [testSystemSlug, setTestSystemSlug] = useState('secure-identity');
 
   useEffect(() => {
     selectedSlugRef.current = selectedSlug;

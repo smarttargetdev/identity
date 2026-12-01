@@ -57,7 +57,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
 }) => {
   const { t } = useLocale();
   const [systems, setSystems] = useState<IamSystem[]>([]);
-  const [selectedSystemId, setSelectedSystemId] = useState('secure-identity-gate');
+  const [selectedSystemId, setSelectedSystemId] = useState('secure-identity');
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
@@ -251,8 +251,8 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const previewJwtPayload = {
     iss: 'https://idp.edge.local',
     sub: 'usr-exemplo-01',
-    aud: currentSystem?.slug || 'secure-identity-gate',
-    sys: currentSystem?.slug || 'secure-identity-gate',
+    aud: currentSystem?.slug || 'secure-identity',
+    sys: currentSystem?.slug || 'secure-identity',
     roles: inspectedRole ? [inspectedRole.name] : [],
     permissions: inspectedRole ? inspectedRole.permissions.map((p) => p.code) : [],
     claims: inspectedRole

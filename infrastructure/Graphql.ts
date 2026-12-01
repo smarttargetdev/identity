@@ -1645,7 +1645,7 @@ const rootValue = {
     );
     dbStats.totalWrites += 1;
     bumpSystemPolicyVersion(id);
-    if (id === 'secure-identity-gate') {
+    if (id === 'secure-identity') {
       updatePlatformSettings(
         {
           platformName: nextName,
@@ -1676,7 +1676,7 @@ const rootValue = {
 
   deleteSystem: ({ id }: { id: string }, ctx: GraphQLRequestContext) => {
     const jwt = requirePermission(ctx, 'iam:systems:write');
-    if (id === 'secure-identity-gate') {
+    if (id === 'secure-identity') {
       throw new Error('PROTECTED_RESOURCE: O sistema principal Secure Identity nao pode ser removido.');
     }
     const existing = db.prepare('SELECT * FROM systems WHERE id = ?').get(id) as SystemRow | undefined;

@@ -368,7 +368,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                     <td className="py-3 px-4 font-medium text-white whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         <span>{sys.name}</span>
-                        {sys.id === 'secure-identity-gate' && (
+                        {sys.id === 'secure-identity' && (
                           <span className="text-[11px] font-normal text-slate-400">· {t('systems.primaryBadge')}</span>
                         )}
                       </div>
@@ -446,7 +446,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
-                          {sys.id === 'secure-identity-gate' && onOpenPlatformSettings && (
+                          {sys.id === 'secure-identity' && onOpenPlatformSettings && (
                             <button
                               type="button"
                               onClick={onOpenPlatformSettings}
@@ -457,7 +457,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                               <Link2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          {sys.id !== 'secure-identity-gate' && (
+                          {sys.id !== 'secure-identity' && (
                             <button
                               type="button"
                               onClick={() => handleDelete(sys)}
@@ -501,7 +501,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
-              {editing?.id === 'secure-identity-gate' && (
+              {editing?.id === 'secure-identity' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-slate-800 bg-[#090D16] text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
                     <Link2 className="w-3.5 h-3.5 text-[#F6821F] shrink-0" />

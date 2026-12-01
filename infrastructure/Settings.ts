@@ -315,7 +315,7 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
 function syncPrimarySystemIdentity(name: string, description: string): void {
   const existing = db
     .prepare('SELECT name, description, policy_version FROM systems WHERE id = ?')
-    .get('secure-identity-gate') as { name: string; description: string; policy_version: number } | undefined;
+    .get('secure-identity') as { name: string; description: string; policy_version: number } | undefined;
   if (!existing) return;
   if (existing.name === name && existing.description === description) return;
 
@@ -323,8 +323,8 @@ function syncPrimarySystemIdentity(name: string, description: string): void {
   const nextPolicyVersion = Number(existing.policy_version || 1) + 1;
   db.prepare(
     'UPDATE systems SET name = ?, description = ?, policy_version = ?, updated_at = ? WHERE id = ?'
-  ).run(name, description, nextPolicyVersion, now, 'secure-identity-gate');
-  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:secure-identity-gate', ?, ?)").run(
+  ).run(name, description, nextPolicyVersion, now, 'secure-identity');
+  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:secure-identity', ?, ?)").run(
     String(nextPolicyVersion),
     now
   );

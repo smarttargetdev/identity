@@ -76,7 +76,7 @@ const QUICK_ACCOUNTS = [
   },
 ] as const;
 
-const LOGIN_SYSTEM_SLUG = 'secure-identity-gate';
+const LOGIN_SYSTEM_SLUG = 'secure-identity';
 
 export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const { t, formatEnvironment } = useLocale();

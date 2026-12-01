@@ -63,7 +63,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
   const [editingIdp, setEditingIdp] = useState<IdentityProvider | null>(null);
 
   // OAuth 2.0 + PKCE Sandbox State
-  const [sandboxClientId, setSandboxClientId] = useState('cid_secure_identity_gate');
+  const [sandboxClientId, setSandboxClientId] = useState('secure-identity');
   const [sandboxEmail, setSandboxEmail] = useState('administrator@smarttarget.com.br');
   const [sandboxPassword, setSandboxPassword] = useState('Vektor@2026!');
   const [pkceVerifier, setPkceVerifier] = useState('idp_pkce_verifier_demo_99123');
