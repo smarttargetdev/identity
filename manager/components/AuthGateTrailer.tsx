@@ -210,16 +210,14 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
                 {t('trailer.signingAlg')}
               </span>
             </div>
-            <div className="flex items-center justify-end gap-2 min-w-0 text-right">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {system.signingAlg === SigningAlgorithm.HS256
-                  ? t('trailer.signingAlgHmac')
-                  : t('trailer.signingAlgRsa')}
-              </span>
-              <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white shrink-0">
-                {system.signingAlg}
-              </span>
-            </div>
+            <span
+              title={system.signingAlg}
+              className="text-xs font-semibold text-slate-900 dark:text-white truncate text-right"
+            >
+              {system.signingAlg === SigningAlgorithm.HS256
+                ? t('trailer.signingAlgHmac')
+                : t('trailer.signingAlgRsa')}
+            </span>
           </div>
 
           {/* Token */}
