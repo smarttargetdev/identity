@@ -8,8 +8,8 @@
     "release": 1,
     "revision": 0,
     "build": 3,
-    "number": 1,
-    "codename": "genesis"
+    "code": 1,
+    "name": "genesis"
   },
   "repository": {
     "server": "https://github.com",

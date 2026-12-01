@@ -227,7 +227,7 @@ CREATE TABLE IF NOT EXISTS systems (
   client_secret_hash TEXT NOT NULL,
   redirect_uris TEXT NOT NULL DEFAULT '[]',
   allowed_grants TEXT NOT NULL DEFAULT '["authorization_code","password","refresh_token"]',
-  allowed_idps TEXT NOT NULL DEFAULT '["google","github","oidc_generic","entra_saml"]',
+  allowed_idps TEXT NOT NULL DEFAULT '["google","github","enterprise","microsoft"]',
   jwt_ttl_seconds INTEGER NOT NULL DEFAULT 3600,
   signing_alg TEXT NOT NULL DEFAULT 'RS256',
   hs256_secret TEXT NOT NULL,
@@ -645,7 +645,7 @@ export function seedInitialData(): void {
     sha256('csec_vektor_core_demo_secret'),
     JSON.stringify(['https://idp.edge.local/callback', 'http://localhost:3000/oauth/sandbox']),
     JSON.stringify(['authorization_code', 'password', 'refresh_token', 'client_credentials']),
-    JSON.stringify(['google', 'github', 'oidc_generic', 'entra_saml']),
+    JSON.stringify(['google', 'github', 'enterprise', 'microsoft']),
     3600,
     'RS256',
     crypto.randomBytes(32).toString('hex'),
@@ -669,7 +669,7 @@ export function seedInitialData(): void {
     sha256('csec_edgepay_gw_demo_secret'),
     JSON.stringify(['https://pay.edge.local/auth/callback']),
     JSON.stringify(['authorization_code', 'refresh_token']),
-    JSON.stringify(['google', 'entra_saml']),
+    JSON.stringify(['google', 'microsoft']),
     900,
     'RS256',
     crypto.randomBytes(32).toString('hex'),
@@ -693,7 +693,7 @@ export function seedInitialData(): void {
     sha256('csec_atlas_bi_demo_secret'),
     JSON.stringify(['https://atlas.edge.local/oidc/callback']),
     JSON.stringify(['authorization_code', 'password']),
-    JSON.stringify(['google', 'github', 'oidc_generic']),
+    JSON.stringify(['google', 'github', 'enterprise']),
     7200,
     'HS256',
     'hs256_atlas_bi_edge_signing_key_2026_secure',
@@ -750,7 +750,7 @@ export function seedInitialData(): void {
   insertIdp.run(
     'idp-oidc-generic',
     'OIDC Enterprise Generico',
-    'oidc_generic',
+    'enterprise',
     'https://idp.enterprise.internal',
     'https://idp.enterprise.internal/oauth2/authorize',
     'https://idp.enterprise.internal/oauth2/token',
@@ -766,7 +766,7 @@ export function seedInitialData(): void {
   insertIdp.run(
     'idp-entra-saml',
     'Microsoft Entra ID & SAML 2.0',
-    'entra_saml',
+    'microsoft',
     'https://login.microsoftonline.com/common/v2.0',
     'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
     'https://login.microsoftonline.com/common/oauth2/v2.0/token',
@@ -775,7 +775,7 @@ export function seedInitialData(): void {
     'openid profile email User.Read',
     1,
     1,
-    JSON.stringify({ samlAssertionConsumer: '/api/auth/idp/entra_saml/callback', acsBinding: 'HTTP-POST' }),
+    JSON.stringify({ samlAssertionConsumer: '/api/auth/idp/microsoft/callback', acsBinding: 'HTTP-POST' }),
     now
   );
 
@@ -1036,6 +1036,35 @@ for (const sys of existingSystemsForClientId) {
     if (!conflict) {
       db.prepare('UPDATE systems SET client_id = ? WHERE id = ?').run(expectedClientId, sys.id);
     }
+  }
+}
+
+// Idempotent migration: rename provider types oidc_generic -> enterprise and entra_saml -> microsoft
+db.prepare("UPDATE identity_providers SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
+db.prepare(
+  "UPDATE identity_providers SET provider_type = 'microsoft', metadata_json = REPLACE(metadata_json, '/api/auth/idp/entra_saml/callback', '/api/auth/idp/microsoft/callback') WHERE provider_type = 'entra_saml'"
+).run();
+db.prepare("UPDATE external_identities SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
+db.prepare("UPDATE external_identities SET provider_type = 'microsoft' WHERE provider_type = 'entra_saml'").run();
+
+const systemsForIdpMigration = db.prepare('SELECT id, allowed_idps FROM systems').all() as Array<{
+  id: string;
+  allowed_idps: string;
+}>;
+for (const sys of systemsForIdpMigration) {
+  try {
+    const parsed = JSON.parse(sys.allowed_idps || '[]') as string[];
+    const mapped = Array.from(
+      new Set(
+        parsed.map((p) => (p === 'oidc_generic' ? 'enterprise' : p === 'entra_saml' ? 'microsoft' : p))
+      )
+    );
+    const nextJson = JSON.stringify(mapped);
+    if (nextJson !== sys.allowed_idps) {
+      db.prepare('UPDATE systems SET allowed_idps = ? WHERE id = ?').run(nextJson, sys.id);
+    }
+  } catch {
+    // Ignore malformed JSON
   }
 }
 

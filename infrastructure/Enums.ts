@@ -120,8 +120,8 @@ export enum ClaimValueType {
 export enum IdentityProviderType {
   GOOGLE = 'google',
   GITHUB = 'github',
-  OIDC_GENERIC = 'oidc_generic',
-  ENTRA_SAML = 'entra_saml',
+  ENTERPRISE = 'enterprise',
+  MICROSOFT = 'microsoft',
 }
 
 export enum AuditStatus {

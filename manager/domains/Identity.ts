@@ -351,11 +351,11 @@ export interface SystemHealthEvent {
 }
 
 export interface PlatformVersionInfo {
-  number: number;
+  code: number;
   release: number;
   revision: number;
   build: number;
-  codename: string;
+  name: string;
 }
 
 export interface PublicPlatformConfig {
@@ -389,11 +389,11 @@ export interface PlatformSystemSettings {
   platformName: string;
   platformNamespace: string;
   platformDescription: string;
-  versionNumber: number;
+  versionCode: number;
   versionRelease: number;
   versionRevision: number;
   versionBuild: number;
-  versionCodename: string;
+  versionName: string;
   companyName: string;
   copyrightYear: string;
   jwtIssuer: string;

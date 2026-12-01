@@ -19,11 +19,11 @@ export interface ManifestSystem {
 }
 
 export interface ManifestVersion {
-  number: number;
+  code: number;
   release: number;
   revision: number;
   build: number;
-  codename: string;
+  name: string;
 }
 
 export interface ManifestDocument {
@@ -48,8 +48,8 @@ const DEFAULT_MANIFEST: ManifestDocument = {
     release: 1,
     revision: 0,
     build: 0,
-    number: 1,
-    codename: 'genesis',
+    code: 1,
+    name: 'genesis',
   },
 };
 
@@ -81,7 +81,10 @@ export function readManifest(): ManifestDocument {
   try {
     const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Partial<ManifestDocument>;
     const rawSystem = (raw.system ?? {}) as Partial<ManifestSystem>;
-    const rawVersion = (raw.version ?? {}) as Partial<ManifestVersion>;
+    const rawVersion = (raw.version ?? {}) as Partial<ManifestVersion> & {
+      number?: unknown;
+      codename?: unknown;
+    };
 
     return {
       ...raw,
@@ -98,10 +101,10 @@ export function readManifest(): ManifestDocument {
         release: toNonNegativeInt(rawVersion.release, DEFAULT_MANIFEST.version.release),
         revision: toNonNegativeInt(rawVersion.revision, DEFAULT_MANIFEST.version.revision),
         build: toNonNegativeInt(rawVersion.build, DEFAULT_MANIFEST.version.build),
-        number: toNonNegativeInt(rawVersion.number, DEFAULT_MANIFEST.version.number),
-        codename:
-          String(rawVersion.codename ?? DEFAULT_MANIFEST.version.codename).trim() ||
-          DEFAULT_MANIFEST.version.codename,
+        code: toNonNegativeInt(rawVersion.code ?? rawVersion.number, DEFAULT_MANIFEST.version.code),
+        name:
+          String(rawVersion.name ?? rawVersion.codename ?? DEFAULT_MANIFEST.version.name).trim() ||
+          DEFAULT_MANIFEST.version.name,
       },
     };
   } catch {
@@ -147,14 +150,14 @@ export function writeManifest(patch: {
       patch.version?.build !== undefined
         ? toNonNegativeInt(patch.version.build, current.version.build)
         : current.version.build,
-    number:
-      patch.version?.number !== undefined
-        ? toNonNegativeInt(patch.version.number, current.version.number)
-        : current.version.number,
-    codename:
-      patch.version?.codename !== undefined
-        ? String(patch.version.codename).trim()
-        : current.version.codename,
+    code:
+      patch.version?.code !== undefined
+        ? toNonNegativeInt(patch.version.code, current.version.code)
+        : current.version.code,
+    name:
+      patch.version?.name !== undefined
+        ? String(patch.version.name).trim()
+        : current.version.name,
   };
 
   const nextDoc: ManifestDocument = {

@@ -125,7 +125,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
   return (
     <section
       aria-label={t('trailer.aria')}
-      className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#090D16]/90 overflow-hidden transition-colors duration-150"
+      className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#090D16]/90 transition-colors duration-150"
     >
       <div className="py-1">
         {/* System (Collapse Toggle) */}
@@ -133,7 +133,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
           aria-expanded={!collapsed}
-          className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+          className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left rounded-t-lg hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
         >
           <div className="flex items-center gap-2 min-w-0">
             <AppWindow className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
@@ -194,14 +194,27 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
                 {t('trailer.signingAlg')}
               </span>
             </div>
-            <span
-              title={system.signingAlg}
-              className="text-xs font-semibold text-slate-900 dark:text-white truncate text-right"
-            >
-              {system.signingAlg === SigningAlgorithm.HS256
-                ? t('trailer.signingAlgHmac')
-                : t('trailer.signingAlgRsa')}
-            </span>
+            {(() => {
+              const isHmac = system.signingAlg === SigningAlgorithm.HS256;
+              const algLabel = isHmac ? SigningAlgorithm.HS256 : SigningAlgorithm.RS256;
+              const algTooltip = isHmac ? t('trailer.signingAlgHmac') : t('trailer.signingAlgRsa');
+              return (
+                <span
+                  tabIndex={0}
+                  aria-label={`${algLabel} (${algTooltip})`}
+                  title={algTooltip}
+                  className="relative group inline-flex items-center justify-end font-mono text-xs font-semibold text-slate-900 dark:text-white focus:outline-none cursor-help shrink-0"
+                >
+                  <span>{algLabel}</span>
+                  <span
+                    role="tooltip"
+                    className="absolute bottom-full right-0 mb-1.5 z-40 px-2 py-1 rounded-md bg-white dark:bg-[#090D16] border border-slate-200 dark:border-slate-700/90 text-[11px] font-sans font-medium text-slate-700 dark:text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+                  >
+                    {algTooltip}
+                  </span>
+                </span>
+              );
+            })()}
           </div>
 
           {/* Token */}

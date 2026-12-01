@@ -38,11 +38,11 @@ export interface PlatformSettings {
   platformName: string;
   platformNamespace: string;
   platformDescription: string;
-  versionNumber: number;
+  versionCode: number;
   versionRelease: number;
   versionRevision: number;
   versionBuild: number;
-  versionCodename: string;
+  versionName: string;
   companyName: string;
   copyrightYear: string;
   jwtIssuer: string;
@@ -100,11 +100,11 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   platformName: MANIFEST_DEFAULT_NAME,
   platformNamespace: MANIFEST_DEFAULT_NAMESPACE,
   platformDescription: MANIFEST_DEFAULT_DESCRIPTION,
-  versionNumber: 1,
+  versionCode: 1,
   versionRelease: 1,
   versionRevision: 0,
   versionBuild: 0,
-  versionCodename: 'genesis',
+  versionName: 'genesis',
   companyName: 'Smart Target',
   copyrightYear: '2026',
   jwtIssuer: process.env.IAM_JWT_ISSUER || 'https://idp.edge.local',
@@ -208,11 +208,18 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
       raw.platformDescription !== undefined
         ? String(raw.platformDescription).trim()
         : DEFAULT_SETTINGS.platformDescription,
-    versionNumber: clampInt(raw.versionNumber, DEFAULT_SETTINGS.versionNumber, 0, 999999),
+    versionCode: clampInt(
+      raw.versionCode ?? (raw as Record<string, unknown>).versionNumber,
+      DEFAULT_SETTINGS.versionCode,
+      0,
+      999999
+    ),
     versionRelease: clampInt(raw.versionRelease, DEFAULT_SETTINGS.versionRelease, 0, 999999),
     versionRevision: clampInt(raw.versionRevision, DEFAULT_SETTINGS.versionRevision, 0, 999999),
     versionBuild: clampInt(raw.versionBuild, DEFAULT_SETTINGS.versionBuild, 0, 999999),
-    versionCodename: String(raw.versionCodename ?? DEFAULT_SETTINGS.versionCodename).trim(),
+    versionName: String(
+      raw.versionName ?? (raw as Record<string, unknown>).versionCodename ?? DEFAULT_SETTINGS.versionName
+    ).trim(),
     companyName: String(raw.companyName ?? DEFAULT_SETTINGS.companyName).trim() || 'Smart Target',
     copyrightYear: String(raw.copyrightYear ?? DEFAULT_SETTINGS.copyrightYear).trim() || '2026',
     jwtIssuer: String(raw.jwtIssuer ?? DEFAULT_SETTINGS.jwtIssuer).trim() || DEFAULT_SETTINGS.jwtIssuer,
@@ -338,11 +345,11 @@ function overlayManifest(settings: PlatformSettings): PlatformSettings {
     platformName: manifest.system.name,
     platformNamespace: manifest.system.namespace,
     platformDescription: manifest.system.description,
-    versionNumber: manifest.version.number,
+    versionCode: manifest.version.code,
     versionRelease: manifest.version.release,
     versionRevision: manifest.version.revision,
     versionBuild: manifest.version.build,
-    versionCodename: manifest.version.codename,
+    versionName: manifest.version.name,
   };
 }
 
@@ -461,11 +468,11 @@ export function updatePlatformSettings(
       description: merged.platformDescription,
     },
     version: {
-      number: merged.versionNumber,
+      code: merged.versionCode,
       release: merged.versionRelease,
       revision: merged.versionRevision,
       build: merged.versionBuild,
-      codename: merged.versionCodename,
+      name: merged.versionName,
     },
   });
 
@@ -474,11 +481,11 @@ export function updatePlatformSettings(
     platformName: writtenManifest.system.name,
     platformNamespace: writtenManifest.system.namespace,
     platformDescription: writtenManifest.system.description,
-    versionNumber: writtenManifest.version.number,
+    versionCode: writtenManifest.version.code,
     versionRelease: writtenManifest.version.release,
     versionRevision: writtenManifest.version.revision,
     versionBuild: writtenManifest.version.build,
-    versionCodename: writtenManifest.version.codename,
+    versionName: writtenManifest.version.name,
   };
 
   db.prepare(
@@ -502,11 +509,11 @@ export function resetPlatformSettings(updatedBy: string): PlatformSettings {
       description: defaults.platformDescription,
     },
     version: {
-      number: defaults.versionNumber,
+      code: defaults.versionCode,
       release: defaults.versionRelease,
       revision: defaults.versionRevision,
       build: defaults.versionBuild,
-      codename: defaults.versionCodename,
+      name: defaults.versionName,
     },
   });
 
@@ -515,11 +522,11 @@ export function resetPlatformSettings(updatedBy: string): PlatformSettings {
     platformName: writtenManifest.system.name,
     platformNamespace: writtenManifest.system.namespace,
     platformDescription: writtenManifest.system.description,
-    versionNumber: writtenManifest.version.number,
+    versionCode: writtenManifest.version.code,
     versionRelease: writtenManifest.version.release,
     versionRevision: writtenManifest.version.revision,
     versionBuild: writtenManifest.version.build,
-    versionCodename: writtenManifest.version.codename,
+    versionName: writtenManifest.version.name,
   };
 
   db.prepare(
@@ -541,11 +548,11 @@ export function getPublicPlatformConfig() {
     platformNamespace: s.platformNamespace,
     platformDescription: s.platformDescription,
     version: {
-      number: s.versionNumber,
+      code: s.versionCode,
       release: s.versionRelease,
       revision: s.versionRevision,
       build: s.versionBuild,
-      codename: s.versionCodename,
+      name: s.versionName,
     },
     companyName: s.companyName,
     copyrightYear: s.copyrightYear,

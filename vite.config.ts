@@ -44,8 +44,8 @@ export default defineConfig(() => {
               release?: number;
               revision?: number;
               build?: number;
-              number?: number;
-              codename?: string;
+              code?: number;
+              name?: string;
             };
           };
 

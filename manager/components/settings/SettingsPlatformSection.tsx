@@ -144,76 +144,81 @@ export const SettingsPlatformSection: React.FC<SettingsPlatformSectionProps> = (
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div>
-            <label htmlFor="settings-version-number" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionNumber')}
-            </label>
-            <input
-              id="settings-version-number"
-              type="number"
-              min={0}
-              required
-              value={draft.versionNumber}
-              onChange={(e) => onChangeDraft({ ...draft, versionNumber: Number(e.target.value) })}
-              className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
-            />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="settings-version-release" className="block text-xs font-medium text-slate-300 mb-1.5">
+                {t('settings.versionRelease')}
+              </label>
+              <input
+                id="settings-version-release"
+                type="number"
+                min={0}
+                required
+                value={draft.versionRelease}
+                onChange={(e) => onChangeDraft({ ...draft, versionRelease: Number(e.target.value) })}
+                className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
+              />
+            </div>
+            <div>
+              <label htmlFor="settings-version-revision" className="block text-xs font-medium text-slate-300 mb-1.5">
+                {t('settings.versionRevision')}
+              </label>
+              <input
+                id="settings-version-revision"
+                type="number"
+                min={0}
+                required
+                value={draft.versionRevision}
+                onChange={(e) => onChangeDraft({ ...draft, versionRevision: Number(e.target.value) })}
+                className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
+              />
+            </div>
+            <div>
+              <label htmlFor="settings-version-build" className="block text-xs font-medium text-slate-300 mb-1.5">
+                {t('settings.versionBuild')}
+              </label>
+              <input
+                id="settings-version-build"
+                type="number"
+                min={0}
+                required
+                value={draft.versionBuild}
+                onChange={(e) => onChangeDraft({ ...draft, versionBuild: Number(e.target.value) })}
+                className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
+              />
+            </div>
           </div>
-          <div>
-            <label htmlFor="settings-version-release" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionRelease')}
-            </label>
-            <input
-              id="settings-version-release"
-              type="number"
-              min={0}
-              required
-              value={draft.versionRelease}
-              onChange={(e) => onChangeDraft({ ...draft, versionRelease: Number(e.target.value) })}
-              className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-version-revision" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionRevision')}
-            </label>
-            <input
-              id="settings-version-revision"
-              type="number"
-              min={0}
-              required
-              value={draft.versionRevision}
-              onChange={(e) => onChangeDraft({ ...draft, versionRevision: Number(e.target.value) })}
-              className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-version-build" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionBuild')}
-            </label>
-            <input
-              id="settings-version-build"
-              type="number"
-              min={0}
-              required
-              value={draft.versionBuild}
-              onChange={(e) => onChangeDraft({ ...draft, versionBuild: Number(e.target.value) })}
-              className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-version-codename" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionCodename')}
-            </label>
-            <input
-              id="settings-version-codename"
-              type="text"
-              required
-              value={draft.versionCodename}
-              onChange={(e) => onChangeDraft({ ...draft, versionCodename: e.target.value })}
-              placeholder="genesis"
-              className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
-            />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-1">
+              <label htmlFor="settings-version-code" className="block text-xs font-medium text-slate-300 mb-1.5">
+                {t('settings.versionCode')}
+              </label>
+              <input
+                id="settings-version-code"
+                type="number"
+                min={0}
+                required
+                value={draft.versionCode}
+                onChange={(e) => onChangeDraft({ ...draft, versionCode: Number(e.target.value) })}
+                className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="settings-version-name" className="block text-xs font-medium text-slate-300 mb-1.5">
+                {t('settings.versionName')}
+              </label>
+              <input
+                id="settings-version-name"
+                type="text"
+                required
+                value={draft.versionName}
+                onChange={(e) => onChangeDraft({ ...draft, versionName: e.target.value })}
+                placeholder="genesis"
+                className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
+              />
+            </div>
           </div>
         </div>
       </section>

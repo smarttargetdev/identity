@@ -423,11 +423,11 @@ export default function Application() {
                   platformNamespace: updated.platformNamespace,
                   platformDescription: updated.platformDescription,
                   version: {
-                    number: updated.versionNumber,
+                    code: updated.versionCode,
                     release: updated.versionRelease,
                     revision: updated.versionRevision,
                     build: updated.versionBuild,
-                    codename: updated.versionCodename,
+                    name: updated.versionName,
                   },
                   companyName: updated.companyName,
                   copyrightYear: updated.copyrightYear,

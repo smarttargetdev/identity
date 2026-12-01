@@ -63,11 +63,11 @@ const SETTINGS_FIELDS = `
       platformName
       platformNamespace
       platformDescription
-      versionNumber
+      versionCode
       versionRelease
       versionRevision
       versionBuild
-      versionCodename
+      versionName
       companyName
       copyrightYear
       jwtIssuer
@@ -228,11 +228,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       'platformName',
       'platformNamespace',
       'platformDescription',
-      'versionNumber',
+      'versionCode',
       'versionRelease',
       'versionRevision',
       'versionBuild',
-      'versionCodename',
+      'versionName',
       'companyName',
       'copyrightYear',
       'jwtIssuer',
@@ -313,11 +313,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
             platformName: draft.platformName,
             platformNamespace: draft.platformNamespace,
             platformDescription: draft.platformDescription,
-            versionNumber: Number(draft.versionNumber),
+            versionCode: Number(draft.versionCode),
             versionRelease: Number(draft.versionRelease),
             versionRevision: Number(draft.versionRevision),
             versionBuild: Number(draft.versionBuild),
-            versionCodename: draft.versionCodename,
+            versionName: draft.versionName,
             companyName: draft.companyName,
             copyrightYear: draft.copyrightYear,
             jwtIssuer: draft.jwtIssuer,

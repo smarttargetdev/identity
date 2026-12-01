@@ -18,8 +18,8 @@ interface ManifestVersion {
   release?: number;
   revision?: number;
   build?: number;
-  number?: number;
-  codename?: string;
+  code?: number;
+  name?: string;
   codebase?: string;
 }
 
@@ -35,7 +35,7 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({ className = '', vers
   const release = Number(version.release ?? 1);
   const revision = Number(version.revision ?? 0);
   const build = Number(version.build ?? 0);
-  const rawCodebase = String(version.codebase ?? version.codename ?? '').trim();
+  const rawCodebase = String(version.name ?? version.codebase ?? '').trim();
   const codebase = rawCodebase.toLowerCase();
 
   const prefix = t('version.label');

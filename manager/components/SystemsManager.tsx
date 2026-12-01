@@ -100,7 +100,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
   const [allowedIdps, setAllowedIdps] = useState<string[]>([
     IdentityProviderType.GOOGLE,
     IdentityProviderType.GITHUB,
-    IdentityProviderType.OIDC_GENERIC,
+    IdentityProviderType.ENTERPRISE,
   ]);
   const [status, setStatus] = useState<SystemStatus>(SystemStatus.ACTIVE);
 
@@ -139,8 +139,8 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
     setAllowedIdps([
       IdentityProviderType.GOOGLE,
       IdentityProviderType.GITHUB,
-      IdentityProviderType.OIDC_GENERIC,
-      IdentityProviderType.ENTRA_SAML,
+      IdentityProviderType.ENTERPRISE,
+      IdentityProviderType.MICROSOFT,
     ]);
     setStatus(SystemStatus.ACTIVE);
   };
@@ -668,8 +668,8 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   {[
                     IdentityProviderType.GOOGLE,
                     IdentityProviderType.GITHUB,
-                    IdentityProviderType.OIDC_GENERIC,
-                    IdentityProviderType.ENTRA_SAML,
+                    IdentityProviderType.ENTERPRISE,
+                    IdentityProviderType.MICROSOFT,
                   ].map((idp) => (
                     <button
                       key={idp}

@@ -354,11 +354,11 @@ const schema = buildSchema(`
     platformName: String!
     platformNamespace: String!
     platformDescription: String!
-    versionNumber: Int!
+    versionCode: Int!
     versionRelease: Int!
     versionRevision: Int!
     versionBuild: Int!
-    versionCodename: String!
+    versionName: String!
     companyName: String!
     copyrightYear: String!
     jwtIssuer: String!
@@ -417,11 +417,11 @@ const schema = buildSchema(`
     platformName: String!
     platformNamespace: String
     platformDescription: String
-    versionNumber: Int
+    versionCode: Int
     versionRelease: Int
     versionRevision: Int
     versionBuild: Int
-    versionCodename: String
+    versionName: String
     companyName: String
     copyrightYear: String
     jwtIssuer: String!
@@ -1547,7 +1547,7 @@ const rootValue = {
       sha256Hex(rawSecret),
       JSON.stringify(input.redirectUris || ['http://localhost:3000/oauth/sandbox']),
       JSON.stringify(input.allowedGrants || ['authorization_code', 'password', 'refresh_token']),
-      JSON.stringify(input.allowedIdps || ['google', 'github', 'oidc_generic']),
+      JSON.stringify(input.allowedIdps || ['google', 'github', 'enterprise']),
       Number(input.jwtTtlSeconds || settings.defaultJwtTtlSeconds),
       String(input.signingAlg || settings.defaultSigningAlg),
       crypto.randomBytes(32).toString('hex'),
