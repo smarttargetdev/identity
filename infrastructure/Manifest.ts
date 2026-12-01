@@ -33,8 +33,8 @@ export interface ManifestDocument {
   [key: string]: unknown;
 }
 
-export const MANIFEST_DEFAULT_NAME = 'Secure Identity Gate';
-export const MANIFEST_DEFAULT_NAMESPACE = 'br.com.smarttarget.identity.gate';
+export const MANIFEST_DEFAULT_NAME = 'Secure Identity';
+export const MANIFEST_DEFAULT_NAMESPACE = 'br.com.smarttarget.identity';
 export const MANIFEST_DEFAULT_DESCRIPTION =
   'Complete IAM platform for hybrid and multi-cloud environments, supporting OAuth 2.0, OIDC, SAML 2.0, and SCIM. It centralizes identity lifecycle management with RBAC/ABAC, SSO, Adaptive MFA, PAM, and real-time audit logs for GDPR, LGPD, and ISO 27001 compliance.';
 

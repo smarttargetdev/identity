@@ -20,7 +20,6 @@ import {
   QrCode,
   Server,
   ShieldCheck,
-  SlidersHorizontal,
   Tag,
   Zap,
 } from 'lucide-react';
@@ -49,7 +48,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
   system,
   fallbackSlug,
   executionEnvironment,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
 }) => {
   const { t, formatDuration, formatEnvironment } = useLocale();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -128,80 +127,65 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
       aria-label={t('trailer.aria')}
       className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#090D16]/90 overflow-hidden transition-colors duration-150"
     >
-      <button
-        type="button"
-        onClick={() => setCollapsed((prev) => !prev)}
-        aria-expanded={!collapsed}
-        className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
-          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-            {t('trailer.propertiesTitle')}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {collapsed && (
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
-              {systemDisplayName}
-              {envLabel ? ` · ${envLabel}` : ''}
+      <div className="py-1">
+        {/* System (Collapse Toggle) */}
+        <button
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
+          aria-expanded={!collapsed}
+          className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AppWindow className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
+            <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
+              {t('trailer.system')}
             </span>
-          )}
-          <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 transition-transform duration-150 ${
-              collapsed ? '' : 'rotate-180'
-            }`}
-          />
-        </div>
-      </button>
-
-      {!collapsed && (
-        <div className="pb-1.5">
-          {/* System */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <AppWindow className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
-              <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                {t('trailer.system')}
-              </span>
-            </div>
+          </div>
+          <div className="flex items-center justify-end gap-2 min-w-0">
             <span className="text-xs font-semibold text-slate-900 dark:text-white truncate text-right">
               {systemDisplayName}
             </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-150 ${
+                collapsed ? '' : 'rotate-180'
+              }`}
+            />
           </div>
+        </button>
 
-      {/* Execution Environment */}
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Server className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-          <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
-            {t('trailer.environment')}
-          </span>
-        </div>
-        <div className="flex items-center justify-end shrink-0">
-          {envLabel ? (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium ${envBadgeClass}`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  executionEnvironment === ExecutionEnvironment.PRODUCTION
-                    ? 'bg-amber-500 dark:bg-amber-400'
-                    : executionEnvironment === ExecutionEnvironment.STAGING
-                      ? 'bg-sky-500 dark:bg-sky-400'
-                      : 'bg-emerald-500 dark:bg-emerald-400'
-                }`}
-              />
-              <span>{envLabel}</span>
+        {/* Execution Environment */}
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Server className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+            <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
+              {t('trailer.environment')}
             </span>
-          ) : (
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">—</span>
-          )}
+          </div>
+          <div className="flex items-center justify-end shrink-0">
+            {envLabel ? (
+              <span
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium ${envBadgeClass}`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    executionEnvironment === ExecutionEnvironment.PRODUCTION
+                      ? 'bg-amber-500 dark:bg-amber-400'
+                      : executionEnvironment === ExecutionEnvironment.STAGING
+                        ? 'bg-sky-500 dark:bg-sky-400'
+                        : 'bg-emerald-500 dark:bg-emerald-400'
+                  }`}
+                />
+                <span>{envLabel}</span>
+              </span>
+            ) : (
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">—</span>
+            )}
+          </div>
         </div>
-      </div>
 
-      {system ? (
-        <>
+        {!collapsed &&
+          (system ? (
+            <>
           {/* Algorithm */}
           <div className="flex items-center justify-between gap-3 px-3.5 py-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -292,14 +276,13 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
               </span>
             </div>
           )}
-        </>
+            </>
           ) : (
             <div className="px-3.5 py-2 text-xs text-slate-500 dark:text-slate-400">
               {t('trailer.awaitingSystem')}
             </div>
-          )}
-        </div>
-      )}
+          ))}
+      </div>
     </section>
   );
 };

@@ -1377,7 +1377,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       const slug = log.systemSlug || 'global';
       if (!map.has(slug)) {
         map.set(slug, {
-          systemName: slug === 'global' ? 'Secure Identity Gate Global' : slug,
+          systemName: slug === 'global' ? 'Secure Identity Global' : slug,
           systemSlug: slug,
           s2xx: 0,
           s4xx: 0,

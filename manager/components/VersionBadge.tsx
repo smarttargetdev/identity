@@ -45,7 +45,7 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({ className = '', vers
     <span
       title={label}
       aria-label={label}
-      className={`inline-flex items-center px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800/90 bg-slate-100 dark:bg-[#0D131F] font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-400 tracking-tight ${className}`.trim()}
+      className={`font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 tracking-tight ${className}`.trim()}
     >
       {label}
     </span>

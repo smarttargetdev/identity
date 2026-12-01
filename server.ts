@@ -12,12 +12,14 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import {
   db,
   dbStats,
+  flushAuditQueue,
   type IdentityProviderRow,
   type SystemRow,
   type UserRow,
@@ -51,6 +53,7 @@ import {
 } from './infrastructure/EdgeCache.ts';
 import { graphqlHandler } from './infrastructure/Graphql.ts';
 import {
+  closeAllSseClients,
   recordStructuredAudit,
   recordSystemException,
   sseTelemetryHandler,
@@ -1528,12 +1531,16 @@ async function startServer() {
   });
 
   // Vite Dev Middleware or Production Static Serving
+  const httpServer = http.createServer(app);
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.resolve(process.cwd(), 'dist'));
   const distPath = path.resolve(process.cwd(), 'dist');
   const vite = isProd
     ? null
     : await createViteServer({
-        server: { middlewareMode: true },
+        server: {
+          middlewareMode: true,
+          hmr: process.env.ENABLE_HMR === 'true' ? { server: httpServer } : false,
+        },
         appType: 'spa',
       });
 
@@ -1602,7 +1609,47 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  let shuttingDown = false;
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    const forceExitTimer = setTimeout(() => process.exit(0), 500);
+    forceExitTimer.unref();
+    try {
+      closeAllSseClients();
+      flushAuditQueue();
+      if (vite) {
+        await vite.close();
+      }
+      httpServer.closeAllConnections?.();
+      httpServer.close(() => {
+        clearTimeout(forceExitTimer);
+        process.exit(0);
+      });
+    } catch {
+      console.warn(`Shutdown error on ${signal}`);
+      process.exit(0);
+    }
+  };
+
+  process.once('SIGTERM', () => {
+    void shutdown('SIGTERM');
+  });
+  process.once('SIGINT', () => {
+    void shutdown('SIGINT');
+  });
+
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    recordSystemException(err, {
+      source: 'bootstrap',
+      operationOrRoute: 'httpServer.listen',
+      statusCode: 500,
+    });
+    console.error('HTTP server listen error:', err);
+    process.exit(1);
+  });
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(
       JSON.stringify({
         level: 'info',
@@ -1624,12 +1671,15 @@ process.on('unhandledRejection', (reason) => {
   });
 });
 
-process.on('uncaughtException', (err) => {
+process.on('uncaughtException', (err: NodeJS.ErrnoException) => {
   recordSystemException(err, {
     source: 'process:uncaughtException',
     operationOrRoute: 'Node.uncaughtException',
     statusCode: 500,
   });
+  if (err?.code === 'EADDRINUSE') {
+    process.exit(1);
+  }
 });
 
 startServer().catch((err) => {
@@ -1638,6 +1688,6 @@ startServer().catch((err) => {
     operationOrRoute: 'startServer',
     statusCode: 500,
   });
-  console.error('Failed to start Secure Identity Gate server:', err);
+  console.error('Failed to start Secure Identity server:', err);
   process.exit(1);
 });

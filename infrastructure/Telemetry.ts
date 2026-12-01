@@ -277,11 +277,23 @@ export function sseTelemetryHandler(req: Request, res: Response): void {
       sseClients.delete(res);
     }
   }, 15000);
+  heartbeat.unref?.();
 
   req.on('close', () => {
     clearInterval(heartbeat);
     sseClients.delete(res);
   });
+}
+
+export function closeAllSseClients(): void {
+  for (const client of sseClients) {
+    try {
+      client.end();
+    } catch {
+      // Ignore already-closed SSE streams
+    }
+  }
+  sseClients.clear();
 }
 
 export function getActiveSseCount(): number {

@@ -83,7 +83,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const [systems, setSystems] = useState<PublicSystemItem[]>([]);
   const [idps, setIdps] = useState<PublicIdpItem[]>([]);
   const selectedSlug = LOGIN_SYSTEM_SLUG;
-  const [platformName, setPlatformName] = useState('Secure Identity Gate');
+  const [platformName, setPlatformName] = useState('Secure Identity');
   const [platformVersion, setPlatformVersion] = useState<PublicPlatformConfig['version']>();
   const [companyName, setCompanyName] = useState('Smart Target');
   const [copyrightYear, setCopyrightYear] = useState('2026');

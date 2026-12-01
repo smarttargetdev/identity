@@ -358,12 +358,13 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
       parsed.platformName === 'Smarties Secure Gate' ||
       parsed.platformName === 'Smarties Gate' ||
       parsed.platformName === 'Identity Secure Gate' ||
-      parsed.platformName === 'Identity Provider'
+      parsed.platformName === 'Identity Provider' ||
+      parsed.platformName === 'Secure Identity Gate'
     ) {
       parsed.platformName = MANIFEST_DEFAULT_NAME;
       migrated = true;
     }
-    if (!parsed.platformNamespace) {
+    if (!parsed.platformNamespace || parsed.platformNamespace === 'br.com.smarttarget.identity.gate') {
       parsed.platformNamespace = MANIFEST_DEFAULT_NAMESPACE;
       migrated = true;
     }

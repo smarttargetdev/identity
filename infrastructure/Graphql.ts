@@ -1677,7 +1677,7 @@ const rootValue = {
   deleteSystem: ({ id }: { id: string }, ctx: GraphQLRequestContext) => {
     const jwt = requirePermission(ctx, 'iam:systems:write');
     if (id === 'secure-identity-gate') {
-      throw new Error('PROTECTED_RESOURCE: O sistema principal Secure Identity Gate nao pode ser removido.');
+      throw new Error('PROTECTED_RESOURCE: O sistema principal Secure Identity nao pode ser removido.');
     }
     const existing = db.prepare('SELECT * FROM systems WHERE id = ?').get(id) as SystemRow | undefined;
     if (!existing) throw new Error('NOT_FOUND: Sistema nao encontrado.');

@@ -89,7 +89,7 @@ export const SettingsPlatformSection: React.FC<SettingsPlatformSectionProps> = (
                   platformNamespace: e.target.value.replace(/[^a-zA-Z0-9._-]/g, ''),
                 })
               }
-              placeholder="br.com.smarttarget.identity.gate"
+              placeholder="br.com.smarttarget.identity"
               className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
             />
           </div>

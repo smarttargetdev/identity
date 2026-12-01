@@ -630,7 +630,7 @@ export function seedInitialData(): void {
 
   insertSystem.run(
     sysCoreId,
-    'Secure Identity Gate',
+    'Secure Identity',
     'secure-identity-gate',
     'Painel principal de governanca IAM, emissao de tokens e gestao multi-sistema.',
     'cid_secure_identity_gate',
@@ -998,7 +998,7 @@ for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-pro
   }
 }
 
-db.prepare("UPDATE systems SET name = 'Secure Identity Gate' WHERE id = 'secure-identity-gate' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider')").run();
+db.prepare("UPDATE systems SET name = 'Secure Identity' WHERE id = 'secure-identity-gate' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate')").run();
 db.prepare("UPDATE systems SET slug = 'secure-identity-gate' WHERE id = 'secure-identity-gate' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider')").run();
 db.prepare("UPDATE systems SET client_id = 'cid_secure_identity_gate' WHERE id = 'secure-identity-gate' AND client_id IN ('cid_secure_gate', 'cid_identity_provider')").run();
 db.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
