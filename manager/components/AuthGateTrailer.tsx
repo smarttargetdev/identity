@@ -9,8 +9,21 @@
  * Developer: Osvandir Júnior
  */
 
-import React from 'react';
-import { AppWindow, Clock, KeyRound, Lock, Server, ShieldCheck, Tag, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  AppWindow,
+  ChevronDown,
+  Clock,
+  KeyRound,
+  Lock,
+  MessageSquare,
+  QrCode,
+  Server,
+  ShieldCheck,
+  SlidersHorizontal,
+  Tag,
+  Zap,
+} from 'lucide-react';
 import { ExecutionEnvironment, MfaChallengeMethod, SigningAlgorithm } from '../domains/Identity';
 import { useLocale } from '../hooks/UseLocale';
 
@@ -29,14 +42,17 @@ interface AuthGateTrailerProps {
   system?: AuthGateTrailerSystem | null;
   fallbackSlug?: string;
   executionEnvironment?: ExecutionEnvironment | null;
+  defaultCollapsed?: boolean;
 }
 
 export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
   system,
   fallbackSlug,
   executionEnvironment,
+  defaultCollapsed = false,
 }) => {
   const { t, formatDuration, formatEnvironment } = useLocale();
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   const hasEnvironment = executionEnvironment !== null && executionEnvironment !== undefined;
   const envLabel = hasEnvironment ? formatEnvironment(executionEnvironment) : '';
@@ -49,13 +65,59 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
         ? 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/45 dark:text-sky-300 dark:border-sky-700/60'
         : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/45 dark:text-emerald-300 dark:border-emerald-700/60';
 
-  const mfaMethods = (system?.allowedMfaMethods || []).map((raw) => {
-    const normalized = raw.toLowerCase();
-    if (normalized === MfaChallengeMethod.TOTP) return t('trailer.mfaTotp');
-    if (normalized === MfaChallengeMethod.SMS) return t('trailer.mfaSms');
-    if (normalized === MfaChallengeMethod.BACKUP_CODE) return t('trailer.mfaBackup');
-    return raw.toUpperCase();
-  });
+  const rawMfaMethods = (system?.allowedMfaMethods || []).map((raw) => raw.trim().toLowerCase());
+  const hasAnyMfa = Boolean(system?.requireMfa) || rawMfaMethods.length > 0;
+  const mfaCards: Array<{ key: string; label: string; icon: React.ReactNode }> = [];
+  if (hasAnyMfa) {
+    mfaCards.push({
+      key: '2fa',
+      label: '2FA',
+      icon: <Lock className="w-2.5 h-2.5 shrink-0" />,
+    });
+  }
+  for (const method of rawMfaMethods) {
+    if (method === MfaChallengeMethod.TOTP && !mfaCards.some((c) => c.key === 'totp')) {
+      mfaCards.push({
+        key: 'totp',
+        label: 'TOTP',
+        icon: <QrCode className="w-2.5 h-2.5 shrink-0" />,
+      });
+    } else if (method === 'otp' && !mfaCards.some((c) => c.key === 'otp')) {
+      mfaCards.push({
+        key: 'otp',
+        label: 'OTP',
+        icon: <KeyRound className="w-2.5 h-2.5 shrink-0" />,
+      });
+    } else if (method === MfaChallengeMethod.SMS && !mfaCards.some((c) => c.key === 'sms')) {
+      mfaCards.push({
+        key: 'sms',
+        label: 'SMS',
+        icon: <MessageSquare className="w-2.5 h-2.5 shrink-0" />,
+      });
+    } else if (method === MfaChallengeMethod.BACKUP_CODE && !mfaCards.some((c) => c.key === 'otp')) {
+      mfaCards.push({
+        key: 'otp',
+        label: t('trailer.mfaBackup'),
+        icon: <KeyRound className="w-2.5 h-2.5 shrink-0" />,
+      });
+    } else if (
+      method &&
+      method !== MfaChallengeMethod.TOTP &&
+      method !== MfaChallengeMethod.SMS &&
+      method !== MfaChallengeMethod.BACKUP_CODE &&
+      !mfaCards.some((c) => c.key === method)
+    ) {
+      mfaCards.push({
+        key: method,
+        label: method.toUpperCase(),
+        icon: <KeyRound className="w-2.5 h-2.5 shrink-0" />,
+      });
+    }
+  }
+
+  const mfaCardClass = system?.requireMfa
+    ? 'bg-orange-50 text-orange-700 border-orange-300 dark:bg-[#F6821F]/15 dark:text-[#F6821F] dark:border-[#F6821F]/45'
+    : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700';
 
   if (!hasEnvironment && !system && !fallbackSlug) {
     return null;
@@ -64,23 +126,52 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
   return (
     <section
       aria-label={t('trailer.aria')}
-      className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#090D16]/90 overflow-hidden transition-colors duration-150 divide-y divide-slate-200/80 dark:divide-slate-800/80"
+      className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#090D16]/90 overflow-hidden transition-colors duration-150"
     >
-      {/* System */}
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+      <button
+        type="button"
+        onClick={() => setCollapsed((prev) => !prev)}
+        aria-expanded={!collapsed}
+        className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+      >
         <div className="flex items-center gap-2 min-w-0">
-          <AppWindow className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
-          <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
-            {t('trailer.system')}
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
+          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+            {t('trailer.propertiesTitle')}
           </span>
         </div>
-        <span className="text-xs font-semibold text-slate-900 dark:text-white truncate text-right">
-          {systemDisplayName}
-        </span>
-      </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {collapsed && (
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
+              {systemDisplayName}
+              {envLabel ? ` · ${envLabel}` : ''}
+            </span>
+          )}
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 transition-transform duration-150 ${
+              collapsed ? '' : 'rotate-180'
+            }`}
+          />
+        </div>
+      </button>
+
+      {!collapsed && (
+        <div className="pb-1.5">
+          {/* System */}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <AppWindow className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
+              <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                {t('trailer.system')}
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-slate-900 dark:text-white truncate text-right">
+              {systemDisplayName}
+            </span>
+          </div>
 
       {/* Execution Environment */}
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-3 px-3.5 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <Server className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
           <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
@@ -111,8 +202,8 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
 
       {system ? (
         <>
-          {/* Signing Algorithm */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          {/* Algorithm */}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <KeyRound className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
@@ -131,8 +222,8 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
             </div>
           </div>
 
-          {/* Token Expiration */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          {/* Token */}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <Clock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
@@ -144,8 +235,8 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
             </span>
           </div>
 
-          {/* Edge Cache Expiration */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          {/* Cache */}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
@@ -159,34 +250,26 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
             </span>
           </div>
 
-          {/* Secure Auth / 2FA */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          {/* Security */}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
                 {t('trailer.secureAuth')}
               </span>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
-              <span
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
-                  system.requireMfa
-                    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/60'
-                    : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700'
-                }`}
-              >
-                <Lock className="w-2.5 h-2.5" />
-                <span>
-                  {system.requireMfa ? t('trailer.mfaRequired') : t('trailer.mfaOptional')}
-                </span>
-              </span>
-              {mfaMethods.length > 0 ? (
-                mfaMethods.map((methodLabel) => (
+            <div
+              className="flex flex-wrap items-center justify-end gap-1.5"
+              title={system.requireMfa ? t('trailer.mfaRequired') : t('trailer.mfaOptional')}
+            >
+              {mfaCards.length > 0 ? (
+                mfaCards.map((card) => (
                   <span
-                    key={methodLabel}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px] text-slate-700 dark:text-slate-300"
+                    key={card.key}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold ${mfaCardClass}`}
                   >
-                    {methodLabel}
+                    {card.icon}
+                    <span>{card.label}</span>
                   </span>
                 ))
               ) : (
@@ -199,7 +282,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
 
           {/* Client ID */}
           {system.clientId && (
-            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Tag className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                 <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
@@ -212,9 +295,11 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
             </div>
           )}
         </>
-      ) : (
-        <div className="px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400">
-          {t('trailer.awaitingSystem')}
+          ) : (
+            <div className="px-3.5 py-2 text-xs text-slate-500 dark:text-slate-400">
+              {t('trailer.awaitingSystem')}
+            </div>
+          )}
         </div>
       )}
     </section>

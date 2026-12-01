@@ -826,10 +826,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </main>
 
           <footer className="w-full px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex items-center gap-3">
-              <span>{platformName}</span>
-              <VersionBadge version={platformVersion} />
-            </div>
+            <VersionBadge version={platformVersion} />
             <span>© {copyrightYear}, {companyName}</span>
           </footer>
         </div>

@@ -1032,7 +1032,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                                 <div className="text-xs font-bold text-white truncate">
                                   {acc.displayName}
                                 </div>
-                                <div className="text-[11px] font-mono text-slate-400 truncate">
+                                <div className="text-[11px] font-mono font-medium text-white truncate">
                                   {acc.loginIdentifier}
                                 </div>
                                 <div className="text-[10px] font-mono text-slate-400 truncate">
@@ -1329,10 +1329,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         </main>
 
         <footer className="w-full px-6 py-4 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex items-center gap-3">
-            <span>{platformName} · {t('token.standaloneFooter')}</span>
-            <VersionBadge version={platformVersion} />
-          </div>
+          <VersionBadge version={platformVersion} />
           <span>© {copyrightYear}, {companyName}</span>
         </footer>
       </div>
