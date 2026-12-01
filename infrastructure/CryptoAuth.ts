@@ -1,11 +1,11 @@
 /**
  * File: CryptoAuth.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Criptografia de senhas/segredos, chaves RSA JWKS, emissão/validação de JWT e TOTP 2FA.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
@@ -23,7 +23,8 @@ import {
 } from 'jose';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
-import { db, type SystemRow, type UserRow } from './Db.ts';
+import { db, type SystemRow, type UserRow } from './Database.ts';
+import { ClaimValueType, SigningAlgorithm } from './Enums.ts';
 import { getPlatformSettings } from './Settings.ts';
 
 const MASTER_SECRET = process.env.IAM_MASTER_SECRET || 'smarties-gate-edge-master-secret-2026-dev-32b';
@@ -169,7 +170,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
   otpauthUri: string;
   qrSvg: string;
 }> {
-  const issuerName = getPlatformSettings().platformName || 'Identity Provider';
+  const issuerName = getPlatformSettings().platformName || 'Secure Identity Gate';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     label: email,
@@ -194,7 +195,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
 export function verifyTotpToken(secretBase32: string, code: string): boolean {
   const cleanCode = code.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return false;
-  const issuerName = getPlatformSettings().platformName || 'Identity Provider';
+  const issuerName = getPlatformSettings().platformName || 'Secure Identity Gate';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     algorithm: 'SHA1',
@@ -259,11 +260,11 @@ export function resolveUserSystemClaims(userId: string, systemId: string): Resol
     rolesSet.add(r.role_name);
     if (r.perm_code) permsSet.add(r.perm_code);
     if (r.claim_key && r.claim_value !== null) {
-      if (r.value_type === 'number') {
+      if (r.value_type === ClaimValueType.NUMBER) {
         customClaims[r.claim_key] = Number(r.claim_value);
-      } else if (r.value_type === 'boolean') {
+      } else if (r.value_type === ClaimValueType.BOOLEAN) {
         customClaims[r.claim_key] = r.claim_value === 'true';
-      } else if (r.value_type === 'json') {
+      } else if (r.value_type === ClaimValueType.JSON) {
         try {
           customClaims[r.claim_key] = JSON.parse(r.claim_value);
         } catch {
@@ -334,7 +335,7 @@ export async function issueSystemJwt(params: {
 
   const activeIssuer = getJwtIssuer();
   let token: string;
-  if (system.signing_alg === 'HS256') {
+  if (system.signing_alg === SigningAlgorithm.HS256) {
     const secretBytes = new TextEncoder().encode(system.hs256_secret);
     token = await new SignJWT(payload)
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -379,7 +380,7 @@ export async function verifyIncomingJwt(token: string): Promise<VerifiedJwtConte
 
     const activeIssuer = getJwtIssuer();
     let verifiedPayload: Record<string, unknown>;
-    if (header.alg === 'HS256' && system.signing_alg === 'HS256') {
+    if (header.alg === SigningAlgorithm.HS256 && system.signing_alg === SigningAlgorithm.HS256) {
       const secretBytes = new TextEncoder().encode(system.hs256_secret);
       const result = await jwtVerify(token, secretBytes, {
         issuer: activeIssuer,

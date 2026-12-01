@@ -10,7 +10,7 @@
  */
 
 import React, { useId } from 'react';
-import type { SystemHealthLevel } from '../hooks/UseSystemHealth';
+import { SystemHealthLevel } from '../hooks/UseSystemHealth';
 import type { LatencyTrendPoint } from '../domains/Identity';
 
 interface LatencySparklineProps {
@@ -19,10 +19,10 @@ interface LatencySparklineProps {
 }
 
 const COLOR_MAP: Record<SystemHealthLevel, string> = {
-  healthy: '#34d399',
-  degraded: '#fbbf24',
-  critical: '#f87171',
-  loading: '#64748b',
+  [SystemHealthLevel.HEALTHY]: '#34d399',
+  [SystemHealthLevel.DEGRADED]: '#fbbf24',
+  [SystemHealthLevel.CRITICAL]: '#f87171',
+  [SystemHealthLevel.LOADING]: '#64748b',
 };
 
 export const LatencySparkline: React.FC<LatencySparklineProps> = ({ points, level }) => {

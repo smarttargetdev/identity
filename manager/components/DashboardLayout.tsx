@@ -40,9 +40,12 @@ import {
   Bug,
   PanelLeftClose,
   PanelLeftOpen,
+  CalendarDays,
+  Mail,
+  ClipboardList,
 } from 'lucide-react';
-import type { OverviewSection } from './OverviewTelemetry';
-import type { SettingsSection } from './SystemSettings';
+import { OverviewSection } from './OverviewTelemetry';
+import { SettingsSection } from './SystemSettings';
 import { ConsoleHeader } from './ConsoleHeader';
 import { VersionBadge } from './VersionBadge';
 import { useLocale } from '../hooks/UseLocale';
@@ -50,22 +53,55 @@ import type { I18nKey } from '../libraries/I18n';
 import type { SystemHealthState } from '../hooks/UseSystemHealth';
 import type { AuthSessionState, DiagnosticHeaders, PlatformVersionInfo } from '../domains/Identity';
 
-export type NavTab =
-  | OverviewSection
-  | 'identities'
-  | 'systems'
-  | 'users'
-  | 'rbac'
-  | 'audit-logs'
-  | SettingsSection
-  | 'idps'
-  | 'graphql'
-  | 'get-token'
-  | 'compliance'
-  | 'profile';
+export enum NavTab {
+  OVERVIEW = 'overview',
+  OVERVIEW_STATS = 'overview-stats',
+  OVERVIEW_TREND = 'overview-trend',
+  OVERVIEW_HTTP = 'overview-http',
+  OVERVIEW_EDGE = 'overview-edge',
+  OVERVIEW_HEALTH = 'overview-health',
+  OVERVIEW_ALERTS = 'overview-alerts',
+  OVERVIEW_AUDIT = 'overview-audit',
+  IDENTITIES = 'identities',
+  SYSTEMS = 'systems',
+  USERS = 'users',
+  RBAC = 'rbac',
+  AUDIT_LOGS = 'audit-logs',
+  SETTINGS = 'settings',
+  SETTINGS_ENVIRONMENT = 'settings-environment',
+  SETTINGS_PLATFORM = 'settings-platform',
+  SETTINGS_INFRA = 'settings-infra',
+  SETTINGS_AUTH = 'settings-auth',
+  SETTINGS_EDGE = 'settings-edge',
+  SETTINGS_COMPLIANCE = 'settings-compliance',
+  SETTINGS_ERRORS = 'settings-errors',
+  IDPS = 'idps',
+  GRAPHQL = 'graphql',
+  GET_TOKEN = 'get-token',
+  CALENDAR = 'calendar',
+  GMAIL = 'gmail',
+  FORMS = 'forms',
+  COMPLIANCE = 'compliance',
+  PROFILE = 'profile',
+}
 
-export type IdentitySubTab = 'systems' | 'users';
-export type ToastVariant = 'success' | 'error' | 'warning';
+export enum IdentitySubTab {
+  SYSTEMS = 'systems',
+  USERS = 'users',
+}
+
+export enum ToastVariant {
+  SUCCESS = 'success',
+  ERROR = 'error',
+  WARNING = 'warning',
+}
+
+enum NavGroup {
+  ADMIN = 'admin',
+  INFRA = 'infra',
+  WORKSPACE = 'workspace',
+  SELF = 'self',
+}
 
 export interface DashboardToastState {
   id: number;
@@ -76,72 +112,85 @@ export interface DashboardToastState {
 export const NAV_ITEMS: Array<{
   id: NavTab;
   labelKey: I18nKey;
-  group: 'admin' | 'infra' | 'self';
+  group: NavGroup;
   icon: React.ComponentType<{ className?: string }>;
   adminOnly?: boolean;
   requiredPermission?: string;
 }> = [
-  { id: 'overview', labelKey: 'nav.overview', group: 'admin', icon: Activity },
-  { id: 'identities', labelKey: 'nav.identities', group: 'admin', icon: Fingerprint },
-  { id: 'rbac', labelKey: 'nav.rbac', group: 'admin', icon: Shield },
+  { id: NavTab.OVERVIEW, labelKey: 'nav.overview', group: NavGroup.ADMIN, icon: Activity },
+  { id: NavTab.IDENTITIES, labelKey: 'nav.identities', group: NavGroup.ADMIN, icon: Fingerprint },
+  { id: NavTab.RBAC, labelKey: 'nav.rbac', group: NavGroup.ADMIN, icon: Shield },
   {
-    id: 'audit-logs',
+    id: NavTab.AUDIT_LOGS,
     labelKey: 'nav.auditLogs',
-    group: 'admin',
+    group: NavGroup.ADMIN,
     icon: ScrollText,
     requiredPermission: 'iam:audit:read',
   },
-  { id: 'settings', labelKey: 'nav.settings', group: 'admin', icon: Settings, adminOnly: true },
-  { id: 'idps', labelKey: 'nav.idps', group: 'infra', icon: Globe },
-  { id: 'graphql', labelKey: 'nav.graphql', group: 'infra', icon: Code2 },
-  { id: 'get-token', labelKey: 'nav.getToken', group: 'infra', icon: KeyRound },
-  { id: 'compliance', labelKey: 'nav.compliance', group: 'self', icon: FileCheck2 },
-  { id: 'profile', labelKey: 'nav.profile', group: 'self', icon: UserCircle2 },
+  { id: NavTab.SETTINGS, labelKey: 'nav.settings', group: NavGroup.ADMIN, icon: Settings, adminOnly: true },
+  { id: NavTab.IDPS, labelKey: 'nav.idps', group: NavGroup.INFRA, icon: Globe },
+  { id: NavTab.GRAPHQL, labelKey: 'nav.graphql', group: NavGroup.INFRA, icon: Code2 },
+  { id: NavTab.GET_TOKEN, labelKey: 'nav.getToken', group: NavGroup.INFRA, icon: KeyRound },
+  { id: NavTab.CALENDAR, labelKey: 'nav.calendar', group: NavGroup.WORKSPACE, icon: CalendarDays },
+  { id: NavTab.GMAIL, labelKey: 'nav.gmail', group: NavGroup.WORKSPACE, icon: Mail },
+  { id: NavTab.FORMS, labelKey: 'nav.forms', group: NavGroup.WORKSPACE, icon: ClipboardList },
+  { id: NavTab.COMPLIANCE, labelKey: 'nav.compliance', group: NavGroup.SELF, icon: FileCheck2 },
+  { id: NavTab.PROFILE, labelKey: 'nav.profile', group: NavGroup.SELF, icon: UserCircle2 },
 ];
 
 export const IDENTITIES_SUBMENUS: Array<{
   id: IdentitySubTab;
+  navTab: NavTab;
   labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
   requiredPermission?: string;
 }> = [
-  { id: 'systems', labelKey: 'nav.sub.systems', icon: AppWindow },
-  { id: 'users', labelKey: 'nav.sub.users', icon: Users, requiredPermission: 'iam:users:read' },
+  { id: IdentitySubTab.SYSTEMS, navTab: NavTab.SYSTEMS, labelKey: 'nav.sub.systems', icon: AppWindow },
+  {
+    id: IdentitySubTab.USERS,
+    navTab: NavTab.USERS,
+    labelKey: 'nav.sub.users',
+    icon: Users,
+    requiredPermission: 'iam:users:read',
+  },
 ];
 
 export const SETTINGS_SUBMENUS: Array<{
-  id: Exclude<SettingsSection, 'settings'>;
+  id: Exclude<SettingsSection, SettingsSection.SETTINGS>;
+  navTab: NavTab;
   labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'settings-environment', labelKey: 'nav.sub.settingsEnv', icon: Server },
-  { id: 'settings-platform', labelKey: 'nav.sub.settingsPlatform', icon: Globe },
-  { id: 'settings-infra', labelKey: 'nav.sub.settingsInfra', icon: Code2 },
-  { id: 'settings-auth', labelKey: 'nav.sub.settingsAuth', icon: Lock },
-  { id: 'settings-edge', labelKey: 'nav.sub.settingsEdge', icon: Database },
-  { id: 'settings-compliance', labelKey: 'nav.sub.settingsCompliance', icon: ShieldCheck },
-  { id: 'settings-errors', labelKey: 'nav.sub.settingsErrors', icon: Bug },
+  { id: SettingsSection.SETTINGS_ENVIRONMENT, navTab: NavTab.SETTINGS_ENVIRONMENT, labelKey: 'nav.sub.settingsEnv', icon: Server },
+  { id: SettingsSection.SETTINGS_PLATFORM, navTab: NavTab.SETTINGS_PLATFORM, labelKey: 'nav.sub.settingsPlatform', icon: Globe },
+  { id: SettingsSection.SETTINGS_INFRA, navTab: NavTab.SETTINGS_INFRA, labelKey: 'nav.sub.settingsInfra', icon: Code2 },
+  { id: SettingsSection.SETTINGS_AUTH, navTab: NavTab.SETTINGS_AUTH, labelKey: 'nav.sub.settingsAuth', icon: Lock },
+  { id: SettingsSection.SETTINGS_EDGE, navTab: NavTab.SETTINGS_EDGE, labelKey: 'nav.sub.settingsEdge', icon: Database },
+  { id: SettingsSection.SETTINGS_COMPLIANCE, navTab: NavTab.SETTINGS_COMPLIANCE, labelKey: 'nav.sub.settingsCompliance', icon: ShieldCheck },
+  { id: SettingsSection.SETTINGS_ERRORS, navTab: NavTab.SETTINGS_ERRORS, labelKey: 'nav.sub.settingsErrors', icon: Bug },
 ];
 
 export const OVERVIEW_SUBMENUS: Array<{
   id: OverviewSection;
+  navTab: NavTab;
   labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
   requiredPermission?: string;
 }> = [
-  { id: 'overview-stats', labelKey: 'nav.sub.overviewStats', icon: Users },
-  { id: 'overview-trend', labelKey: 'nav.sub.overviewTrend', icon: TrendingUp },
-  { id: 'overview-http', labelKey: 'nav.sub.overviewHttp', icon: ServerCrash },
-  { id: 'overview-edge', labelKey: 'nav.sub.overviewEdge', icon: Zap },
-  { id: 'overview-health', labelKey: 'nav.sub.overviewHealth', icon: History },
-  { id: 'overview-alerts', labelKey: 'nav.sub.overviewAlerts', icon: AlertOctagon, requiredPermission: 'iam:audit:read' },
-  { id: 'overview-audit', labelKey: 'nav.sub.overviewAudit', icon: ScrollText, requiredPermission: 'iam:audit:read' },
+  { id: OverviewSection.OVERVIEW_STATS, navTab: NavTab.OVERVIEW_STATS, labelKey: 'nav.sub.overviewStats', icon: Users },
+  { id: OverviewSection.OVERVIEW_TREND, navTab: NavTab.OVERVIEW_TREND, labelKey: 'nav.sub.overviewTrend', icon: TrendingUp },
+  { id: OverviewSection.OVERVIEW_HTTP, navTab: NavTab.OVERVIEW_HTTP, labelKey: 'nav.sub.overviewHttp', icon: ServerCrash },
+  { id: OverviewSection.OVERVIEW_EDGE, navTab: NavTab.OVERVIEW_EDGE, labelKey: 'nav.sub.overviewEdge', icon: Zap },
+  { id: OverviewSection.OVERVIEW_HEALTH, navTab: NavTab.OVERVIEW_HEALTH, labelKey: 'nav.sub.overviewHealth', icon: History },
+  { id: OverviewSection.OVERVIEW_ALERTS, navTab: NavTab.OVERVIEW_ALERTS, labelKey: 'nav.sub.overviewAlerts', icon: AlertOctagon, requiredPermission: 'iam:audit:read' },
+  { id: OverviewSection.OVERVIEW_AUDIT, navTab: NavTab.OVERVIEW_AUDIT, labelKey: 'nav.sub.overviewAudit', icon: ScrollText, requiredPermission: 'iam:audit:read' },
 ];
 
-const GROUP_LABEL_KEYS: Record<'admin' | 'infra' | 'self', I18nKey> = {
-  admin: 'nav.group.admin',
-  infra: 'nav.group.infra',
-  self: 'nav.group.self',
+const GROUP_LABEL_KEYS: Record<NavGroup, I18nKey> = {
+  [NavGroup.ADMIN]: 'nav.group.admin',
+  [NavGroup.INFRA]: 'nav.group.infra',
+  [NavGroup.WORKSPACE]: 'nav.group.workspace',
+  [NavGroup.SELF]: 'nav.group.self',
 };
 
 interface DashboardLayoutProps {
@@ -208,26 +257,26 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const [isExpandedView, setIsExpandedView] = useState(false);
 
   const breadcrumb = useMemo(() => {
-    const overviewSub = OVERVIEW_SUBMENUS.find((s) => s.id === activeTab);
+    const overviewSub = OVERVIEW_SUBMENUS.find((s) => s.navTab === activeTab);
     if (overviewSub) {
-      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.overview'), detail: t(overviewSub.labelKey) };
+      return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.overview'), detail: t(overviewSub.labelKey) };
     }
-    const identitySub = IDENTITIES_SUBMENUS.find((s) => s.id === activeTab);
+    const identitySub = IDENTITIES_SUBMENUS.find((s) => s.navTab === activeTab);
     if (identitySub) {
-      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.identities'), detail: t(identitySub.labelKey) };
+      return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.identities'), detail: t(identitySub.labelKey) };
     }
-    const settingsSub = SETTINGS_SUBMENUS.find((s) => s.id === activeTab);
+    const settingsSub = SETTINGS_SUBMENUS.find((s) => s.navTab === activeTab);
     if (settingsSub) {
-      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.settings'), detail: t(settingsSub.labelKey) };
+      return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.settings'), detail: t(settingsSub.labelKey) };
     }
-    if (activeTab === 'settings') {
-      return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.settings'), detail: t('nav.sub.settingsEnv') };
+    if (activeTab === NavTab.SETTINGS) {
+      return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.settings'), detail: t('nav.sub.settingsEnv') };
     }
     const navItem = NAV_ITEMS.find((i) => i.id === activeTab);
     if (navItem) {
       return { group: t(GROUP_LABEL_KEYS[navItem.group]), section: t(navItem.labelKey), detail: null };
     }
-    return { group: t(GROUP_LABEL_KEYS.admin), section: t('nav.overview'), detail: null };
+    return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.overview'), detail: null };
   }, [activeTab, t]);
 
   const selectMenuTab = (tab: NavTab) => {
@@ -242,21 +291,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       <div>
         {!collapsed && (
           <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">
-            {t(GROUP_LABEL_KEYS.admin)}
+            {t(GROUP_LABEL_KEYS[NavGroup.ADMIN])}
           </div>
         )}
         <div className="space-y-0.5">
           {NAV_ITEMS.filter(
-            (i) => i.group === 'admin' && (!i.adminOnly || isSuperAdmin) && hasPermission(i.requiredPermission)
+            (i) => i.group === NavGroup.ADMIN && (!i.adminOnly || isSuperAdmin) && hasPermission(i.requiredPermission)
           ).map((item) => {
             const Icon = item.icon;
             const itemLabel = t(item.labelKey);
-            const isOverviewGroup = item.id === 'overview';
-            const isIdentitiesGroup = item.id === 'identities';
-            const isSettingsGroup = item.id === 'settings';
+            const isOverviewGroup = item.id === NavTab.OVERVIEW;
+            const isIdentitiesGroup = item.id === NavTab.IDENTITIES;
+            const isSettingsGroup = item.id === NavTab.SETTINGS;
             const isOverviewChildActive = isOverviewGroup && activeTab.startsWith('overview-');
             const isIdentitiesChildActive =
-              isIdentitiesGroup && (activeTab === 'systems' || activeTab === 'users');
+              isIdentitiesGroup && (activeTab === NavTab.SYSTEMS || activeTab === NavTab.USERS);
             const isSettingsChildActive = isSettingsGroup && activeTab.startsWith('settings-');
             const isActive =
               activeTab === item.id ||
@@ -269,7 +318,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        selectMenuTab('overview');
+                        selectMenuTab(NavTab.OVERVIEW);
                         onExpandOverviewMenu();
                       }}
                       title={itemLabel}
@@ -319,12 +368,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       {OVERVIEW_SUBMENUS.filter((sub) => hasPermission(sub.requiredPermission)).map((sub) => {
                         const SubIcon = sub.icon;
                         const subLabel = t(sub.labelKey);
-                        const isSubActive = activeTab === sub.id;
+                        const isSubActive = activeTab === sub.navTab;
                         return (
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => selectMenuTab(sub.id)}
+                            onClick={() => selectMenuTab(sub.navTab)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                               isSubActive
                                 ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
@@ -354,12 +403,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     {visibleIdentitySubs.map((sub) => {
                       const SubIcon = sub.icon;
                       const subLabel = t(sub.labelKey);
-                      const isSubActive = activeTab === sub.id;
+                      const isSubActive = activeTab === sub.navTab;
                       return (
                         <button
                           key={sub.id}
                           type="button"
-                          onClick={() => selectMenuTab(sub.id)}
+                          onClick={() => selectMenuTab(sub.navTab)}
                           title={subLabel}
                           aria-label={subLabel}
                           className={`w-full flex items-center justify-center px-2 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
@@ -386,7 +435,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       type="button"
                       onClick={() => {
                         if (!isIdentitiesChildActive) {
-                          selectMenuTab(visibleIdentitySubs[0]?.id ?? 'systems');
+                          selectMenuTab(visibleIdentitySubs[0]?.navTab ?? NavTab.SYSTEMS);
                         }
                         onExpandIdentitiesMenu();
                       }}
@@ -433,12 +482,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       {visibleIdentitySubs.map((sub) => {
                         const SubIcon = sub.icon;
                         const subLabel = t(sub.labelKey);
-                        const isSubActive = activeTab === sub.id;
+                        const isSubActive = activeTab === sub.navTab;
                         return (
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => selectMenuTab(sub.id)}
+                            onClick={() => selectMenuTab(sub.navTab)}
                             title={subLabel}
                             className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                               isSubActive
@@ -471,7 +520,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                       type="button"
                       onClick={() => {
                         if (collapsed || !isSettingsChildActive) {
-                          selectMenuTab(SETTINGS_SUBMENUS[0].id);
+                          selectMenuTab(SETTINGS_SUBMENUS[0].navTab);
                         }
                         onExpandSettingsMenu();
                       }}
@@ -523,13 +572,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                         const SubIcon = sub.icon;
                         const subLabel = t(sub.labelKey);
                         const isSubActive =
-                          activeTab === sub.id ||
-                          (activeTab === 'settings' && sub.id === 'settings-environment');
+                          activeTab === sub.navTab ||
+                          (activeTab === NavTab.SETTINGS && sub.id === SettingsSection.SETTINGS_ENVIRONMENT);
                         return (
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => selectMenuTab(sub.id)}
+                            onClick={() => selectMenuTab(sub.navTab)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                               isSubActive
                                 ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
@@ -578,10 +627,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
       <div className={collapsed ? 'border-t border-slate-200 dark:border-slate-800/70 pt-3' : ''}>
         {!collapsed && (
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS.infra)}</div>
+          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS[NavGroup.INFRA])}</div>
         )}
         <div className="space-y-0.5">
-          {NAV_ITEMS.filter((i) => i.group === 'infra').map((item) => {
+          {NAV_ITEMS.filter((i) => i.group === NavGroup.INFRA).map((item) => {
             const Icon = item.icon;
             const itemLabel = t(item.labelKey);
             const isActive = activeTab === item.id;
@@ -612,10 +661,44 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
       <div className={collapsed ? 'border-t border-slate-200 dark:border-slate-800/70 pt-3' : ''}>
         {!collapsed && (
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS.self)}</div>
+          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS[NavGroup.WORKSPACE])}</div>
         )}
         <div className="space-y-0.5">
-          {NAV_ITEMS.filter((i) => i.group === 'self').map((item) => {
+          {NAV_ITEMS.filter((i) => i.group === NavGroup.WORKSPACE).map((item) => {
+            const Icon = item.icon;
+            const itemLabel = t(item.labelKey);
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectMenuTab(item.id)}
+                title={itemLabel}
+                aria-label={itemLabel}
+                className={`w-full flex items-center cursor-pointer ${
+                  collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-2.5 py-2'
+                } rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
+                  isActive
+                    ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white border border-[#F6821F]/40'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-transparent'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#F6821F]' : 'text-slate-400'}`} />
+                  {!collapsed && <span className="truncate">{itemLabel}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={collapsed ? 'border-t border-slate-200 dark:border-slate-800/70 pt-3' : ''}>
+        {!collapsed && (
+          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-500">{t(GROUP_LABEL_KEYS[NavGroup.SELF])}</div>
+        )}
+        <div className="space-y-0.5">
+          {NAV_ITEMS.filter((i) => i.group === NavGroup.SELF).map((item) => {
             const Icon = item.icon;
             const itemLabel = t(item.labelKey);
             const isActive = activeTab === item.id;
@@ -740,17 +823,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               className={`mt-4 px-4 py-2.5 rounded-md border flex items-center justify-between gap-3 text-xs ${
                 isExpandedView ? 'mx-auto max-w-[1312px] w-[calc(100%-3rem)]' : 'mx-4 sm:mx-6'
               } ${
-                toast.variant === 'error'
+                toast.variant === ToastVariant.ERROR
                   ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/60 dark:border-red-700/70 dark:text-red-100'
-                  : toast.variant === 'warning'
+                  : toast.variant === ToastVariant.WARNING
                     ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/60 dark:border-amber-600/70 dark:text-amber-100'
                     : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-700/70 dark:text-emerald-100'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                {toast.variant === 'error' ? (
+                {toast.variant === ToastVariant.ERROR ? (
                   <AlertOctagon className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" />
-                ) : toast.variant === 'warning' ? (
+                ) : toast.variant === ToastVariant.WARNING ? (
                   <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
                 ) : (
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />

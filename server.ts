@@ -21,7 +21,13 @@ import {
   type IdentityProviderRow,
   type SystemRow,
   type UserRow,
-} from './server/Db.ts';
+} from './infrastructure/Database.ts';
+import {
+  AuditStatus,
+  EdgeCacheStatus,
+  MfaChallengeMethod,
+  getExecutionEnvironmentDescription,
+} from './infrastructure/Enums.ts';
 import {
   decryptSecret,
   ensureRsaKeys,
@@ -33,7 +39,7 @@ import {
   verifyIncomingJwt,
   verifyPassword,
   verifyTotpToken,
-} from './server/CryptoAuth.ts';
+} from './infrastructure/CryptoAuth.ts';
 import {
   buildEdgeCacheKey,
   computeEffectiveCacheTtl,
@@ -42,19 +48,19 @@ import {
   getKvUserPermVersion,
   recordEdgeCacheOutcome,
   setEdgeCached,
-} from './server/EdgeCache.ts';
-import { graphqlHandler } from './server/Graphql.ts';
+} from './infrastructure/EdgeCache.ts';
+import { graphqlHandler } from './infrastructure/Graphql.ts';
 import {
   recordStructuredAudit,
   recordSystemException,
   sseTelemetryHandler,
-} from './server/Telemetry.ts';
+} from './infrastructure/Telemetry.ts';
 import {
   createCloudflareBundleZip,
   getCloudflareBundleFiles,
   getInfraBundleFilename,
-} from './server/CloudflareExport.ts';
-import { getPlatformSettings, getPublicPlatformConfig } from './server/Settings.ts';
+} from './infrastructure/Cloudflare.ts';
+import { getPlatformSettings, getPublicPlatformConfig } from './infrastructure/Settings.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const failedLoginTracker = new Map<string, { count: number; resetAt: number }>();
@@ -96,7 +102,7 @@ function getAppUrl(req: express.Request): string {
 function getSystemBySlugOrId(identifier?: string): SystemRow | undefined {
   dbStats.totalReads += 1;
   if (!identifier) {
-    return db.prepare("SELECT * FROM systems WHERE slug = 'identity-provider' AND status = 'active'").get() as
+    return db.prepare("SELECT * FROM systems WHERE slug = 'secure-identity-gate' AND status = 'active'").get() as
       | SystemRow
       | undefined;
   }
@@ -125,7 +131,7 @@ function createSessionAndAudit(params: {
     jti,
     authMethod,
     maskIp(req.ip),
-    String(req.headers['user-agent'] || 'IdentityProviderClient/1.0').slice(0, 120),
+    String(req.headers['user-agent'] || 'SecureIdentityGateClient/1.0').slice(0, 120),
     expiresAt,
     now
   );
@@ -158,7 +164,9 @@ async function startServer() {
       engine: 'sqlite-wal',
       d1Ready: true,
       environment: settings.executionEnvironment,
+      environmentLabel: getExecutionEnvironmentDescription(settings.executionEnvironment),
       platformName: settings.platformName,
+      namespace: settings.platformNamespace,
       timestamp: new Date().toISOString(),
     });
   });
@@ -254,7 +262,7 @@ async function startServer() {
         action: 'AUTH_RATE_LIMIT_EXCEEDED',
         resourceType: 'session',
         resourceId: normalizedEmail,
-        status: 'denied',
+        status: AuditStatus.DENIED,
         durationMs: performance.now() - started,
         ip: req.ip,
         details: { maxLoginAttempts: settings.maxLoginAttempts },
@@ -291,7 +299,7 @@ async function startServer() {
         action: 'AUTH_LOGIN_FAILED',
         resourceType: 'session',
         resourceId: system.slug,
-        status: 'denied',
+        status: AuditStatus.DENIED,
         durationMs: performance.now() - started,
         ip: req.ip,
         details: { attempt: nextCount, maxAttempts: settings.maxLoginAttempts },
@@ -345,7 +353,7 @@ async function startServer() {
         action: 'AUTH_MFA_CHALLENGE_ISSUED',
         resourceType: 'mfa_challenge',
         resourceId: mfaToken.slice(0, 12),
-        status: 'success',
+        status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
         details: { availableMethods },
@@ -380,7 +388,7 @@ async function startServer() {
       action: 'AUTH_JWT_ISSUED',
       resourceType: 'session',
       resourceId: issued.jti,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: req.ip,
       details: { ttlSeconds: system.jwt_ttl_seconds, alg: system.signing_alg, roles: issued.resolved.roles },
@@ -423,7 +431,7 @@ async function startServer() {
         action: 'AUTH_SELF_REGISTER_BLOCKED',
         resourceType: 'user',
         resourceId: 'self-register',
-        status: 'denied',
+        status: AuditStatus.DENIED,
         durationMs: performance.now() - started,
         ip: req.ip,
         details: { reason: 'Public user registration is disabled on login' },
@@ -496,7 +504,7 @@ async function startServer() {
       action: 'AUTH_SELF_REGISTERED',
       resourceType: 'user',
       resourceId: userId,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: req.ip,
     });
@@ -543,7 +551,7 @@ async function startServer() {
       action: 'MFA_LOGIN_SMS_SENT',
       resourceType: 'mfa_challenge',
       resourceId: mfaToken.slice(0, 12),
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: req.ip,
     });
 
@@ -560,7 +568,7 @@ async function startServer() {
     const started = performance.now();
     const { mfaToken, method, code } = (req.body || {}) as {
       mfaToken?: string;
-      method?: 'totp' | 'sms' | 'backup_code';
+      method?: MfaChallengeMethod;
       code?: string;
     };
 
@@ -627,7 +635,7 @@ async function startServer() {
         action: 'AUTH_MFA_VERIFY_FAILED',
         resourceType: 'mfa_challenge',
         resourceId: mfaToken.slice(0, 12),
-        status: 'denied',
+        status: AuditStatus.DENIED,
         durationMs: performance.now() - started,
         ip: req.ip,
         details: { method },
@@ -655,7 +663,7 @@ async function startServer() {
       action: 'AUTH_MFA_VERIFIED_JWT_ISSUED',
       resourceType: 'session',
       resourceId: issued.jti,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: req.ip,
       details: { method, amr, ttlSeconds: system.jwt_ttl_seconds },
@@ -791,7 +799,7 @@ async function startServer() {
       action: 'OAUTH_AUTHORIZATION_CODE_ISSUED',
       resourceType: 'oauth_code',
       resourceId: code.slice(0, 12),
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: req.ip,
       details: { pkce: Boolean(codeChallenge), scope },
@@ -875,7 +883,7 @@ async function startServer() {
         action: 'OAUTH_TOKEN_EXCHANGED',
         resourceType: 'token',
         resourceId: issued.jti,
-        status: 'success',
+        status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
         details: { grantType: grant_type, alg: system.signing_alg, ttl: system.jwt_ttl_seconds },
@@ -951,8 +959,8 @@ async function startServer() {
       const hit = getEdgeCached(cacheKey);
       if (hit.hit) {
         const ms = performance.now() - started;
-        recordEdgeCacheOutcome('HIT', ms);
-        res.setHeader('CF-Cache-Status', 'HIT');
+        recordEdgeCacheOutcome(EdgeCacheStatus.HIT, ms);
+        res.setHeader('CF-Cache-Status', EdgeCacheStatus.HIT);
         res.setHeader('X-Cache-TTL-Remaining', String(hit.remainingTtlSeconds ?? effectiveTtl));
         res.setHeader('X-Query-Duration-Ms', ms.toFixed(2));
         res.json(hit.payload);
@@ -983,11 +991,11 @@ async function startServer() {
     const ms = performance.now() - started;
     if (effectiveTtl > 0) {
       setEdgeCached({ key: cacheKey, payload, systemId: jwt.systemId, subjectId: jwt.sub, ttlSeconds: effectiveTtl });
-      recordEdgeCacheOutcome('MISS', ms);
-      res.setHeader('CF-Cache-Status', 'MISS');
+      recordEdgeCacheOutcome(EdgeCacheStatus.MISS, ms);
+      res.setHeader('CF-Cache-Status', EdgeCacheStatus.MISS);
     } else {
-      recordEdgeCacheOutcome('BYPASS', ms);
-      res.setHeader('CF-Cache-Status', 'BYPASS');
+      recordEdgeCacheOutcome(EdgeCacheStatus.BYPASS, ms);
+      res.setHeader('CF-Cache-Status', EdgeCacheStatus.BYPASS);
     }
     res.setHeader('X-Cache-TTL-Remaining', String(effectiveTtl));
     res.setHeader('X-Query-Duration-Ms', ms.toFixed(2));
@@ -1153,7 +1161,7 @@ async function startServer() {
       action: 'IDP_FEDERATED_LOGIN',
       resourceType: 'idp',
       resourceId: providerType,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: req.ip,
       details: { providerType, jitProvisioned, simulation: isSimulation },
@@ -1630,6 +1638,6 @@ startServer().catch((err) => {
     operationOrRoute: 'startServer',
     statusCode: 500,
   });
-  console.error('Failed to start Identity Provider server:', err);
+  console.error('Failed to start Secure Identity Gate server:', err);
   process.exit(1);
 });

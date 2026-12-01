@@ -15,7 +15,7 @@ import { gqlRequest } from '../libraries/GraphqlClient';
 import { InfoTooltip } from './InfoTooltip';
 import { useLocale } from '../hooks/UseLocale';
 import type { I18nKey } from '../libraries/I18n';
-import type { DiagnosticHeaders } from '../domains/Identity';
+import { EdgeCacheStatus, type DiagnosticHeaders } from '../domains/Identity';
 
 interface GraphqlAndCloudflareProps {
   token: string;
@@ -174,7 +174,7 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
 
         {lastDiag && (
           <div className="flex flex-wrap items-center gap-4 px-3.5 py-2.5 bg-[#090D16] border border-slate-800 rounded text-xs font-mono tabular-nums">
-            <span className={lastDiag.cacheStatus === 'HIT' ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
+            <span className={lastDiag.cacheStatus === EdgeCacheStatus.HIT ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
               CF-Cache-Status: {lastDiag.cacheStatus}
             </span>
             <span className="text-slate-400">·</span>

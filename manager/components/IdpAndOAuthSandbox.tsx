@@ -14,12 +14,13 @@ import { Globe, Play, CheckCircle2, KeyRound, Save, X, SlidersHorizontal } from 
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { InfoTooltip } from './InfoTooltip';
 import { useLocale } from '../hooks/UseLocale';
-import type { IamSystem, IdentityProvider } from '../domains/Identity';
+import { ToastVariant } from './DashboardLayout';
+import { MfaChallengeMethod, type IamSystem, type IdentityProvider } from '../domains/Identity';
 
 interface IdpAndOAuthSandboxProps {
   token: string;
   canWriteSystems?: boolean;
-  onNotify: (msg: string, variant?: 'success' | 'error' | 'warning') => void;
+  onNotify: (msg: string, variant?: ToastVariant) => void;
 }
 
 const IDP_QUERY = `
@@ -62,7 +63,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
   const [editingIdp, setEditingIdp] = useState<IdentityProvider | null>(null);
 
   // OAuth 2.0 + PKCE Sandbox State
-  const [sandboxClientId, setSandboxClientId] = useState('cid_identity_provider');
+  const [sandboxClientId, setSandboxClientId] = useState('cid_secure_identity_gate');
   const [sandboxEmail, setSandboxEmail] = useState('administrator@smarttarget.com.br');
   const [sandboxPassword, setSandboxPassword] = useState('Vektor@2026!');
   const [pkceVerifier, setPkceVerifier] = useState('idp_pkce_verifier_demo_99123');
@@ -170,7 +171,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mfaToken: sandboxMfaToken,
-          method: 'totp',
+          method: MfaChallengeMethod.TOTP,
           code: sandboxMfaCode,
         }),
       });

@@ -14,13 +14,14 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const configuredDatabaseId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
+export const db = configuredDatabaseId ? getFirestore(app, configuredDatabaseId) : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
-export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
+export const FIRESTORE_DATABASE_ID = configuredDatabaseId || '(default)';
 
 export enum OperationType {
   CREATE = 'create',
@@ -98,7 +99,10 @@ export const BLUEPRINT_LIMITS = {
   defaultTabMaxLength: 40,
 } as const;
 
-export type ConsoleTheme = 'dark' | 'contrast';
+export enum ConsoleTheme {
+  DARK = 'dark',
+  CONTRAST = 'contrast',
+}
 
 export interface SanitizedConsolePreferenceInput {
   theme: ConsoleTheme;
@@ -117,7 +121,8 @@ export function sanitizeConsolePreferenceInput(input: {
   defaultTab?: string;
   sidebarCollapsed?: boolean;
 }): SanitizedConsolePreferenceInput {
-  const theme: ConsoleTheme = input.theme === 'contrast' ? 'contrast' : 'dark';
+  const theme: ConsoleTheme =
+    input.theme === ConsoleTheme.CONTRAST ? ConsoleTheme.CONTRAST : ConsoleTheme.DARK;
   const normalizedTab = (input.defaultTab || 'overview')
     .trim()
     .toLowerCase()

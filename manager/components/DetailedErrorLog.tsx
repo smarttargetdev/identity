@@ -80,6 +80,12 @@ const CLEAR_SYSTEM_ERROR_LOGS_MUTATION = `
   }
 `;
 
+enum ErrorLogBusyAction {
+  REFRESH = 'refresh',
+  SIMULATE = 'simulate',
+  CLEAR = 'clear',
+}
+
 export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
   token,
   telemetryStreamEnabled = true,
@@ -89,7 +95,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
   const { locale, t } = useLocale();
   const [logs, setLogs] = useState<SystemErrorLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busyAction, setBusyAction] = useState<'refresh' | 'simulate' | 'clear' | null>(null);
+  const [busyAction, setBusyAction] = useState<ErrorLogBusyAction | null>(null);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const onCountChangeRef = useRef(onCountChange);
@@ -221,7 +227,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
   };
 
   const handleRefresh = async () => {
-    setBusyAction('refresh');
+    setBusyAction(ErrorLogBusyAction.REFRESH);
     try {
       await fetchLogs(true);
     } finally {
@@ -230,7 +236,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
   };
 
   const handleSimulateException = async () => {
-    setBusyAction('simulate');
+    setBusyAction(ErrorLogBusyAction.SIMULATE);
     try {
       const { data } = await gqlRequest<{ triggerDiagnosticException: SystemErrorLog }>({
         token,
@@ -252,7 +258,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
   };
 
   const handleClearLogs = async () => {
-    setBusyAction('clear');
+    setBusyAction(ErrorLogBusyAction.CLEAR);
     try {
       const { data } = await gqlRequest<{ clearSystemErrorLogs: number }>({
         token,
@@ -312,7 +318,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium bg-[#090D16] hover:bg-slate-800 disabled:opacity-50 border border-slate-700 text-slate-200 rounded-md transition-colors"
           >
             <Zap className="w-3.5 h-3.5 text-[#F6821F]" />
-            <span>{busyAction === 'simulate' ? t('errors.capturing') : t('errors.simulate')}</span>
+            <span>{busyAction === ErrorLogBusyAction.SIMULATE ? t('errors.capturing') : t('errors.simulate')}</span>
           </button>
           <button
             type="button"
@@ -322,7 +328,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
             title={t('errors.refresh')}
             className="relative group flex items-center justify-center p-1.5 text-[11px] font-medium bg-[#090D16] hover:bg-slate-800 disabled:opacity-50 border border-slate-700 text-slate-200 rounded-md transition-colors"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${busyAction === 'refresh' ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${busyAction === ErrorLogBusyAction.REFRESH ? 'animate-spin' : ''}`} />
             <span
               role="tooltip"
               className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"

@@ -1,16 +1,16 @@
 /**
- * File: CloudflareExport.ts
+ * File: Cloudflare.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Geração de artefatos e pacote ZIP para implantação em Cloudflare Workers, D1 e KV.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
 import JSZip from 'jszip';
-import { D1_SCHEMA_SQL } from './Db.ts';
+import { D1_SCHEMA_SQL } from './Database.ts';
 import { getPlatformSettings, type PlatformSettings } from './Settings.ts';
 
 export interface CloudflareArtifactFile {
@@ -255,7 +255,7 @@ export default {
     // 2. OAuth Token Endpoint on Edge Worker
     if (url.pathname === '/api/oauth/token' && request.method === 'POST') {
       const secret = new TextEncoder().encode(env.JWT_HMAC_FALLBACK);
-      const jwt = await new SignJWT({ sys: 'identity-provider', roles: ['member'] })
+      const jwt = await new SignJWT({ sys: 'secure-identity-gate', roles: ['member'] })
         .setProtectedHeader({ alg: 'HS256' })
         .setIssuer(env.IAM_JWT_ISSUER)
         .setIssuedAt()

@@ -2,38 +2,41 @@
  * File: UseLocale.ts
  * Kind: TypeScript React Hook
  * Container: /manager/hooks
- * Summary: Hook de gerenciamento de idioma (pt-BR / en-US) sincronizado com document.documentElement.lang e localStorage.
- * Version: 1.0.0
+ * Summary: Hook de gerenciamento de idioma (pt-BR, en-US, fr-FR, it-IT, es-ES, de-DE) sincronizado com document.documentElement.lang e localStorage.
+ * Version: 1.1.0
  * Created: 2026-11-28
- * Modified: 2026-11-28
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AppLocale,
   formatDurationHuman,
+  isValidLocale,
   translate,
   translateEnvironment,
-  type AppLocale,
   type I18nKey,
 } from '../libraries/I18n';
+import type { ExecutionEnvironment } from '../domains/Identity';
 
 export const LOCALE_STORAGE_KEY = 'idp_locale_v1';
 const LEGACY_LOCALE_STORAGE_KEY = 'isg_locale_v1';
 const LOCALE_EVENT_NAME = 'idp-locale-change';
 
 export function getStoredLocale(): AppLocale {
-  if (typeof window === 'undefined') return 'pt-BR';
+  if (typeof window === 'undefined') return AppLocale.PT_BR;
   try {
     const saved =
       localStorage.getItem(LOCALE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_LOCALE_STORAGE_KEY);
-    if (saved === 'pt-BR' || saved === 'en-US') {
+    if (isValidLocale(saved)) {
       return saved;
     }
   } catch {
     // Ignore storage read errors
   }
-  return document.documentElement.lang === 'en-US' ? 'en-US' : 'pt-BR';
+  const htmlLang = document.documentElement.lang;
+  return isValidLocale(htmlLang) ? htmlLang : AppLocale.PT_BR;
 }
 
 export function applyLocaleToRoot(locale: AppLocale): void {
@@ -57,13 +60,16 @@ export function useLocale() {
   useEffect(() => {
     const handleLocaleEvent = (ev: Event) => {
       const customEv = ev as CustomEvent<AppLocale>;
-      if (customEv.detail === 'pt-BR' || customEv.detail === 'en-US') {
+      if (isValidLocale(customEv.detail)) {
         setLocaleState(customEv.detail);
       }
     };
 
     const handleStorage = (ev: StorageEvent) => {
-      if (ev.key === LOCALE_STORAGE_KEY && (ev.newValue === 'pt-BR' || ev.newValue === 'en-US')) {
+      if (
+        (ev.key === LOCALE_STORAGE_KEY || ev.key === LEGACY_LOCALE_STORAGE_KEY) &&
+        isValidLocale(ev.newValue)
+      ) {
         setLocaleState(ev.newValue);
         applyLocaleToRoot(ev.newValue);
       }
@@ -89,7 +95,7 @@ export function useLocale() {
   }, []);
 
   const toggleLocale = useCallback(() => {
-    setLocale(locale === 'pt-BR' ? 'en-US' : 'pt-BR');
+    setLocale(locale === AppLocale.PT_BR ? AppLocale.EN_US : AppLocale.PT_BR);
   }, [locale, setLocale]);
 
   const t = useCallback(
@@ -103,14 +109,14 @@ export function useLocale() {
   );
 
   const formatEnvironment = useCallback(
-    (env: string | null | undefined) => translateEnvironment(env, locale),
+    (env: ExecutionEnvironment | number | string | null | undefined) => translateEnvironment(env, locale),
     [locale]
   );
 
   return {
     locale,
-    isPortuguese: locale === 'pt-BR',
-    isEnglish: locale === 'en-US',
+    isPortuguese: locale === AppLocale.PT_BR,
+    isEnglish: locale === AppLocale.EN_US,
     setLocale,
     toggleLocale,
     t,

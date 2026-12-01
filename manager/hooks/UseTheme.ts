@@ -11,15 +11,23 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
-export type ResolvedThemeMode = 'light' | 'dark';
+export enum ThemeMode {
+  LIGHT = 'light',
+  DARK = 'dark',
+  SYSTEM = 'system',
+}
+
+export enum ResolvedThemeMode {
+  LIGHT = 'light',
+  DARK = 'dark',
+}
 
 export const THEME_STORAGE_KEY = 'idp_theme_mode_v1';
 const LEGACY_THEME_STORAGE_KEY = 'isg_theme_mode_v1';
 const THEME_EVENT_NAME = 'idp-theme-change';
 
 function isValidThemeMode(val: string | null): val is ThemeMode {
-  return val === 'light' || val === 'dark' || val === 'system';
+  return val === ThemeMode.LIGHT || val === ThemeMode.DARK || val === ThemeMode.SYSTEM;
 }
 
 export function getSystemPrefersDark(): boolean {
@@ -30,14 +38,14 @@ export function getSystemPrefersDark(): boolean {
 }
 
 export function resolveThemeMode(theme: ThemeMode): ResolvedThemeMode {
-  if (theme === 'system') {
-    return getSystemPrefersDark() ? 'dark' : 'light';
+  if (theme === ThemeMode.SYSTEM) {
+    return getSystemPrefersDark() ? ResolvedThemeMode.DARK : ResolvedThemeMode.LIGHT;
   }
-  return theme;
+  return theme === ThemeMode.LIGHT ? ResolvedThemeMode.LIGHT : ResolvedThemeMode.DARK;
 }
 
 export function getStoredTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return ThemeMode.DARK;
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) ?? localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
     if (isValidThemeMode(saved)) {
@@ -46,15 +54,15 @@ export function getStoredTheme(): ThemeMode {
   } catch {
     // Ignore storage read errors
   }
-  return document.documentElement.classList.contains('light') ? 'light' : 'dark';
+  return document.documentElement.classList.contains('light') ? ThemeMode.LIGHT : ThemeMode.DARK;
 }
 
 export function applyThemeToRoot(theme: ThemeMode): ResolvedThemeMode {
   const resolved = resolveThemeMode(theme);
   if (typeof document === 'undefined') return resolved;
   const root = document.documentElement;
-  root.classList.toggle('dark', resolved === 'dark');
-  root.classList.toggle('light', resolved === 'light');
+  root.classList.toggle('dark', resolved === ResolvedThemeMode.DARK);
+  root.classList.toggle('light', resolved === ResolvedThemeMode.LIGHT);
   root.style.colorScheme = resolved;
   return resolved;
 }
@@ -72,13 +80,13 @@ export function useTheme() {
   useEffect(() => {
     setResolvedTheme(applyThemeToRoot(theme));
 
-    if (theme !== 'system' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    if (theme !== ThemeMode.SYSTEM || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleSystemChange = () => {
-      setResolvedTheme(applyThemeToRoot('system'));
+      setResolvedTheme(applyThemeToRoot(ThemeMode.SYSTEM));
     };
 
     if (typeof mediaQuery.addEventListener === 'function') {
@@ -127,13 +135,13 @@ export function useTheme() {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+    setTheme(resolvedTheme === ResolvedThemeMode.DARK ? ThemeMode.LIGHT : ThemeMode.DARK);
   }, [resolvedTheme, setTheme]);
 
   return {
     theme,
     resolvedTheme,
-    isDark: resolvedTheme === 'dark',
+    isDark: resolvedTheme === ResolvedThemeMode.DARK,
     setTheme,
     toggleTheme,
   };

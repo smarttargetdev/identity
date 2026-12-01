@@ -2,84 +2,61 @@
  * File: LanguageToggle.tsx
  * Kind: TypeScript React
  * Container: /manager/components
- * Summary: Seletor de idioma pt-BR / en-US no cabeçalho com bandeiras do Brasil e dos Estados Unidos.
- * Version: 1.0.0
+ * Summary: Seletor de idioma com 6 localizações (pt-BR, en-US, fr-FR, it-IT, es-ES, de-DE) e bandeiras SVG em /locales.
+ * Version: 2.0.0
  * Created: 2026-11-28
- * Modified: 2026-11-28
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../hooks/UseLocale';
-import type { AppLocale } from '../libraries/I18n';
+import { AppLocale } from '../libraries/I18n';
+import brFlagUrl from '../../locales/BR.svg';
+import usFlagUrl from '../../locales/US.svg';
+import frFlagUrl from '../../locales/FR.svg';
+import itFlagUrl from '../../locales/IT.svg';
+import esFlagUrl from '../../locales/ES.svg';
+import deFlagUrl from '../../locales/DE.svg';
 
 interface LanguageToggleProps {
   className?: string;
 }
 
-const BrazilFlagIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-3' }) => (
-  <svg
-    viewBox="0 0 24 17"
-    className={`${className} rounded-[2px] shadow-xs ring-1 ring-black/10 dark:ring-white/10 shrink-0`}
-    aria-hidden="true"
-  >
-    <rect width="24" height="17" fill="#009B3A" rx="1.5" />
-    <polygon points="12,2.2 21.2,8.5 12,14.8 2.8,8.5" fill="#FEDF00" />
-    <circle cx="12" cy="8.5" r="3.6" fill="#002776" />
-    <path
-      d="M8.7 7.8 C10.8 7.0, 13.4 7.3, 15.3 9.0"
-      fill="none"
-      stroke="#FFFFFF"
-      strokeWidth="0.95"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const UsaFlagIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-3' }) => (
-  <svg
-    viewBox="0 0 24 17"
-    className={`${className} rounded-[2px] shadow-xs ring-1 ring-black/10 dark:ring-white/10 shrink-0`}
-    aria-hidden="true"
-  >
-    <rect width="24" height="17" fill="#FFFFFF" rx="1.5" />
-    <rect y="0" width="24" height="1.31" fill="#B22234" />
-    <rect y="2.62" width="24" height="1.31" fill="#B22234" />
-    <rect y="5.24" width="24" height="1.31" fill="#B22234" />
-    <rect y="7.86" width="24" height="1.31" fill="#B22234" />
-    <rect y="10.48" width="24" height="1.31" fill="#B22234" />
-    <rect y="13.10" width="24" height="1.31" fill="#B22234" />
-    <rect y="15.69" width="24" height="1.31" fill="#B22234" />
-    <rect width="10.6" height="9.17" fill="#3C3B6E" />
-    <g fill="#FFFFFF">
-      <circle cx="2.1" cy="1.8" r="0.55" />
-      <circle cx="5.3" cy="1.8" r="0.55" />
-      <circle cx="8.5" cy="1.8" r="0.55" />
-      <circle cx="3.7" cy="3.6" r="0.55" />
-      <circle cx="6.9" cy="3.6" r="0.55" />
-      <circle cx="2.1" cy="5.4" r="0.55" />
-      <circle cx="5.3" cy="5.4" r="0.55" />
-      <circle cx="8.5" cy="5.4" r="0.55" />
-      <circle cx="3.7" cy="7.2" r="0.55" />
-      <circle cx="6.9" cy="7.2" r="0.55" />
-    </g>
-  </svg>
-);
-
-const LANGUAGE_OPTIONS: Array<{
+const LANGUAGE_OPTIONS: ReadonlyArray<{
   locale: AppLocale;
   nativeLabel: string;
-  FlagIcon: React.FC<{ className?: string }>;
+  flagSrc: string;
 }> = [
   {
-    locale: 'pt-BR',
+    locale: AppLocale.PT_BR,
     nativeLabel: 'Português',
-    FlagIcon: BrazilFlagIcon,
+    flagSrc: brFlagUrl,
   },
   {
-    locale: 'en-US',
+    locale: AppLocale.EN_US,
     nativeLabel: 'English',
-    FlagIcon: UsaFlagIcon,
+    flagSrc: usFlagUrl,
+  },
+  {
+    locale: AppLocale.FR_FR,
+    nativeLabel: 'Français',
+    flagSrc: frFlagUrl,
+  },
+  {
+    locale: AppLocale.IT_IT,
+    nativeLabel: 'Italiano',
+    flagSrc: itFlagUrl,
+  },
+  {
+    locale: AppLocale.ES_ES,
+    nativeLabel: 'Español',
+    flagSrc: esFlagUrl,
+  },
+  {
+    locale: AppLocale.DE_DE,
+    nativeLabel: 'Deutsch',
+    flagSrc: deFlagUrl,
   },
 ];
 
@@ -113,7 +90,6 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ className = '' }
 
   const currentOption =
     LANGUAGE_OPTIONS.find((opt) => opt.locale === locale) ?? LANGUAGE_OPTIONS[0];
-  const ActiveFlag = currentOption.FlagIcon;
 
   return (
     <div ref={containerRef} className={`relative shrink-0 ${className}`.trim()}>
@@ -128,7 +104,12 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ className = '' }
         className="flex items-center justify-center p-2 text-xs font-medium rounded-md border transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 bg-white hover:bg-slate-100 border-slate-300 text-slate-700 dark:bg-[#111827] dark:hover:bg-slate-800 dark:border-slate-700/80 dark:text-slate-200"
       >
         <span className="w-4 h-4 flex items-center justify-center">
-          <ActiveFlag className="w-4 h-3" />
+          <img
+            src={currentOption.flagSrc}
+            alt=""
+            aria-hidden="true"
+            className="w-4 h-3 rounded-[2px] shadow-xs ring-1 ring-black/10 dark:ring-white/10 shrink-0 object-cover"
+          />
         </span>
       </button>
 
@@ -140,7 +121,6 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ className = '' }
         >
           {LANGUAGE_OPTIONS.map((opt) => {
             const selected = opt.locale === locale;
-            const ItemFlag = opt.FlagIcon;
             return (
               <li key={opt.locale} role="option" aria-selected={selected}>
                 <button
@@ -155,7 +135,12 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ className = '' }
                       : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70 font-medium'
                   }`}
                 >
-                  <ItemFlag className="w-4 h-3" />
+                  <img
+                    src={opt.flagSrc}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-4 h-3 rounded-[2px] shadow-xs ring-1 ring-black/10 dark:ring-white/10 shrink-0 object-cover"
+                  />
                   <span>{opt.nativeLabel}</span>
                 </button>
               </li>

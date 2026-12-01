@@ -14,12 +14,13 @@ import { Plus, Trash2, Save, Shield, Edit3, X, KeyRound } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
-import type { IamSystem, Permission, Role } from '../domains/Identity';
+import { ToastVariant } from './DashboardLayout';
+import { ClaimValueType, SigningAlgorithm, type IamSystem, type Permission, type Role } from '../domains/Identity';
 
 interface RbacClaimsManagerProps {
   token: string;
   canWriteRoles?: boolean;
-  onNotify: (msg: string, variant?: 'success' | 'error' | 'warning') => void;
+  onNotify: (msg: string, variant?: ToastVariant) => void;
 }
 
 const RBAC_QUERY = `
@@ -56,7 +57,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
 }) => {
   const { t } = useLocale();
   const [systems, setSystems] = useState<IamSystem[]>([]);
-  const [selectedSystemId, setSelectedSystemId] = useState('identity-provider');
+  const [selectedSystemId, setSelectedSystemId] = useState('secure-identity-gate');
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
@@ -72,7 +73,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const [roleDesc, setRoleDesc] = useState('');
   const [roleIsDefault, setRoleIsDefault] = useState(false);
   const [selectedPermIds, setSelectedPermIds] = useState<string[]>([]);
-  const [claimsDraft, setClaimsDraft] = useState<Array<{ claimKey: string; claimValue: string; valueType: string }>>([]);
+  const [claimsDraft, setClaimsDraft] = useState<Array<{ claimKey: string; claimValue: string; valueType: ClaimValueType }>>([]);
 
   // Create Role / Perm Modal State
   const [newRoleName, setNewRoleName] = useState('');
@@ -128,7 +129,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteRoles) {
-      onNotify(t('rbac.errPermEdit'), 'warning');
+      onNotify(t('rbac.errPermEdit'), ToastVariant.WARNING);
       return;
     }
     if (!editingRoleId) return;
@@ -164,7 +165,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const handleCreatePermission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteRoles) {
-      onNotify(t('rbac.errPermCreatePerm'), 'warning');
+      onNotify(t('rbac.errPermCreatePerm'), ToastVariant.WARNING);
       return;
     }
     if (!newPermCode.trim()) return;
@@ -192,7 +193,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteRoles) {
-      onNotify(t('rbac.errPermCreateRole'), 'warning');
+      onNotify(t('rbac.errPermCreateRole'), ToastVariant.WARNING);
       return;
     }
     if (!newRoleName.trim()) return;
@@ -225,7 +226,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
 
   const handleDeleteRole = async (id: string) => {
     if (!canWriteRoles) {
-      onNotify(t('rbac.errPermDeleteRole'), 'warning');
+      onNotify(t('rbac.errPermDeleteRole'), ToastVariant.WARNING);
       return;
     }
     try {
@@ -250,17 +251,17 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
   const previewJwtPayload = {
     iss: 'https://idp.edge.local',
     sub: 'usr-exemplo-01',
-    aud: currentSystem?.slug || 'identity-provider',
-    sys: currentSystem?.slug || 'identity-provider',
+    aud: currentSystem?.slug || 'secure-identity-gate',
+    sys: currentSystem?.slug || 'secure-identity-gate',
     roles: inspectedRole ? [inspectedRole.name] : [],
     permissions: inspectedRole ? inspectedRole.permissions.map((p) => p.code) : [],
     claims: inspectedRole
       ? Object.fromEntries(
           inspectedRole.claims.map((c) => [
             c.claimKey,
-            c.valueType === 'number'
+            c.valueType === ClaimValueType.NUMBER
               ? Number(c.claimValue)
-              : c.valueType === 'boolean'
+              : c.valueType === ClaimValueType.BOOLEAN
                 ? c.claimValue === 'true'
                 : c.claimValue,
           ])
@@ -483,7 +484,7 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                 <h3 className="text-sm font-semibold text-white">{t('rbac.jwtPreviewTitle')}</h3>
               </div>
               <span className="text-xs font-mono text-slate-400">
-                {currentSystem?.signingAlg || 'RS256'} · exp +{currentSystem?.jwtTtlSeconds || 3600}s
+                {currentSystem?.signingAlg || SigningAlgorithm.RS256} · exp +{currentSystem?.jwtTtlSeconds || 3600}s
               </span>
             </div>
             <pre className="bg-[#090D16] border border-slate-800 rounded-md p-3.5 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">
@@ -698,7 +699,10 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      setClaimsDraft((prev) => [...prev, { claimKey: '', claimValue: '', valueType: 'string' }])
+                      setClaimsDraft((prev) => [
+                        ...prev,
+                        { claimKey: '', claimValue: '', valueType: ClaimValueType.STRING },
+                      ])
                     }
                     className="text-xs text-[#F6821F] hover:underline"
                   >
@@ -734,14 +738,14 @@ export const RbacClaimsManager: React.FC<RbacClaimsManagerProps> = ({
                       value={claim.valueType}
                       onChange={(e) => {
                         const next = [...claimsDraft];
-                        next[idx].valueType = e.target.value;
+                        next[idx].valueType = e.target.value as ClaimValueType;
                         setClaimsDraft(next);
                       }}
                       className="col-span-3 bg-[#090D16] border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-200"
                     >
-                      <option value="string">string</option>
-                      <option value="number">number</option>
-                      <option value="boolean">boolean</option>
+                      <option value={ClaimValueType.STRING}>string</option>
+                      <option value={ClaimValueType.NUMBER}>number</option>
+                      <option value={ClaimValueType.BOOLEAN}>boolean</option>
                     </select>
                     <button
                       type="button"

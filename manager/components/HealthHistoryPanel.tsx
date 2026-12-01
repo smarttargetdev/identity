@@ -21,7 +21,7 @@ import {
 import { InfoTooltip } from './InfoTooltip';
 import { useLocale } from '../hooks/UseLocale';
 import type { I18nKey } from '../libraries/I18n';
-import type { SystemHealthEvent } from '../domains/Identity';
+import { HealthTransitionStatus, type SystemHealthEvent } from '../domains/Identity';
 
 interface HealthHistoryPanelProps {
   events: SystemHealthEvent[];
@@ -29,10 +29,15 @@ interface HealthHistoryPanelProps {
   expanded?: boolean;
 }
 
-type StatusFilter = 'all' | 'critical' | 'degraded' | 'healthy';
+enum HealthStatusFilter {
+  ALL = 'all',
+  CRITICAL = 'critical',
+  DEGRADED = 'degraded',
+  HEALTHY = 'healthy',
+}
 
 const STATUS_META: Record<
-  'healthy' | 'degraded' | 'critical',
+  HealthTransitionStatus,
   {
     labelKey: I18nKey;
     textClass: string;
@@ -41,21 +46,21 @@ const STATUS_META: Record<
     icon: React.ComponentType<{ className?: string }>;
   }
 > = {
-  healthy: {
+  [HealthTransitionStatus.HEALTHY]: {
     labelKey: 'healthPanel.filterHealthy',
     textClass: 'text-emerald-300',
     bgClass: 'bg-emerald-950/50',
     borderClass: 'border-emerald-700/60',
     icon: CheckCircle2,
   },
-  degraded: {
+  [HealthTransitionStatus.DEGRADED]: {
     labelKey: 'healthPanel.filterDegraded',
     textClass: 'text-amber-300',
     bgClass: 'bg-amber-950/50',
     borderClass: 'border-amber-700/60',
     icon: AlertTriangle,
   },
-  critical: {
+  [HealthTransitionStatus.CRITICAL]: {
     labelKey: 'healthPanel.filterCritical',
     textClass: 'text-red-300',
     bgClass: 'bg-red-950/50',
@@ -70,11 +75,13 @@ export const HealthHistoryPanel: React.FC<HealthHistoryPanelProps> = ({
   expanded = false,
 }) => {
   const { locale, t } = useLocale();
-  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [filter, setFilter] = useState<HealthStatusFilter>(HealthStatusFilter.ALL);
 
   const filteredEvents = useMemo(() => {
-    if (filter === 'all') return events;
-    return events.filter((ev) => ev.newStatus === filter || ev.previousStatus === filter);
+    if (filter === HealthStatusFilter.ALL) return events;
+    return events.filter(
+      (ev) => (ev.newStatus as string) === filter || (ev.previousStatus as string | null) === filter
+    );
   }, [events, filter]);
 
   const counts = useMemo(() => {
@@ -82,8 +89,8 @@ export const HealthHistoryPanel: React.FC<HealthHistoryPanelProps> = ({
     let degraded = 0;
     let healthy = 0;
     for (const ev of events) {
-      if (ev.newStatus === 'critical') critical += 1;
-      else if (ev.newStatus === 'degraded') degraded += 1;
+      if (ev.newStatus === HealthTransitionStatus.CRITICAL) critical += 1;
+      else if (ev.newStatus === HealthTransitionStatus.DEGRADED) degraded += 1;
       else healthy += 1;
     }
     return { critical, degraded, healthy };
@@ -112,10 +119,10 @@ export const HealthHistoryPanel: React.FC<HealthHistoryPanelProps> = ({
           </span>
           {(
             [
-              { id: 'all', label: `${t('healthPanel.filterAll')} (${events.length})` },
-              { id: 'critical', label: `${t('healthPanel.filterCritical')} (${counts.critical})` },
-              { id: 'degraded', label: `${t('healthPanel.filterDegraded')} (${counts.degraded})` },
-              { id: 'healthy', label: `${t('healthPanel.filterHealthy')} (${counts.healthy})` },
+              { id: HealthStatusFilter.ALL, label: `${t('healthPanel.filterAll')} (${events.length})` },
+              { id: HealthStatusFilter.CRITICAL, label: `${t('healthPanel.filterCritical')} (${counts.critical})` },
+              { id: HealthStatusFilter.DEGRADED, label: `${t('healthPanel.filterDegraded')} (${counts.degraded})` },
+              { id: HealthStatusFilter.HEALTHY, label: `${t('healthPanel.filterHealthy')} (${counts.healthy})` },
             ] as const
           ).map((opt) => (
             <button
@@ -142,7 +149,7 @@ export const HealthHistoryPanel: React.FC<HealthHistoryPanelProps> = ({
       ) : (
         <div className={`divide-y divide-slate-800/60 ${expanded ? '' : 'max-h-72 overflow-y-auto'}`}>
           {filteredEvents.map((ev) => {
-            const nextMeta = STATUS_META[ev.newStatus] ?? STATUS_META.healthy;
+            const nextMeta = STATUS_META[ev.newStatus] ?? STATUS_META[HealthTransitionStatus.HEALTHY];
             const NextIcon = nextMeta.icon;
             const prevMeta = ev.previousStatus ? STATUS_META[ev.previousStatus] : null;
 

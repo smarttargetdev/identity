@@ -11,34 +11,40 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
+import type { I18nKey } from '../libraries/I18n';
 import { useLocale } from '../hooks/UseLocale';
-import { useTheme, type ThemeMode } from '../hooks/UseTheme';
+import { ThemeMode, useTheme } from '../hooks/UseTheme';
+
+export enum ThemeTooltipAlign {
+  CENTER = 'center',
+  RIGHT = 'right',
+}
 
 interface ThemeToggleProps {
   className?: string;
-  tooltipAlign?: 'center' | 'right';
+  tooltipAlign?: ThemeTooltipAlign;
 }
 
 const THEME_OPTIONS: Array<{
   mode: ThemeMode;
-  labelKey: 'theme.light' | 'theme.dark' | 'theme.system';
+  labelKey: I18nKey;
   Icon: React.ComponentType<{ className?: string }>;
   iconClass: string;
 }> = [
   {
-    mode: 'light',
+    mode: ThemeMode.LIGHT,
     labelKey: 'theme.light',
     Icon: Sun,
     iconClass: 'text-amber-500',
   },
   {
-    mode: 'dark',
+    mode: ThemeMode.DARK,
     labelKey: 'theme.dark',
     Icon: Moon,
     iconClass: 'text-slate-600 dark:text-slate-300',
   },
   {
-    mode: 'system',
+    mode: ThemeMode.SYSTEM,
     labelKey: 'theme.system',
     Icon: Monitor,
     iconClass: 'text-sky-600 dark:text-sky-400',
@@ -93,9 +99,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
         <span className="w-4 h-4 flex items-center justify-center">
           <ActiveIcon
             className={`w-4 h-4 ${
-              theme === 'light'
+              theme === ThemeMode.LIGHT
                 ? 'text-amber-500'
-                : theme === 'system'
+                : theme === ThemeMode.SYSTEM
                   ? 'text-sky-600 dark:text-sky-400'
                   : 'text-amber-400'
             }`}

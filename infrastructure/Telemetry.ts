@@ -1,11 +1,11 @@
 /**
  * File: Telemetry.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Telemetria estruturada em tempo real via SSE, histórico de saúde do sistema e registro de exceções.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
@@ -17,11 +17,12 @@ import {
   queueAuditLog,
   type AuditLogRow,
   type SystemErrorLogRow,
-} from './Db.ts';
+} from './Database.ts';
+import { AuditStatus, HealthTransitionStatus } from './Enums.ts';
 import { hashSubjectForAudit, maskEmail, maskIp } from './CryptoAuth.ts';
 import { getPlatformSettings } from './Settings.ts';
 
-export type HealthTransitionStatus = 'healthy' | 'degraded' | 'critical';
+export { HealthTransitionStatus };
 
 export interface SystemHealthEventRow {
   id: string;
@@ -41,9 +42,9 @@ let rollingSamples: Array<{ durationMs: number; status: string }> | null = null;
 let lastPersistedHealthStatus: HealthTransitionStatus | null = null;
 
 function classifyStatus(avgLatencyMs: number): HealthTransitionStatus {
-  if (avgLatencyMs >= 300) return 'critical';
-  if (avgLatencyMs >= 100) return 'degraded';
-  return 'healthy';
+  if (avgLatencyMs >= 300) return HealthTransitionStatus.CRITICAL;
+  if (avgLatencyMs >= 100) return HealthTransitionStatus.DEGRADED;
+  return HealthTransitionStatus.HEALTHY;
 }
 
 function buildTransitionReason(
@@ -51,10 +52,10 @@ function buildTransitionReason(
   avgLatencyMs: number,
   sampleCount: number
 ): string {
-  if (status === 'critical') {
+  if (status === HealthTransitionStatus.CRITICAL) {
     return `Latência média atingiu ${avgLatencyMs.toFixed(1)}ms (≥ 300ms em ${sampleCount} amostras).`;
   }
-  if (status === 'degraded') {
+  if (status === HealthTransitionStatus.DEGRADED) {
     return `Latência média elevada para ${avgLatencyMs.toFixed(1)}ms (100–299ms em ${sampleCount} amostras).`;
   }
   return `Latência média normalizada em ${avgLatencyMs.toFixed(1)}ms (< 100ms em ${sampleCount} amostras).`;
@@ -74,7 +75,11 @@ function ensureHealthMonitorInitialized(): void {
     const latest = db
       .prepare('SELECT new_status FROM system_health_events ORDER BY created_at DESC, rowid DESC LIMIT 1')
       .get() as { new_status: string } | undefined;
-    if (latest?.new_status === 'healthy' || latest?.new_status === 'degraded' || latest?.new_status === 'critical') {
+    if (
+      latest?.new_status === HealthTransitionStatus.HEALTHY ||
+      latest?.new_status === HealthTransitionStatus.DEGRADED ||
+      latest?.new_status === HealthTransitionStatus.CRITICAL
+    ) {
       lastPersistedHealthStatus = latest.new_status;
     }
   }
@@ -168,7 +173,7 @@ export function recordStructuredAudit(params: {
   action: string;
   resourceType: string;
   resourceId: string;
-  status: 'success' | 'denied' | 'error';
+  status: AuditStatus;
   cacheStatus?: string;
   durationMs?: number;
   ip?: string;
@@ -208,7 +213,7 @@ export function recordStructuredAudit(params: {
   // Structured JSON log to stdout for edge log aggregation
   console.log(
     JSON.stringify({
-      level: params.status === 'error' ? 'error' : params.status === 'denied' ? 'warn' : 'info',
+      level: params.status === AuditStatus.ERROR ? 'error' : params.status === AuditStatus.DENIED ? 'warn' : 'info',
       event: 'iam.audit',
       trace_id: entry.trace_id,
       action: entry.action,

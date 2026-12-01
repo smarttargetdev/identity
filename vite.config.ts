@@ -63,7 +63,7 @@ export default defineConfig(() => {
 
           writeFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
-          const systemName = manifest.system?.name?.trim() || 'identity-provider';
+          const systemName = manifest.system?.name?.trim() || 'secure-identity-gate';
           const systemDescription = manifest.system?.description?.trim() || '';
           const semver = `${release}.${revision}.${nextBuild}`;
           const npmPackageName = systemName
@@ -75,7 +75,7 @@ export default defineConfig(() => {
 
           if (fs.existsSync(packagePath)) {
             const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf-8')) as Record<string, unknown>;
-            pkg.name = npmPackageName || 'identity-provider';
+            pkg.name = npmPackageName || 'secure-identity-gate';
             pkg.description = systemDescription;
             pkg.version = semver;
             writeFileAtomic(packagePath, `${JSON.stringify(pkg, null, 2)}\n`);

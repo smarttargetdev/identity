@@ -14,21 +14,28 @@ import { Plus, Edit3, Trash2, Key, ShieldCheck, X, Link2 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
-import type { IamSystem } from '../domains/Identity';
+import { ToastVariant } from './DashboardLayout';
+import {
+  IdentifierSeparator,
+  IdentityProviderType,
+  SigningAlgorithm,
+  SystemStatus,
+  type IamSystem,
+} from '../domains/Identity';
 
 interface IdentifierConfig {
   systemIdPrefix: string;
   clientIdPrefix: string;
   normalizeIdentifiers: boolean;
-  systemIdSeparator: '_' | '-';
-  clientIdSeparator: '_' | '-';
+  systemIdSeparator: IdentifierSeparator;
+  clientIdSeparator: IdentifierSeparator;
 }
 
 interface SystemsManagerProps {
   token: string;
   canWriteSystems?: boolean;
   identifierConfig?: IdentifierConfig;
-  onNotify: (msg: string, variant?: 'success' | 'error' | 'warning') => void;
+  onNotify: (msg: string, variant?: ToastVariant) => void;
   onOpenPlatformSettings?: () => void;
   onSystemsChanged: () => void;
 }
@@ -66,8 +73,8 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
     systemIdPrefix: 'system',
     clientIdPrefix: 'client',
     normalizeIdentifiers: true,
-    systemIdSeparator: '-',
-    clientIdSeparator: '_',
+    systemIdSeparator: IdentifierSeparator.HYPHEN,
+    clientIdSeparator: IdentifierSeparator.UNDERSCORE,
   },
   onNotify,
   onOpenPlatformSettings,
@@ -86,12 +93,16 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
   const [description, setDescription] = useState('');
   const [redirectUrisText, setRedirectUrisText] = useState('http://localhost:3000/oauth/sandbox');
   const [jwtTtlSeconds, setJwtTtlSeconds] = useState(3600);
-  const [signingAlg, setSigningAlg] = useState<'RS256' | 'HS256'>('RS256');
+  const [signingAlg, setSigningAlg] = useState<SigningAlgorithm>(SigningAlgorithm.RS256);
   const [requireMfa, setRequireMfa] = useState(false);
   const [edgeCacheTtl, setEdgeCacheTtl] = useState(120);
   const [privacyPolicyVersion, setPrivacyPolicyVersion] = useState('2026.1');
-  const [allowedIdps, setAllowedIdps] = useState<string[]>(['google', 'github', 'oidc_generic']);
-  const [status, setStatus] = useState<'active' | 'disabled'>('active');
+  const [allowedIdps, setAllowedIdps] = useState<string[]>([
+    IdentityProviderType.GOOGLE,
+    IdentityProviderType.GITHUB,
+    IdentityProviderType.OIDC_GENERIC,
+  ]);
+  const [status, setStatus] = useState<SystemStatus>(SystemStatus.ACTIVE);
 
   const fetchSystems = async () => {
     setLoading(true);
@@ -121,12 +132,17 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
     setDescription('');
     setRedirectUrisText('http://localhost:3000/oauth/sandbox');
     setJwtTtlSeconds(3600);
-    setSigningAlg('RS256');
+    setSigningAlg(SigningAlgorithm.RS256);
     setRequireMfa(false);
     setEdgeCacheTtl(120);
     setPrivacyPolicyVersion('2026.1');
-    setAllowedIdps(['google', 'github', 'oidc_generic', 'entra_saml']);
-    setStatus('active');
+    setAllowedIdps([
+      IdentityProviderType.GOOGLE,
+      IdentityProviderType.GITHUB,
+      IdentityProviderType.OIDC_GENERIC,
+      IdentityProviderType.ENTRA_SAML,
+    ]);
+    setStatus(SystemStatus.ACTIVE);
   };
 
   const openEditModal = (sys: IamSystem) => {
@@ -145,9 +161,15 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
     setStatus(sys.status);
   };
 
-  const sysSep = identifierConfig.systemIdSeparator === '-' ? '-' : '_';
-  const cliSep = identifierConfig.clientIdSeparator === '-' ? '-' : '_';
-  const formatToken = (val: string, sep: '_' | '-') =>
+  const sysSep =
+    identifierConfig.systemIdSeparator === IdentifierSeparator.HYPHEN
+      ? IdentifierSeparator.HYPHEN
+      : IdentifierSeparator.UNDERSCORE;
+  const cliSep =
+    identifierConfig.clientIdSeparator === IdentifierSeparator.HYPHEN
+      ? IdentifierSeparator.HYPHEN
+      : IdentifierSeparator.UNDERSCORE;
+  const formatToken = (val: string, sep: IdentifierSeparator) =>
     identifierConfig.normalizeIdentifiers
       ? val.trim().replace(/[^a-zA-Z0-9]+/g, sep).replace(new RegExp(`^[${sep}]+|[${sep}]+$`, 'g'), '')
       : val.trim().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -170,7 +192,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteSystems) {
-      onNotify(t('systems.errPermWrite'), 'warning');
+      onNotify(t('systems.errPermWrite'), ToastVariant.WARNING);
       return;
     }
     const redirectUris = redirectUrisText
@@ -235,7 +257,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
 
   const handleDelete = async (sys: IamSystem) => {
     if (!canWriteSystems) {
-      onNotify(t('systems.errPermDelete'), 'warning');
+      onNotify(t('systems.errPermDelete'), ToastVariant.WARNING);
       return;
     }
     try {
@@ -259,7 +281,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
 
   const handleRotateSecret = async (sys: IamSystem) => {
     if (!canWriteSystems) {
-      onNotify(t('systems.errPermRotate'), 'warning');
+      onNotify(t('systems.errPermRotate'), ToastVariant.WARNING);
       return;
     }
     try {
@@ -346,7 +368,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                     <td className="py-3 px-4 font-medium text-white whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
                         <span>{sys.name}</span>
-                        {sys.id === 'identity-provider' && (
+                        {sys.id === 'secure-identity-gate' && (
                           <span className="text-[11px] font-normal text-slate-400">· {t('systems.primaryBadge')}</span>
                         )}
                       </div>
@@ -359,12 +381,12 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span
                         className={
-                          sys.status === 'active'
+                          sys.status === SystemStatus.ACTIVE
                             ? 'text-emerald-400 font-medium'
                             : 'text-red-400 font-medium'
                         }
                       >
-                        {sys.status === 'active' ? t('systems.active') : t('systems.disabled')}
+                        {sys.status === SystemStatus.ACTIVE ? t('systems.active') : t('systems.disabled')}
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-slate-300 whitespace-nowrap">
@@ -424,7 +446,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
-                          {sys.id === 'identity-provider' && onOpenPlatformSettings && (
+                          {sys.id === 'secure-identity-gate' && onOpenPlatformSettings && (
                             <button
                               type="button"
                               onClick={onOpenPlatformSettings}
@@ -435,7 +457,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                               <Link2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          {sys.id !== 'identity-provider' && (
+                          {sys.id !== 'secure-identity-gate' && (
                             <button
                               type="button"
                               onClick={() => handleDelete(sys)}
@@ -479,7 +501,7 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
-              {editing?.id === 'identity-provider' && (
+              {editing?.id === 'secure-identity-gate' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-slate-800 bg-[#090D16] text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
                     <Link2 className="w-3.5 h-3.5 text-[#F6821F] shrink-0" />
@@ -576,11 +598,11 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.jwtAlgLabel')}</label>
                   <select
                     value={signingAlg}
-                    onChange={(e) => setSigningAlg(e.target.value as 'RS256' | 'HS256')}
+                    onChange={(e) => setSigningAlg(e.target.value as SigningAlgorithm)}
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-sm text-white"
                   >
-                    <option value="RS256">{t('systems.algRs256')}</option>
-                    <option value="HS256">{t('systems.algHs256')}</option>
+                    <option value={SigningAlgorithm.RS256}>{t('systems.algRs256')}</option>
+                    <option value={SigningAlgorithm.HS256}>{t('systems.algHs256')}</option>
                   </select>
                 </div>
                 <div>
@@ -611,11 +633,11 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                   <label className="block text-xs font-medium text-slate-300 mb-1">{t('systems.colStatus')}</label>
                   <select
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'active' | 'disabled')}
+                    onChange={(e) => setStatus(e.target.value as SystemStatus)}
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-sm text-white"
                   >
-                    <option value="active">{t('systems.active')}</option>
-                    <option value="disabled">{t('systems.statusDisabledOption')}</option>
+                    <option value={SystemStatus.ACTIVE}>{t('systems.active')}</option>
+                    <option value={SystemStatus.DISABLED}>{t('systems.statusDisabledOption')}</option>
                   </select>
                 </div>
               </div>
@@ -643,7 +665,12 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-slate-400">{t('systems.idpsLabel')}</span>
-                  {['google', 'github', 'oidc_generic', 'entra_saml'].map((idp) => (
+                  {[
+                    IdentityProviderType.GOOGLE,
+                    IdentityProviderType.GITHUB,
+                    IdentityProviderType.OIDC_GENERIC,
+                    IdentityProviderType.ENTRA_SAML,
+                  ].map((idp) => (
                     <button
                       key={idp}
                       type="button"

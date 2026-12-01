@@ -12,40 +12,126 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Clock, X } from 'lucide-react';
 import { LoginGate } from './components/LoginGate';
-import { OverviewTelemetry, type OverviewSection } from './components/OverviewTelemetry';
+import { OverviewTelemetry, OverviewSection } from './components/OverviewTelemetry';
 import { AuditLogs } from './components/AuditLogs';
 import { SystemsManager } from './components/SystemsManager';
 import { UsersManager } from './components/UsersManager';
 import { RbacClaimsManager } from './components/RbacClaimsManager';
 import { IdpAndOAuthSandbox } from './components/IdpAndOAuthSandbox';
 import { GraphqlAndCloudflare } from './components/GraphqlAndCloudflare';
-import { ProfileAndCompliance } from './components/ProfileAndCompliance';
-import { SystemSettings, type SettingsSection } from './components/SystemSettings';
+import { ProfileAndCompliance, ProfileComplianceMode } from './components/ProfileAndCompliance';
+import { GoogleWorkspacePanel, WorkspaceServiceTab } from './components/GoogleWorkspacePanel';
+import { SystemSettings, SettingsSection } from './components/SystemSettings';
 import { TokenGate } from './components/TokenGate';
 import {
   DashboardLayout,
   type DashboardToastState,
-  type NavTab,
-  type ToastVariant,
+  NavTab,
+  ToastVariant,
 } from './components/DashboardLayout';
 import { subscribeDiagnostics } from './libraries/GraphqlClient';
-import { playHealthAlertSound, unlockHealthAlertAudio } from './libraries/HealthAlertAudio';
+import { HealthAlertLevel, playHealthAlertSound, unlockHealthAlertAudio } from './libraries/HealthAlertAudio';
 import { useLocale } from './hooks/UseLocale';
 import { useSessionExpiration } from './hooks/UseSessionExpiration';
-import { useSystemHealth, type SystemHealthLevel } from './hooks/UseSystemHealth';
+import { useSystemHealth, SystemHealthLevel } from './hooks/UseSystemHealth';
 import type { AuthSessionState, DiagnosticHeaders, PublicPlatformConfig } from './domains/Identity';
 
-const SESSION_STORAGE_KEY = 'identity_provider_session_v1';
-const LEGACY_SESSION_STORAGE_KEY = 'secure_identity_gate_session_v1';
+const SESSION_STORAGE_KEY = 'secure_identity_gate_session_v1';
+const LEGACY_SESSION_STORAGE_KEY = 'identity_provider_session_v1';
 
 function inferToastVariant(message: string): ToastVariant {
   if (/erro|falha|inválid|invalido|não foi possível|sem permissão|bloquead|negad|expirad|error|failed|invalid|unable|permission|blocked|denied|expired/i.test(message)) {
-    return 'error';
+    return ToastVariant.ERROR;
   }
   if (/alerta|aviso|aguardando|desativad|revogad|atenção|anonimizad|warning|alert|waiting|disabled|revoked|attention|anonymized/i.test(message)) {
-    return 'warning';
+    return ToastVariant.WARNING;
   }
-  return 'success';
+  return ToastVariant.SUCCESS;
+}
+
+function toOverviewSection(tab: NavTab): OverviewSection {
+  switch (tab) {
+    case NavTab.OVERVIEW_STATS:
+      return OverviewSection.OVERVIEW_STATS;
+    case NavTab.OVERVIEW_TREND:
+      return OverviewSection.OVERVIEW_TREND;
+    case NavTab.OVERVIEW_HTTP:
+      return OverviewSection.OVERVIEW_HTTP;
+    case NavTab.OVERVIEW_EDGE:
+      return OverviewSection.OVERVIEW_EDGE;
+    case NavTab.OVERVIEW_HEALTH:
+      return OverviewSection.OVERVIEW_HEALTH;
+    case NavTab.OVERVIEW_ALERTS:
+      return OverviewSection.OVERVIEW_ALERTS;
+    case NavTab.OVERVIEW_AUDIT:
+      return OverviewSection.OVERVIEW_AUDIT;
+    default:
+      return OverviewSection.OVERVIEW;
+  }
+}
+
+function fromOverviewSection(section: OverviewSection): NavTab {
+  switch (section) {
+    case OverviewSection.OVERVIEW_STATS:
+      return NavTab.OVERVIEW_STATS;
+    case OverviewSection.OVERVIEW_TREND:
+      return NavTab.OVERVIEW_TREND;
+    case OverviewSection.OVERVIEW_HTTP:
+      return NavTab.OVERVIEW_HTTP;
+    case OverviewSection.OVERVIEW_EDGE:
+      return NavTab.OVERVIEW_EDGE;
+    case OverviewSection.OVERVIEW_HEALTH:
+      return NavTab.OVERVIEW_HEALTH;
+    case OverviewSection.OVERVIEW_ALERTS:
+      return NavTab.OVERVIEW_ALERTS;
+    case OverviewSection.OVERVIEW_AUDIT:
+      return NavTab.OVERVIEW_AUDIT;
+    default:
+      return NavTab.OVERVIEW;
+  }
+}
+
+function toSettingsSection(tab: NavTab): SettingsSection {
+  switch (tab) {
+    case NavTab.SETTINGS_ENVIRONMENT:
+      return SettingsSection.SETTINGS_ENVIRONMENT;
+    case NavTab.SETTINGS_PLATFORM:
+      return SettingsSection.SETTINGS_PLATFORM;
+    case NavTab.SETTINGS_INFRA:
+      return SettingsSection.SETTINGS_INFRA;
+    case NavTab.SETTINGS_AUTH:
+      return SettingsSection.SETTINGS_AUTH;
+    case NavTab.SETTINGS_EDGE:
+      return SettingsSection.SETTINGS_EDGE;
+    case NavTab.SETTINGS_COMPLIANCE:
+      return SettingsSection.SETTINGS_COMPLIANCE;
+    case NavTab.SETTINGS_ERRORS:
+      return SettingsSection.SETTINGS_ERRORS;
+    default:
+      return SettingsSection.SETTINGS;
+  }
+}
+
+function toWorkspaceServiceTab(tab: NavTab): WorkspaceServiceTab {
+  switch (tab) {
+    case NavTab.GMAIL:
+      return WorkspaceServiceTab.GMAIL;
+    case NavTab.FORMS:
+      return WorkspaceServiceTab.FORMS;
+    default:
+      return WorkspaceServiceTab.CALENDAR;
+  }
+}
+
+function fromWorkspaceServiceTab(svc: WorkspaceServiceTab): NavTab {
+  switch (svc) {
+    case WorkspaceServiceTab.GMAIL:
+      return NavTab.GMAIL;
+    case WorkspaceServiceTab.FORMS:
+      return NavTab.FORMS;
+    default:
+      return NavTab.CALENDAR;
+  }
 }
 
 export default function Application() {
@@ -68,7 +154,7 @@ export default function Application() {
     }
   });
 
-  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [activeTab, setActiveTab] = useState<NavTab>(NavTab.OVERVIEW);
   const [overviewMenuExpanded, setOverviewMenuExpanded] = useState(true);
   const [identitiesMenuExpanded, setIdentitiesMenuExpanded] = useState(true);
   const [settingsMenuExpanded, setSettingsMenuExpanded] = useState(true);
@@ -143,9 +229,11 @@ export default function Application() {
       soundEnabled &&
       prevLevel !== null &&
       prevLevel !== nextLevel &&
-      (nextLevel === 'critical' || nextLevel === 'degraded')
+      (nextLevel === SystemHealthLevel.CRITICAL || nextLevel === SystemHealthLevel.DEGRADED)
     ) {
-      void playHealthAlertSound(nextLevel);
+      void playHealthAlertSound(
+        nextLevel === SystemHealthLevel.CRITICAL ? HealthAlertLevel.CRITICAL : HealthAlertLevel.DEGRADED
+      );
     }
   }, [session, systemHealth.level, publicConfig?.healthAlertSoundEnabled]);
 
@@ -179,7 +267,7 @@ export default function Application() {
       nextSession.user.roles.includes('super_admin') ||
       nextSession.user.permissions.includes('iam:users:read') ||
       nextSession.user.permissions.includes('iam:audit:read');
-    setActiveTab(hasAdmin ? 'overview' : 'profile');
+    setActiveTab(hasAdmin ? NavTab.OVERVIEW : NavTab.PROFILE);
   };
 
   const isTokenPortalRoute =
@@ -200,18 +288,25 @@ export default function Application() {
   const canWriteUsers = hasPermission('iam:users:write');
   const canWriteSystems = hasPermission('iam:systems:write');
   const canWriteRoles = hasPermission('iam:roles:write');
-  const platformName = publicConfig?.platformName || 'Identity Provider';
+  const platformName = publicConfig?.platformName || 'Secure Identity Gate';
   const platformVersion = publicConfig?.version ?? null;
   const companyName = publicConfig?.companyName || 'Smart Target';
   const copyrightYear = publicConfig?.copyrightYear || '2026';
 
   const resolvedActiveTab: NavTab = (() => {
-    if (activeTab === 'identities') return 'systems';
-    if (activeTab === 'users' && !canReadUsers) return 'systems';
-    if ((activeTab === 'audit-logs' || activeTab === 'overview-audit' || activeTab === 'overview-alerts') && !canReadAuditLogs) {
-      return 'overview';
+    if (activeTab === NavTab.IDENTITIES) return NavTab.SYSTEMS;
+    if (activeTab === NavTab.USERS && !canReadUsers) return NavTab.SYSTEMS;
+    if (
+      (activeTab === NavTab.AUDIT_LOGS ||
+        activeTab === NavTab.OVERVIEW_AUDIT ||
+        activeTab === NavTab.OVERVIEW_ALERTS) &&
+      !canReadAuditLogs
+    ) {
+      return NavTab.OVERVIEW;
     }
-    if ((activeTab === 'settings' || activeTab.startsWith('settings-')) && !isSuperAdmin) return 'overview';
+    if ((activeTab === NavTab.SETTINGS || activeTab.startsWith('settings-')) && !isSuperAdmin) {
+      return NavTab.OVERVIEW;
+    }
     return activeTab;
   })();
 
@@ -244,21 +339,21 @@ export default function Application() {
         onDismissToast={() => setToast(null)}
         onLogout={handleLogout}
       >
-        {(resolvedActiveTab === 'overview' || resolvedActiveTab.startsWith('overview-')) && (
+        {(resolvedActiveTab === NavTab.OVERVIEW || resolvedActiveTab.startsWith('overview-')) && (
             <OverviewTelemetry
               key={refreshTick}
               token={session.token}
-              section={resolvedActiveTab as OverviewSection}
+              section={toOverviewSection(resolvedActiveTab)}
               canReadUsers={canReadUsers}
               canReadAuditLogs={canReadAuditLogs}
               onNavigateSection={(sec) => {
-                setActiveTab(sec);
+                setActiveTab(fromOverviewSection(sec));
                 setOverviewMenuExpanded(true);
               }}
               onNotify={notify}
             />
           )}
-          {resolvedActiveTab === 'systems' && (
+          {resolvedActiveTab === NavTab.SYSTEMS && (
             <SystemsManager
               token={session.token}
               canWriteSystems={canWriteSystems}
@@ -278,7 +373,7 @@ export default function Application() {
                 isSuperAdmin
                   ? () => {
                       setSettingsMenuExpanded(true);
-                      setActiveTab('settings-platform');
+                      setActiveTab(NavTab.SETTINGS_PLATFORM);
                     }
                   : undefined
               }
@@ -291,7 +386,7 @@ export default function Application() {
               }}
             />
           )}
-          {resolvedActiveTab === 'users' && (
+          {resolvedActiveTab === NavTab.USERS && (
             <UsersManager
               token={session.token}
               currentUserId={session.user.id}
@@ -299,10 +394,10 @@ export default function Application() {
               onNotify={notify}
             />
           )}
-          {resolvedActiveTab === 'rbac' && (
+          {resolvedActiveTab === NavTab.RBAC && (
             <RbacClaimsManager token={session.token} canWriteRoles={canWriteRoles} onNotify={notify} />
           )}
-          {resolvedActiveTab === 'audit-logs' && (
+          {resolvedActiveTab === NavTab.AUDIT_LOGS && (
             <AuditLogs
               token={session.token}
               canReadUsers={canReadUsers}
@@ -310,20 +405,22 @@ export default function Application() {
               refreshSignal={refreshTick}
             />
           )}
-          {(resolvedActiveTab === 'settings' || resolvedActiveTab.startsWith('settings-')) && (
+          {(resolvedActiveTab === NavTab.SETTINGS || resolvedActiveTab.startsWith('settings-')) && (
             <SystemSettings
               token={session.token}
-              section={resolvedActiveTab as SettingsSection}
+              section={toSettingsSection(resolvedActiveTab)}
               isSuperAdmin={isSuperAdmin}
               onNotify={notify}
               onNavigateToSystems={() => {
                 setIdentitiesMenuExpanded(true);
-                setActiveTab('systems');
+                setActiveTab(NavTab.SYSTEMS);
               }}
               onSettingsUpdated={(updated) => {
                 setPublicConfig({
                   executionEnvironment: updated.executionEnvironment,
+                  executionEnvironmentLabel: updated.executionEnvironmentLabel,
                   platformName: updated.platformName,
+                  platformNamespace: updated.platformNamespace,
                   platformDescription: updated.platformDescription,
                   version: {
                     number: updated.versionNumber,
@@ -353,23 +450,32 @@ export default function Application() {
               }}
             />
           )}
-          {resolvedActiveTab === 'idps' && (
+          {resolvedActiveTab === NavTab.IDPS && (
             <IdpAndOAuthSandbox token={session.token} canWriteSystems={canWriteSystems} onNotify={notify} />
           )}
-          {resolvedActiveTab === 'graphql' && <GraphqlAndCloudflare token={session.token} onNotify={notify} />}
-          {resolvedActiveTab === 'get-token' && <TokenGate standalone={false} onNotify={notify} />}
-          {resolvedActiveTab === 'compliance' && (
+          {resolvedActiveTab === NavTab.GRAPHQL && <GraphqlAndCloudflare token={session.token} onNotify={notify} />}
+          {resolvedActiveTab === NavTab.GET_TOKEN && <TokenGate standalone={false} onNotify={notify} />}
+          {(resolvedActiveTab === NavTab.CALENDAR ||
+            resolvedActiveTab === NavTab.GMAIL ||
+            resolvedActiveTab === NavTab.FORMS) && (
+            <GoogleWorkspacePanel
+              activeService={toWorkspaceServiceTab(resolvedActiveTab)}
+              onSelectService={(svc) => setActiveTab(fromWorkspaceServiceTab(svc))}
+              onNotify={notify}
+            />
+          )}
+          {resolvedActiveTab === NavTab.COMPLIANCE && (
             <ProfileAndCompliance
               token={session.token}
-              mode="compliance"
+              mode={ProfileComplianceMode.COMPLIANCE}
               onNotify={notify}
               onSessionInvalidated={handleLogout}
             />
           )}
-          {resolvedActiveTab === 'profile' && (
+          {resolvedActiveTab === NavTab.PROFILE && (
             <ProfileAndCompliance
               token={session.token}
-              mode="profile"
+              mode={ProfileComplianceMode.PROFILE}
               onNotify={notify}
               onSessionInvalidated={handleLogout}
             />

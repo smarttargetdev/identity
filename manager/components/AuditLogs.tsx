@@ -26,23 +26,25 @@ import {
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
+import type { I18nKey } from '../libraries/I18n';
 import { InfoTooltip } from './InfoTooltip';
-import type { AuditLog, DiagnosticHeaders, IamSystem } from '../domains/Identity';
+import { ToastVariant } from './DashboardLayout';
+import { AuditStatus, EdgeCacheStatus, type AuditLog, type DiagnosticHeaders, type IamSystem } from '../domains/Identity';
 
 export interface AuditLogsProps {
   token: string;
   canReadUsers?: boolean;
-  onNotify: (msg: string, variant?: 'success' | 'error' | 'warning') => void;
+  onNotify: (msg: string, variant?: ToastVariant) => void;
   refreshSignal?: number;
   onLogsUpdated?: (logs: AuditLog[]) => void;
 }
 
-const AUDIT_FILTERS_STORAGE_KEY = 'idp_audit_filters_v1';
+const AUDIT_FILTERS_STORAGE_KEY = 'sig_audit_filters_v1';
 
 interface PersistedAuditFilters {
   searchTerm: string;
   systemFilter: string;
-  statusFilter: StatusFilter;
+  statusFilter: AuditStatusFilter;
   actionFilter: string;
   resourceFilter: string;
   timeWindow: TimeWindowFilter;
@@ -96,17 +98,36 @@ const AUDIT_LOGS_QUERY = `
   }
 `;
 
-type StatusFilter = 'all' | 'success' | 'denied' | 'error';
-type TimeWindowFilter = 'all' | '1h' | '24h' | '7d';
-type SortField = 'createdAt' | 'durationMs';
-type SortDirection = 'desc' | 'asc';
+enum AuditStatusFilter {
+  ALL = 'all',
+  SUCCESS = 'success',
+  DENIED = 'denied',
+  ERROR = 'error',
+}
+
+enum TimeWindowFilter {
+  ALL = 'all',
+  ONE_HOUR = '1h',
+  TWENTY_FOUR_HOURS = '24h',
+  SEVEN_DAYS = '7d',
+}
+
+enum AuditSortField {
+  CREATED_AT = 'createdAt',
+  DURATION_MS = 'durationMs',
+}
+
+enum SortDirection {
+  DESC = 'desc',
+  ASC = 'asc',
+}
 
 function translateStatus(
   status: AuditLog['status'],
-  t: (key: 'audit.statusSuccess' | 'audit.statusDenied' | 'audit.statusError') => string
+  t: (key: I18nKey) => string
 ): string {
-  if (status === 'success') return t('audit.statusSuccess');
-  if (status === 'denied') return t('audit.statusDenied');
+  if (status === AuditStatus.SUCCESS) return t('audit.statusSuccess');
+  if (status === AuditStatus.DENIED) return t('audit.statusDenied');
   return t('audit.statusError');
 }
 
@@ -141,15 +162,19 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
   // Query & Filter State (persisted across tab switches and exports)
   const [searchTerm, setSearchTerm] = useState(initialFilters.searchTerm ?? '');
   const [systemFilter, setSystemFilter] = useState(initialFilters.systemFilter ?? '');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialFilters.statusFilter ?? 'all');
+  const [statusFilter, setStatusFilter] = useState<AuditStatusFilter>(
+    initialFilters.statusFilter ?? AuditStatusFilter.ALL
+  );
   const [actionFilter, setActionFilter] = useState(initialFilters.actionFilter ?? '');
   const [resourceFilter, setResourceFilter] = useState(initialFilters.resourceFilter ?? '');
-  const [timeWindow, setTimeWindow] = useState<TimeWindowFilter>(initialFilters.timeWindow ?? 'all');
+  const [timeWindow, setTimeWindow] = useState<TimeWindowFilter>(
+    initialFilters.timeWindow ?? TimeWindowFilter.ALL
+  );
   const [recordLimit, setRecordLimit] = useState<number>(initialFilters.recordLimit ?? 100);
 
   // Sorting State
-  const [sortField, setSortField] = useState<SortField>('createdAt');
-  const [sortDir, setSortDir] = useState<SortDirection>('desc');
+  const [sortField, setSortField] = useState<AuditSortField>(AuditSortField.CREATED_AT);
+  const [sortDir, setSortDir] = useState<SortDirection>(SortDirection.DESC);
 
   // Master/Details Popup State
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
@@ -230,7 +255,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
         setDiagnostics(diag);
         onLogsUpdated?.(data.auditLogs || []);
       } catch (err) {
-        onNotify(err instanceof Error ? err.message : tRef.current('audit.errQuery'), 'error');
+        onNotify(err instanceof Error ? err.message : tRef.current('audit.errQuery'), ToastVariant.ERROR);
       } finally {
         setLoading(false);
       }
@@ -258,7 +283,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
           action: string;
           resource_type: string;
           resource_id: string;
-          status: 'success' | 'denied' | 'error';
+          status: AuditStatus;
           cache_status: string;
           duration_ms: number;
           ip_masked: string;
@@ -308,16 +333,16 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
     const q = searchTerm.trim().toLowerCase();
     const nowMs = Date.now();
     const cutoffMs =
-      timeWindow === '1h'
+      timeWindow === TimeWindowFilter.ONE_HOUR
         ? nowMs - 3600 * 1000
-        : timeWindow === '24h'
+        : timeWindow === TimeWindowFilter.TWENTY_FOUR_HOURS
           ? nowMs - 24 * 3600 * 1000
-          : timeWindow === '7d'
+          : timeWindow === TimeWindowFilter.SEVEN_DAYS
             ? nowMs - 7 * 24 * 3600 * 1000
             : null;
 
     const list = logs.filter((log) => {
-      if (statusFilter !== 'all' && log.status !== statusFilter) return false;
+      if (statusFilter !== AuditStatusFilter.ALL && log.status !== (statusFilter as string)) return false;
       if (systemFilter && log.systemId !== systemFilter) return false;
       if (actionFilter && !log.action.toLowerCase().includes(actionFilter.toLowerCase())) return false;
       if (resourceFilter && log.resourceType !== resourceFilter) return false;
@@ -342,8 +367,8 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
     });
 
     return [...list].sort((a, b) => {
-      const mul = sortDir === 'asc' ? 1 : -1;
-      if (sortField === 'durationMs') {
+      const mul = sortDir === SortDirection.ASC ? 1 : -1;
+      if (sortField === AuditSortField.DURATION_MS) {
         return (a.durationMs - b.durationMs) * mul;
       }
       return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * mul;
@@ -353,8 +378,8 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
   const statusSummary = useMemo(() => {
     return filteredLogs.reduce(
       (acc, log) => {
-        if (log.status === 'success') acc.success += 1;
-        else if (log.status === 'denied') acc.denied += 1;
+        if (log.status === AuditStatus.SUCCESS) acc.success += 1;
+        else if (log.status === AuditStatus.DENIED) acc.denied += 1;
         else acc.error += 1;
         return acc;
       },
@@ -365,26 +390,26 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
   const hasActiveFilters =
     Boolean(searchTerm) ||
     Boolean(systemFilter) ||
-    statusFilter !== 'all' ||
+    statusFilter !== AuditStatusFilter.ALL ||
     Boolean(actionFilter) ||
     Boolean(resourceFilter) ||
-    timeWindow !== 'all';
+    timeWindow !== TimeWindowFilter.ALL;
 
   const handleResetFilters = () => {
     setSearchTerm('');
     setSystemFilter('');
-    setStatusFilter('all');
+    setStatusFilter(AuditStatusFilter.ALL);
     setActionFilter('');
     setResourceFilter('');
-    setTimeWindow('all');
+    setTimeWindow(TimeWindowFilter.ALL);
   };
 
-  const toggleSort = (field: SortField) => {
+  const toggleSort = (field: AuditSortField) => {
     if (sortField === field) {
-      setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+      setSortDir((prev) => (prev === SortDirection.DESC ? SortDirection.ASC : SortDirection.DESC));
     } else {
       setSortField(field);
-      setSortDir('desc');
+      setSortDir(SortDirection.DESC);
     }
   };
 
@@ -429,10 +454,10 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `idp-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `sig-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify(t('audit.notifyExported', { count: filteredLogs.length }), 'success');
+    onNotify(t('audit.notifyExported', { count: filteredLogs.length }), ToastVariant.SUCCESS);
   };
 
   const handleCopyJson = async (log: AuditLog) => {
@@ -448,7 +473,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
       setCopiedId(log.id);
       window.setTimeout(() => setCopiedId((curr) => (curr === log.id ? null : curr)), 2000);
     } catch {
-      onNotify(t('audit.errCopyJson'), 'error');
+      onNotify(t('audit.errCopyJson'), ToastVariant.ERROR);
     }
   };
 
@@ -473,7 +498,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                 {diagnostics && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className={diagnostics.cacheStatus === 'HIT' ? 'text-emerald-400' : 'text-amber-400'}>
+                    <span className={diagnostics.cacheStatus === EdgeCacheStatus.HIT ? 'text-emerald-400' : 'text-amber-400'}>
                       CF:{diagnostics.cacheStatus}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -570,13 +595,13 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
             <select
               aria-label={t('audit.filterStatusAria')}
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              onChange={(e) => setStatusFilter(e.target.value as AuditStatusFilter)}
               className="w-full bg-[#090D16] border border-slate-700/80 rounded-md px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="all">{t('audit.allStatuses')}</option>
-              <option value="success">{t('audit.statusSuccess')}</option>
-              <option value="denied">{t('audit.statusDenied')}</option>
-              <option value="error">{t('audit.statusError')}</option>
+              <option value={AuditStatusFilter.ALL}>{t('audit.allStatuses')}</option>
+              <option value={AuditStatusFilter.SUCCESS}>{t('audit.statusSuccess')}</option>
+              <option value={AuditStatusFilter.DENIED}>{t('audit.statusDenied')}</option>
+              <option value={AuditStatusFilter.ERROR}>{t('audit.statusError')}</option>
             </select>
           </div>
 
@@ -638,10 +663,10 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
               onChange={(e) => setTimeWindow(e.target.value as TimeWindowFilter)}
               className="bg-[#090D16] border border-slate-800 rounded px-2 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-[#F6821F]"
             >
-              <option value="all">{t('audit.periodAll')}</option>
-              <option value="1h">{t('audit.period1h')}</option>
-              <option value="24h">{t('audit.period24h')}</option>
-              <option value="7d">{t('audit.period7d')}</option>
+              <option value={TimeWindowFilter.ALL}>{t('audit.periodAll')}</option>
+              <option value={TimeWindowFilter.ONE_HOUR}>{t('audit.period1h')}</option>
+              <option value={TimeWindowFilter.TWENTY_FOUR_HOURS}>{t('audit.period24h')}</option>
+              <option value={TimeWindowFilter.SEVEN_DAYS}>{t('audit.period7d')}</option>
             </select>
             <select
               aria-label={t('audit.limitAria')}
@@ -665,11 +690,11 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
               <th className="py-2.5 px-4 font-medium">
                 <button
                   type="button"
-                  onClick={() => toggleSort('createdAt')}
+                  onClick={() => toggleSort(AuditSortField.CREATED_AT)}
                   className="inline-flex items-center gap-1 hover:text-white transition-colors"
                 >
                   <span>{t('audit.colTime')}</span>
-                  <ArrowUpDown className={`w-3 h-3 ${sortField === 'createdAt' ? 'text-[#F6821F]' : ''}`} />
+                  <ArrowUpDown className={`w-3 h-3 ${sortField === AuditSortField.CREATED_AT ? 'text-[#F6821F]' : ''}`} />
                 </button>
               </th>
               <th className="py-2.5 px-4 font-medium">{t('audit.colEventTrace')}</th>
@@ -680,11 +705,11 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
               <th className="py-2.5 px-4 font-medium text-right">
                 <button
                   type="button"
-                  onClick={() => toggleSort('durationMs')}
+                  onClick={() => toggleSort(AuditSortField.DURATION_MS)}
                   className="inline-flex items-center gap-1 hover:text-white transition-colors"
                 >
                   <span>{t('audit.colDuration')}</span>
-                  <ArrowUpDown className={`w-3 h-3 ${sortField === 'durationMs' ? 'text-[#F6821F]' : ''}`} />
+                  <ArrowUpDown className={`w-3 h-3 ${sortField === AuditSortField.DURATION_MS ? 'text-[#F6821F]' : ''}`} />
                 </button>
               </th>
               <th className="py-2.5 px-4 font-medium text-right">{t('audit.colDetails')}</th>
@@ -741,9 +766,9 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
                   <td className="py-2.5 px-4 whitespace-nowrap font-mono">
                     <span
                       className={
-                        log.status === 'success'
+                        log.status === AuditStatus.SUCCESS
                           ? 'text-emerald-400'
-                          : log.status === 'denied'
+                          : log.status === AuditStatus.DENIED
                             ? 'text-amber-400'
                             : 'text-red-400'
                       }

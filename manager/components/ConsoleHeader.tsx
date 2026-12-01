@@ -25,8 +25,8 @@ import { LanguageToggle } from './LanguageToggle';
 import { LatencySparkline } from './LatencySparkline';
 import { ThemeToggle } from './ThemeToggle';
 import { useLocale } from '../hooks/UseLocale';
-import type { DiagnosticHeaders } from '../domains/Identity';
-import type { SystemHealthState } from '../hooks/UseSystemHealth';
+import { EdgeCacheStatus, type DiagnosticHeaders } from '../domains/Identity';
+import { SystemHealthLevel, type SystemHealthState } from '../hooks/UseSystemHealth';
 
 export interface ConsoleBreadcrumb {
   group: string;
@@ -90,7 +90,7 @@ export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         {lastDiag && (
           <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap mr-1">
-            <span className={lastDiag.cacheStatus === 'HIT' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+            <span className={lastDiag.cacheStatus === EdgeCacheStatus.HIT ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
               CF:{lastDiag.cacheStatus}
             </span>
             <span aria-hidden="true">·</span>
@@ -121,20 +121,20 @@ export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
               : t('header.healthCalculating')
           }
           className={`hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md border text-[11px] whitespace-nowrap ${
-            systemHealth.level === 'critical'
+            systemHealth.level === SystemHealthLevel.CRITICAL
               ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/35 dark:border-red-800/60 dark:text-red-200'
-              : systemHealth.level === 'degraded'
+              : systemHealth.level === SystemHealthLevel.DEGRADED
                 ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/35 dark:border-amber-700/60 dark:text-amber-200'
-                : systemHealth.level === 'healthy'
+                : systemHealth.level === SystemHealthLevel.HEALTHY
                   ? 'bg-slate-50 border-emerald-200 text-slate-700 dark:bg-[#111827] dark:border-emerald-800/60 dark:text-slate-200'
                   : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-[#111827] dark:border-slate-800 dark:text-slate-400'
           }`}
         >
-          {systemHealth.level === 'critical' ? (
+          {systemHealth.level === SystemHealthLevel.CRITICAL ? (
             <AlertOctagon className="w-3.5 h-3.5 text-red-500 dark:text-red-400 shrink-0" />
-          ) : systemHealth.level === 'degraded' ? (
+          ) : systemHealth.level === SystemHealthLevel.DEGRADED ? (
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
-          ) : systemHealth.level === 'healthy' ? (
+          ) : systemHealth.level === SystemHealthLevel.HEALTHY ? (
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
           ) : (
             <Activity className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -144,9 +144,9 @@ export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
           {systemHealth.avgLatencyMs !== null && (
             <span
               className={`font-mono tabular-nums ${
-                systemHealth.level === 'critical'
+                systemHealth.level === SystemHealthLevel.CRITICAL
                   ? 'text-red-600 dark:text-red-300'
-                  : systemHealth.level === 'degraded'
+                  : systemHealth.level === SystemHealthLevel.DEGRADED
                     ? 'text-amber-600 dark:text-amber-300'
                     : 'text-emerald-600 dark:text-emerald-400'
               }`}

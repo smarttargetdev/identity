@@ -1,11 +1,11 @@
 /**
- * File: Db.ts
+ * File: Database.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Camada de persistência SQLite WAL, esquema relacional IAM, fila de auditoria e seed inicial.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
@@ -15,6 +15,15 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import {
+  AuditStatus,
+  ClaimValueType,
+  IdentityProviderType,
+  MfaPreferredMethod,
+  SigningAlgorithm,
+  SystemStatus,
+  UserStatus,
+} from './Enums.ts';
 
 export interface SystemRow {
   id: string;
@@ -27,7 +36,7 @@ export interface SystemRow {
   allowed_grants: string; // JSON array
   allowed_idps: string; // JSON array
   jwt_ttl_seconds: number;
-  signing_alg: 'RS256' | 'HS256';
+  signing_alg: SigningAlgorithm;
   hs256_secret: string;
   require_mfa: number;
   allowed_mfa_methods: string; // JSON array: ['totp','sms']
@@ -35,7 +44,7 @@ export interface SystemRow {
   edge_cache_ttl: number;
   policy_version: number;
   privacy_policy_version: string;
-  status: 'active' | 'disabled';
+  status: SystemStatus;
   created_at: string;
   updated_at: string;
 }
@@ -49,11 +58,11 @@ export interface UserRow {
   phone_number: string | null;
   phones_json: string;
   phone_verified: number;
-  mfa_preferred_method: 'totp' | 'sms' | 'none';
+  mfa_preferred_method: MfaPreferredMethod;
   totp_secret_enc: string | null;
   totp_enabled: number;
   backup_codes_hash: string | null; // JSON array of sha256 hashes
-  status: 'active' | 'locked' | 'anonymized';
+  status: UserStatus;
   perm_version: number;
   last_login_at: string | null;
   anonymized_at: string | null;
@@ -83,7 +92,7 @@ export interface CustomClaimRow {
   role_id: string;
   claim_key: string;
   claim_value: string;
-  value_type: 'string' | 'number' | 'boolean' | 'json';
+  value_type: ClaimValueType;
 }
 
 export interface UserSystemBindingRow {
@@ -97,7 +106,7 @@ export interface UserSystemBindingRow {
 export interface IdentityProviderRow {
   id: string;
   name: string;
-  provider_type: 'google' | 'github' | 'oidc_generic' | 'entra_saml';
+  provider_type: IdentityProviderType;
   issuer_url: string;
   auth_url: string;
   token_url: string;
@@ -120,7 +129,7 @@ export interface AuditLogRow {
   action: string;
   resource_type: string;
   resource_id: string;
-  status: 'success' | 'denied' | 'error';
+  status: AuditStatus;
   cache_status: string;
   duration_ms: number;
   ip_masked: string;
@@ -174,7 +183,7 @@ function openDatabase(): Database.Database {
     const fallbackDir = path.join(os.tmpdir(), 'identity-gate');
     const fallbackPath = path.join(fallbackDir, 'identity-gate.sqlite');
     console.warn(
-      `[Db] Unable to open SQLite at "${preferredPath}" (${err instanceof Error ? err.message : String(err)}). Falling back to "${fallbackPath}".`
+      `[Database] Unable to open SQLite at "${preferredPath}" (${err instanceof Error ? err.message : String(err)}). Falling back to "${fallbackPath}".`
     );
     if (!fs.existsSync(fallbackDir)) {
       fs.mkdirSync(fallbackDir, { recursive: true });
@@ -615,16 +624,16 @@ export function seedInitialData(): void {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const sysCoreId = 'identity-provider';
+  const sysCoreId = 'secure-identity-gate';
   const sysPayId = 'sys-edgepay-gw';
   const sysAtlasId = 'sys-atlas-bi';
 
   insertSystem.run(
     sysCoreId,
-    'Identity Provider',
-    'identity-provider',
+    'Secure Identity Gate',
+    'secure-identity-gate',
     'Painel principal de governanca IAM, emissao de tokens e gestao multi-sistema.',
-    'cid_identity_provider',
+    'cid_secure_identity_gate',
     sha256('csec_vektor_core_demo_secret'),
     JSON.stringify(['https://idp.edge.local/callback', 'http://localhost:3000/oauth/sandbox']),
     JSON.stringify(['authorization_code', 'password', 'refresh_token', 'client_credentials']),
@@ -768,7 +777,7 @@ export function seedInitialData(): void {
   const insertRolePerm = db.prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)');
   const insertClaim = db.prepare('INSERT INTO custom_claims (id, role_id, claim_key, claim_value, value_type) VALUES (?, ?, ?, ?, ?)');
 
-  // Identity Provider Core Roles
+  // Secure Identity Gate Core Roles
   insertRole.run('role-core-admin', sysCoreId, 'super_admin', 'Administrador global da plataforma IAM', 0, now);
   insertRole.run('role-core-operator', sysCoreId, 'iam_operator', 'Operador de usuarios e auditoria', 1, now);
 
@@ -929,11 +938,11 @@ export function seedInitialData(): void {
       actor_hash: sha256(adminId).slice(0, 16),
       actor_masked: 'ad***@smarttarget.com.br',
       system_id: sysCoreId,
-      system_slug: 'identity-provider',
+      system_slug: 'secure-identity-gate',
       action: 'SYSTEM_BOOTSTRAP',
       resource_type: 'system',
       resource_id: sysCoreId,
-      status: 'success' as const,
+      status: AuditStatus.SUCCESS,
       cache_status: 'BYPASS',
       duration_ms: 1.42,
       ip_masked: '127.0.x.x',
@@ -950,7 +959,7 @@ export function seedInitialData(): void {
       action: 'POLICY_MFA_ENFORCED',
       resource_type: 'policy',
       resource_id: sysPayId,
-      status: 'success' as const,
+      status: AuditStatus.SUCCESS,
       cache_status: 'MISS',
       duration_ms: 0.64,
       ip_masked: '177.84.x.x',
@@ -963,25 +972,25 @@ export function seedInitialData(): void {
 
 seedInitialData();
 
-// Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate') to 'identity-provider'
-for (const legacyId of ['sys-vektor-core', 'identity-secure-gate']) {
+// Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate', 'identity-provider') to 'secure-identity-gate'
+for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-provider']) {
   const legacyCoreRow = db.prepare('SELECT id FROM systems WHERE id = ?').get(legacyId);
-  const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'identity-provider'").get();
+  const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'secure-identity-gate'").get();
   if (legacyCoreRow && !newCoreRow) {
     db.pragma('foreign_keys = OFF');
     try {
       db.transaction(() => {
-        db.prepare("UPDATE systems SET id = 'identity-provider' WHERE id = ?").run(legacyId);
-        db.prepare("UPDATE roles SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE permissions SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE user_system_bindings SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE sessions SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE consent_records SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE oauth_codes SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE mfa_challenges SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE audit_logs SET system_id = 'identity-provider' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE audit_logs SET resource_id = 'identity-provider' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
-        db.prepare("UPDATE kv_store SET kv_key = 's_ver:identity-provider' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
+        db.prepare("UPDATE systems SET id = 'secure-identity-gate' WHERE id = ?").run(legacyId);
+        db.prepare("UPDATE roles SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE permissions SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE user_system_bindings SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE sessions SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE consent_records SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE oauth_codes SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE mfa_challenges SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE audit_logs SET system_id = 'secure-identity-gate' WHERE system_id = ?").run(legacyId);
+        db.prepare("UPDATE audit_logs SET resource_id = 'secure-identity-gate' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
+        db.prepare("UPDATE kv_store SET kv_key = 's_ver:secure-identity-gate' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
       })();
     } finally {
       db.pragma('foreign_keys = ON');
@@ -989,13 +998,13 @@ for (const legacyId of ['sys-vektor-core', 'identity-secure-gate']) {
   }
 }
 
-db.prepare("UPDATE systems SET name = 'Identity Provider' WHERE id = 'identity-provider' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Secure Identity Gate')").run();
-db.prepare("UPDATE systems SET slug = 'identity-provider' WHERE id = 'identity-provider' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate')").run();
-db.prepare("UPDATE systems SET client_id = 'cid_identity_provider' WHERE id = 'identity-provider' AND client_id = 'cid_secure_gate'").run();
+db.prepare("UPDATE systems SET name = 'Secure Identity Gate' WHERE id = 'secure-identity-gate' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider')").run();
+db.prepare("UPDATE systems SET slug = 'secure-identity-gate' WHERE id = 'secure-identity-gate' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider')").run();
+db.prepare("UPDATE systems SET client_id = 'cid_secure_identity_gate' WHERE id = 'secure-identity-gate' AND client_id IN ('cid_secure_gate', 'cid_identity_provider')").run();
 db.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
 db.prepare("UPDATE systems SET name = 'Atlas Analytics' WHERE id = 'sys-atlas-bi' AND name = 'Atlas Analytics Portal'").run();
 db.prepare("UPDATE systems SET slug = 'atlas-analytics' WHERE id = 'sys-atlas-bi' AND slug = 'atlas-bi'").run();
-db.prepare("UPDATE audit_logs SET system_slug = 'identity-provider' WHERE system_id = 'identity-provider' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate')").run();
+db.prepare("UPDATE audit_logs SET system_slug = 'secure-identity-gate' WHERE system_id = 'secure-identity-gate' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider')").run();
 db.prepare("UPDATE audit_logs SET system_slug = 'edgepay-gateway' WHERE system_id = 'sys-edgepay-gw' AND system_slug = 'edgepay-api'").run();
 db.prepare("UPDATE audit_logs SET system_slug = 'atlas-analytics' WHERE system_id = 'sys-atlas-bi' AND system_slug = 'atlas-bi'").run();
 db.prepare("UPDATE users SET email = 'administrator@smarttarget.com.br' WHERE id = 'usr-admin-01' AND email = 'admin@vektor.iam'").run();

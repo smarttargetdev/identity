@@ -12,12 +12,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 
-interface InfoTooltipProps {
-  text: string;
-  align?: 'left' | 'right';
+export enum TooltipAlign {
+  LEFT = 'left',
+  RIGHT = 'right',
 }
 
-export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = 'left' }) => {
+interface InfoTooltipProps {
+  text: string;
+  align?: TooltipAlign;
+}
+
+export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = TooltipAlign.LEFT }) => {
   const [pinned, setPinned] = useState(false);
   const containerRef = useRef<HTMLSpanElement>(null);
 
@@ -61,7 +66,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = 'left' }
       <span
         role="tooltip"
         className={`absolute top-full mt-1.5 z-40 w-64 sm:w-80 bg-white dark:bg-[#090D16] border border-slate-200 dark:border-slate-700/90 text-[11px] font-sans font-normal text-slate-700 dark:text-slate-200 rounded-md px-3 py-2 shadow-xl leading-relaxed whitespace-normal transition-opacity duration-150 ${
-          align === 'right' ? 'right-0' : 'left-0'
+          align === TooltipAlign.RIGHT ? 'right-0' : 'left-0'
         } ${
           pinned
             ? 'opacity-100 pointer-events-auto'

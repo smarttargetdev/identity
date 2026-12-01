@@ -26,22 +26,23 @@ import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
 import type { I18nKey } from '../libraries/I18n';
 import { InfoTooltip } from './InfoTooltip';
-import type { IamSystem, IamUser, PhoneType, UserPhone } from '../domains/Identity';
+import { ToastVariant } from './DashboardLayout';
+import { PhoneType, UserStatus, type IamSystem, type IamUser, type UserPhone } from '../domains/Identity';
 
 interface UsersManagerProps {
   token: string;
   currentUserId: string;
   canWriteUsers?: boolean;
-  onNotify: (msg: string, variant?: 'success' | 'error' | 'warning') => void;
+  onNotify: (msg: string, variant?: ToastVariant) => void;
 }
 
 const PHONE_TYPE_OPTIONS: readonly PhoneType[] = [
-  'Fixo',
-  'Móvel',
-  'WhatsApp',
-  'Skype',
-  'Residencial',
-  'Comercial',
+  PhoneType.FIXO,
+  PhoneType.MOVEL,
+  PhoneType.WHATSAPP,
+  PhoneType.SKYPE,
+  PhoneType.RESIDENCIAL,
+  PhoneType.COMERCIAL,
 ] as const;
 
 const USERS_QUERY = `
@@ -93,12 +94,12 @@ interface PhoneTypeCheckedComboProps {
 }
 
 const PHONE_TYPE_LABEL_KEYS: Record<PhoneType, I18nKey> = {
-  Fixo: 'users.phoneType.Fixo',
-  Móvel: 'users.phoneType.Móvel',
-  WhatsApp: 'users.phoneType.WhatsApp',
-  Skype: 'users.phoneType.Skype',
-  Residencial: 'users.phoneType.Residencial',
-  Comercial: 'users.phoneType.Comercial',
+  [PhoneType.FIXO]: 'users.phoneType.Fixo',
+  [PhoneType.MOVEL]: 'users.phoneType.Móvel',
+  [PhoneType.WHATSAPP]: 'users.phoneType.WhatsApp',
+  [PhoneType.SKYPE]: 'users.phoneType.Skype',
+  [PhoneType.RESIDENCIAL]: 'users.phoneType.Residencial',
+  [PhoneType.COMERCIAL]: 'users.phoneType.Comercial',
 };
 
 const PhoneTypeCheckedCombo: React.FC<PhoneTypeCheckedComboProps> = ({
@@ -232,13 +233,13 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [status, setStatus] = useState<'active' | 'locked' | 'anonymized'>('active');
+  const [status, setStatus] = useState<UserStatus>(UserStatus.ACTIVE);
   const [phones, setPhones] = useState<UserPhone[]>([]);
   const [newPhoneNumber, setNewPhoneNumber] = useState('');
-  const [newPhoneTypes, setNewPhoneTypes] = useState<PhoneType[]>(['Móvel']);
+  const [newPhoneTypes, setNewPhoneTypes] = useState<PhoneType[]>([PhoneType.MOVEL]);
   const [editingPhoneId, setEditingPhoneId] = useState<string | null>(null);
   const [editingPhoneNumber, setEditingPhoneNumber] = useState('');
-  const [editingPhoneTypes, setEditingPhoneTypes] = useState<PhoneType[]>(['Móvel']);
+  const [editingPhoneTypes, setEditingPhoneTypes] = useState<PhoneType[]>([PhoneType.MOVEL]);
   const [initialSystemId, setInitialSystemId] = useState('');
   const [initialRoleId, setInitialRoleId] = useState('');
 
@@ -269,7 +270,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         if (refreshed) setBindingUser(refreshed);
       }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('users.errList'), 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errList'), ToastVariant.ERROR);
     } finally {
       setLoading(false);
     }
@@ -281,10 +282,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
 
   const resetPhoneDraftControls = () => {
     setNewPhoneNumber('');
-    setNewPhoneTypes(['Móvel']);
+    setNewPhoneTypes([PhoneType.MOVEL]);
     setEditingPhoneId(null);
     setEditingPhoneNumber('');
-    setEditingPhoneTypes(['Móvel']);
+    setEditingPhoneTypes([PhoneType.MOVEL]);
   };
 
   const openCreate = () => {
@@ -294,7 +295,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     setLoginIdentifier('');
     setEmail('');
     setPassword('');
-    setStatus('active');
+    setStatus(UserStatus.ACTIVE);
     setPhones([]);
     resetPhoneDraftControls();
     if (systems[0]) {
@@ -315,10 +316,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         ? u.phones.map((p) => ({
             id: p.id,
             number: p.number,
-            types: (p.types && p.types.length > 0 ? p.types : ['Móvel']) as PhoneType[],
+            types: (p.types && p.types.length > 0 ? p.types : [PhoneType.MOVEL]) as PhoneType[],
           }))
         : u.phoneNumber
-          ? [{ id: `ph-${u.id}`, number: u.phoneNumber, types: ['Móvel'] }]
+          ? [{ id: `ph-${u.id}`, number: u.phoneNumber, types: [PhoneType.MOVEL] }]
           : [];
     setPhones(existingPhones);
     resetPhoneDraftControls();
@@ -327,11 +328,11 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   const handleAddPhoneItem = () => {
     const cleanNum = newPhoneNumber.trim();
     if (!cleanNum) {
-      onNotify(t('users.warnPhoneEmpty'), 'warning');
+      onNotify(t('users.warnPhoneEmpty'), ToastVariant.WARNING);
       return;
     }
     if (newPhoneTypes.length === 0) {
-      onNotify(t('users.warnPhoneType'), 'warning');
+      onNotify(t('users.warnPhoneType'), ToastVariant.WARNING);
       return;
     }
     setPhones((prev) => [
@@ -343,24 +344,24 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       },
     ]);
     setNewPhoneNumber('');
-    setNewPhoneTypes(['Móvel']);
+    setNewPhoneTypes([PhoneType.MOVEL]);
   };
 
   const startEditPhoneItem = (item: UserPhone) => {
     setEditingPhoneId(item.id);
     setEditingPhoneNumber(item.number);
-    setEditingPhoneTypes(item.types.length > 0 ? [...item.types] : ['Móvel']);
+    setEditingPhoneTypes(item.types.length > 0 ? [...item.types] : [PhoneType.MOVEL]);
   };
 
   const commitEditPhoneItem = () => {
     if (!editingPhoneId) return;
     const cleanNum = editingPhoneNumber.trim();
     if (!cleanNum) {
-      onNotify(t('users.warnPhoneEditEmpty'), 'warning');
+      onNotify(t('users.warnPhoneEditEmpty'), ToastVariant.WARNING);
       return;
     }
     if (editingPhoneTypes.length === 0) {
-      onNotify(t('users.warnPhoneType'), 'warning');
+      onNotify(t('users.warnPhoneType'), ToastVariant.WARNING);
       return;
     }
     setPhones((prev) =>
@@ -370,7 +371,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     );
     setEditingPhoneId(null);
     setEditingPhoneNumber('');
-    setEditingPhoneTypes(['Móvel']);
+    setEditingPhoneTypes([PhoneType.MOVEL]);
   };
 
   const handleDeletePhoneItem = (phoneId: string) => {
@@ -378,14 +379,14 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     if (editingPhoneId === phoneId) {
       setEditingPhoneId(null);
       setEditingPhoneNumber('');
-      setEditingPhoneTypes(['Móvel']);
+      setEditingPhoneTypes([PhoneType.MOVEL]);
     }
   };
 
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteUsers) {
-      onNotify(t('users.errPermWrite'), 'warning');
+      onNotify(t('users.errPermWrite'), ToastVariant.WARNING);
       return;
     }
 
@@ -396,7 +397,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
           ? {
               ...p,
               number: editingPhoneNumber.trim(),
-              types: editingPhoneTypes.length > 0 ? editingPhoneTypes : ['Móvel'],
+              types: editingPhoneTypes.length > 0 ? editingPhoneTypes : [PhoneType.MOVEL],
             }
           : p
       );
@@ -405,7 +406,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       finalPhones.push({
         id: makeLocalPhoneId(),
         number: newPhoneNumber.trim(),
-        types: newPhoneTypes.length > 0 ? newPhoneTypes : ['Móvel'],
+        types: newPhoneTypes.length > 0 ? newPhoneTypes : [PhoneType.MOVEL],
       });
     }
 
@@ -465,7 +466,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
               loginIdentifier: loginIdentifier.trim().toLowerCase(),
               email: email.trim().toLowerCase(),
               password,
-              status: status === 'locked' ? 'locked' : 'active',
+              status: status === UserStatus.LOCKED ? UserStatus.LOCKED : UserStatus.ACTIVE,
               phones: phonesInput,
               systemId: initialSystemId || undefined,
               roleId: initialRoleId || undefined,
@@ -478,13 +479,13 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       setEditing(null);
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('users.errSave'), 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errSave'), ToastVariant.ERROR);
     }
   };
 
   const handleDeleteUser = async (u: IamUser) => {
     if (!canWriteUsers) {
-      onNotify(t('users.errPermDelete'), 'warning');
+      onNotify(t('users.errPermDelete'), ToastVariant.WARNING);
       return;
     }
     try {
@@ -501,7 +502,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       onNotify(data.deleteUser.message);
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('users.errDelete'), 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errDelete'), ToastVariant.ERROR);
     }
   };
 
@@ -522,7 +523,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       onNotify(t('users.notifyBindApplied'));
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('users.errBind'), 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errBind'), ToastVariant.ERROR);
     }
   };
 
@@ -541,7 +542,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       onNotify(t('users.notifyBindRemoved'));
       await loadUsers();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('users.errUnbind'), 'error');
+      onNotify(err instanceof Error ? err.message : t('users.errUnbind'), ToastVariant.ERROR);
     }
   };
 
@@ -630,7 +631,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                     u.phones && u.phones.length > 0
                       ? u.phones
                       : u.phoneNumber
-                        ? [{ id: `ph-${u.id}`, number: u.phoneNumber, types: ['Móvel'] as PhoneType[] }]
+                        ? [{ id: `ph-${u.id}`, number: u.phoneNumber, types: [PhoneType.MOVEL] }]
                         : [];
                   return (
                     <tr key={u.id} className="hover:bg-slate-800/35 transition-colors">
@@ -676,16 +677,16 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       <td className="py-3 px-4">
                         <span
                           className={
-                            u.status === 'active'
+                            u.status === UserStatus.ACTIVE
                               ? 'text-emerald-400'
-                              : u.status === 'locked'
+                              : u.status === UserStatus.LOCKED
                                 ? 'text-amber-400'
                                 : 'text-slate-400'
                           }
                         >
-                          {u.status === 'active'
+                          {u.status === UserStatus.ACTIVE
                             ? t('users.statusActive')
-                            : u.status === 'locked'
+                            : u.status === UserStatus.LOCKED
                               ? t('users.statusLocked')
                               : t('users.statusAnonymized')}
                         </span>
@@ -817,13 +818,15 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                   <select
                     id="user-account-status"
                     value={status}
-                    disabled={status === 'anonymized'}
-                    onChange={(e) => setStatus(e.target.value as 'active' | 'locked')}
+                    disabled={status === UserStatus.ANONYMIZED}
+                    onChange={(e) => setStatus(e.target.value as UserStatus)}
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F] disabled:opacity-60"
                   >
-                    <option value="active">{t('users.statusActive')}</option>
-                    <option value="locked">{t('users.statusLocked')}</option>
-                    {status === 'anonymized' && <option value="anonymized">{t('users.statusAnonymized')}</option>}
+                    <option value={UserStatus.ACTIVE}>{t('users.statusActive')}</option>
+                    <option value={UserStatus.LOCKED}>{t('users.statusLocked')}</option>
+                    {status === UserStatus.ANONYMIZED && (
+                      <option value={UserStatus.ANONYMIZED}>{t('users.statusAnonymized')}</option>
+                    )}
                   </select>
                 </div>
               </div>

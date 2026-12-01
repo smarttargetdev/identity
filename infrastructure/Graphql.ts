@@ -1,11 +1,11 @@
 /**
  * File: Graphql.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Schema e resolvers GraphQL administrativos com DataLoader, RBAC, auditoria, conformidade e métricas.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
@@ -25,7 +25,13 @@ import {
   type SystemRow,
   type SystemErrorLogRow,
   type UserRow,
-} from './Db.ts';
+} from './Database.ts';
+import {
+  AuditStatus,
+  EdgeCacheStatus,
+  HealthTransitionStatus,
+  getExecutionEnvironmentDescription,
+} from './Enums.ts';
 import {
   decryptSecret,
   encryptSecret,
@@ -343,8 +349,10 @@ const schema = buildSchema(`
   }
 
   type SystemSettings {
-    executionEnvironment: String!
+    executionEnvironment: Int!
+    executionEnvironmentLabel: String!
     platformName: String!
+    platformNamespace: String!
     platformDescription: String!
     versionNumber: Int!
     versionRelease: Int!
@@ -405,8 +413,9 @@ const schema = buildSchema(`
   }
 
   input SystemSettingsInput {
-    executionEnvironment: String!
+    executionEnvironment: Int!
     platformName: String!
+    platformNamespace: String
     platformDescription: String
     versionNumber: Int
     versionRelease: Int
@@ -891,6 +900,7 @@ async function buildSystemSettingsPayload(settings: PlatformSettings, ctx: Graph
   const usrCount = (db.prepare("SELECT COUNT(*) as cnt FROM users WHERE status = 'active'").get() as { cnt: number }).cnt;
   return {
     ...settings,
+    executionEnvironmentLabel: getExecutionEnvironmentDescription(settings.executionEnvironment),
     runtime: {
       sqliteJournalMode: 'WAL',
       d1Compatible: true,
@@ -1314,7 +1324,11 @@ const rootValue = {
     }
     const avgLatencyMs = sampleCount > 0 ? Number((total / sampleCount).toFixed(2)) : 0;
     const status =
-      avgLatencyMs >= 300 ? 'critical' : avgLatencyMs >= 100 ? 'degraded' : 'healthy';
+      avgLatencyMs >= 300
+        ? HealthTransitionStatus.CRITICAL
+        : avgLatencyMs >= 100
+          ? HealthTransitionStatus.DEGRADED
+          : HealthTransitionStatus.HEALTHY;
 
     evaluateSystemHealthTransition({
       avgLatencyMs,
@@ -1457,7 +1471,7 @@ const rootValue = {
       action: 'LGPD_SAR_DATA_EXPORT',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -1578,7 +1592,7 @@ const rootValue = {
       action: 'SYSTEM_CREATED',
       resourceType: 'system',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: ctx.ip,
       details: { slug: cleanSlug, clientId, signingAlg: input.signingAlg, jwtTtlSeconds: input.jwtTtlSeconds },
@@ -1631,7 +1645,7 @@ const rootValue = {
     );
     dbStats.totalWrites += 1;
     bumpSystemPolicyVersion(id);
-    if (id === 'identity-provider') {
+    if (id === 'secure-identity-gate') {
       updatePlatformSettings(
         {
           platformName: nextName,
@@ -1650,7 +1664,7 @@ const rootValue = {
       action: 'SYSTEM_UPDATED',
       resourceType: 'system',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: ctx.ip,
       details: { clientId: nextClientId, jwtTtlSeconds: input.jwtTtlSeconds, requireMfa: input.requireMfa, edgeCacheTtl: input.edgeCacheTtl },
@@ -1662,8 +1676,8 @@ const rootValue = {
 
   deleteSystem: ({ id }: { id: string }, ctx: GraphQLRequestContext) => {
     const jwt = requirePermission(ctx, 'iam:systems:write');
-    if (id === 'identity-provider') {
-      throw new Error('PROTECTED_RESOURCE: O sistema principal Identity Provider nao pode ser removido.');
+    if (id === 'secure-identity-gate') {
+      throw new Error('PROTECTED_RESOURCE: O sistema principal Secure Identity Gate nao pode ser removido.');
     }
     const existing = db.prepare('SELECT * FROM systems WHERE id = ?').get(id) as SystemRow | undefined;
     if (!existing) throw new Error('NOT_FOUND: Sistema nao encontrado.');
@@ -1680,7 +1694,7 @@ const rootValue = {
       action: 'SYSTEM_DELETED',
       resourceType: 'system',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -1708,7 +1722,7 @@ const rootValue = {
       action: 'SYSTEM_SECRET_ROTATED',
       resourceType: 'system',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -1789,7 +1803,7 @@ const rootValue = {
       action: 'USER_CREATED',
       resourceType: 'user',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: ctx.ip,
       details: { targetEmailMasked: maskEmail(email), loginIdentifier: rawLogin },
@@ -1865,7 +1879,7 @@ const rootValue = {
       action: 'USER_UPDATED',
       resourceType: 'user',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { status: input.status ?? existing.status, phonesCount: nextPhones.length },
     });
@@ -1894,7 +1908,7 @@ const rootValue = {
       action: 'USER_DELETED',
       resourceType: 'user',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -1930,7 +1944,7 @@ const rootValue = {
       action: 'USER_ROLE_ASSIGNED',
       resourceType: 'binding',
       resourceId: `${userId}:${systemId}:${roleId}`,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -1956,7 +1970,7 @@ const rootValue = {
       action: 'USER_BINDING_REMOVED',
       resourceType: 'binding',
       resourceId: bindingId,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2004,7 +2018,7 @@ const rootValue = {
       action: 'ROLE_CREATED',
       resourceType: 'role',
       resourceId: roleId,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { name: input.name, permissionsCount: permIds.length, claimsCount: claims.length },
     });
@@ -2075,7 +2089,7 @@ const rootValue = {
       action: 'ROLE_UPDATED',
       resourceType: 'role',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { name, permissionsCount: permissionIds?.length, claimsCount: claims?.length },
     });
@@ -2101,7 +2115,7 @@ const rootValue = {
       action: 'ROLE_DELETED',
       resourceType: 'role',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2132,7 +2146,7 @@ const rootValue = {
       action: 'PERMISSION_CREATED',
       resourceType: 'permission',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { code },
     });
@@ -2176,7 +2190,7 @@ const rootValue = {
       action: 'IDP_UPDATED',
       resourceType: 'idp',
       resourceId: id,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { providerType: existing.provider_type, enabled: input.enabled },
     });
@@ -2226,7 +2240,7 @@ const rootValue = {
       action: 'MFA_TOTP_ENABLED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2251,7 +2265,7 @@ const rootValue = {
       action: 'MFA_TOTP_DISABLED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2282,7 +2296,7 @@ const rootValue = {
       action: 'MFA_SMS_OTP_DISPATCHED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { purpose: 'enroll' },
     });
@@ -2332,7 +2346,7 @@ const rootValue = {
       action: 'MFA_SMS_ENABLED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2361,7 +2375,7 @@ const rootValue = {
       action: 'MFA_SMS_DISABLED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2401,7 +2415,7 @@ const rootValue = {
       action: 'PROFILE_UPDATED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2434,7 +2448,7 @@ const rootValue = {
       action: 'PASSWORD_CHANGED',
       resourceType: 'user',
       resourceId: jwt.sub,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2462,7 +2476,7 @@ const rootValue = {
       action: 'SESSION_REVOKED',
       resourceType: 'session',
       resourceId: sessionId,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
     });
 
@@ -2508,7 +2522,7 @@ const rootValue = {
       action: granted ? 'LGPD_CONSENT_GRANTED' : 'LGPD_CONSENT_REVOKED',
       resourceType: 'consent',
       resourceId: `${jwt.sub}:${systemId}`,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { policyVersion: system.privacy_policy_version },
     });
@@ -2547,7 +2561,7 @@ const rootValue = {
       action: 'LGPD_RIGHT_TO_ERASURE_EXECUTED',
       resourceType: 'user',
       resourceId: userId,
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { auditIntegrityPreserved: true },
     });
@@ -2566,7 +2580,7 @@ const rootValue = {
       action: 'EDGE_CACHE_PURGED',
       resourceType: 'cache',
       resourceId: systemId || 'global',
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { purgedEntries: purged },
     });
@@ -2595,7 +2609,7 @@ const rootValue = {
           : 'PLATFORM_SETTINGS_UPDATED',
       resourceType: 'system_settings',
       resourceId: 'platform_config',
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: ctx.ip,
       details: {
@@ -2624,7 +2638,7 @@ const rootValue = {
       action: 'PLATFORM_SETTINGS_RESET',
       resourceType: 'system_settings',
       resourceId: 'platform_config',
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: ctx.ip,
       details: { executionEnvironment: reset.executionEnvironment },
@@ -2667,7 +2681,7 @@ const rootValue = {
       action: 'SYSTEM_ERROR_LOGS_CLEARED',
       resourceType: 'system_error_logs',
       resourceId: 'all',
-      status: 'success',
+      status: AuditStatus.SUCCESS,
       ip: ctx.ip,
       details: { removedCount: removed },
     });
@@ -2750,8 +2764,8 @@ export async function graphqlHandler(req: Request, res: Response): Promise<void>
       const cached = getEdgeCached(cacheKey);
       if (cached.hit) {
         const durationMs = performance.now() - started;
-        recordEdgeCacheOutcome('HIT', durationMs);
-        res.setHeader('CF-Cache-Status', 'HIT');
+        recordEdgeCacheOutcome(EdgeCacheStatus.HIT, durationMs);
+        res.setHeader('CF-Cache-Status', EdgeCacheStatus.HIT);
         res.setHeader('Cache-Control', `private, max-age=${cached.remainingTtlSeconds ?? effectiveTtl}`);
         res.setHeader('X-Cache-Key', cacheKey);
         res.setHeader('X-Cache-TTL-Remaining', String(cached.remainingTtlSeconds ?? effectiveTtl));
@@ -2814,7 +2828,7 @@ export async function graphqlHandler(req: Request, res: Response): Promise<void>
           action: 'GRAPHQL_ACCESS_DENIED',
           resourceType: 'graphql',
           resourceId: opLabel,
-          status: 'denied',
+          status: AuditStatus.DENIED,
           ip: req.ip || '0.0.0.0',
           details: {
             message: msg,
@@ -2842,10 +2856,10 @@ export async function graphqlHandler(req: Request, res: Response): Promise<void>
   }
 
   const durationMs = performance.now() - started;
-  const cacheStatus: 'HIT' | 'MISS' | 'BYPASS' =
-    !isMutation && !bypassCache && effectiveTtl > 0 && !result.errors ? 'MISS' : 'BYPASS';
+  const cacheStatus: EdgeCacheStatus =
+    !isMutation && !bypassCache && effectiveTtl > 0 && !result.errors ? EdgeCacheStatus.MISS : EdgeCacheStatus.BYPASS;
 
-  if (cacheStatus === 'MISS' && cacheKey) {
+  if (cacheStatus === EdgeCacheStatus.MISS && cacheKey) {
     setEdgeCached({
       key: cacheKey,
       payload: result,
@@ -2857,7 +2871,7 @@ export async function graphqlHandler(req: Request, res: Response): Promise<void>
   recordEdgeCacheOutcome(cacheStatus, durationMs);
 
   res.setHeader('CF-Cache-Status', cacheStatus);
-  res.setHeader('Cache-Control', cacheStatus === 'MISS' ? `private, max-age=${effectiveTtl}` : 'no-store');
+  res.setHeader('Cache-Control', cacheStatus === EdgeCacheStatus.MISS ? `private, max-age=${effectiveTtl}` : 'no-store');
   if (cacheKey) res.setHeader('X-Cache-Key', cacheKey);
   res.setHeader('X-Cache-TTL-Remaining', String(effectiveTtl));
   res.setHeader('X-Query-Duration-Ms', durationMs.toFixed(2));

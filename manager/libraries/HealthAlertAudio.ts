@@ -57,7 +57,12 @@ function scheduleTone(
   osc.stop(startTime + durationSec + 0.02);
 }
 
-export async function playHealthAlertSound(level: 'degraded' | 'critical'): Promise<boolean> {
+export enum HealthAlertLevel {
+  DEGRADED = 'degraded',
+  CRITICAL = 'critical',
+}
+
+export async function playHealthAlertSound(level: HealthAlertLevel): Promise<boolean> {
   try {
     const ctx = getAudioContext();
     if (!ctx) return false;
@@ -65,7 +70,7 @@ export async function playHealthAlertSound(level: 'degraded' | 'critical'): Prom
       await ctx.resume();
     }
     const now = ctx.currentTime + 0.01;
-    if (level === 'critical') {
+    if (level === HealthAlertLevel.CRITICAL) {
       scheduleTone(ctx, now, 880, 0.12, 'triangle', 0.14);
       scheduleTone(ctx, now + 0.14, 659.25, 0.12, 'triangle', 0.12);
       scheduleTone(ctx, now + 0.28, 880, 0.22, 'triangle', 0.15);

@@ -1,16 +1,17 @@
 /**
  * File: EdgeCache.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Simulação de cache de borda e versionamento KV de permissões e políticas por sistema.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
 import crypto from 'node:crypto';
-import { db, dbStats } from './Db.ts';
+import { db, dbStats } from './Database.ts';
+import { EdgeCacheStatus } from './Enums.ts';
 
 interface CacheEntry {
   key: string;
@@ -199,13 +200,13 @@ export function setEdgeCached(params: {
 }
 
 export function recordEdgeCacheOutcome(
-  status: 'HIT' | 'MISS' | 'BYPASS',
+  status: EdgeCacheStatus,
   durationMs: number
 ): void {
-  if (status === 'HIT') {
+  if (status === EdgeCacheStatus.HIT) {
     edgeCacheStats.hits += 1;
     recordLatency(edgeCacheStats.hitLatenciesMs, durationMs);
-  } else if (status === 'MISS') {
+  } else if (status === EdgeCacheStatus.MISS) {
     edgeCacheStats.misses += 1;
     recordLatency(edgeCacheStats.missLatenciesMs, durationMs);
   } else {

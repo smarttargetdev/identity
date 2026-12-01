@@ -2,12 +2,54 @@
  * File: Identity.ts
  * Kind: TypeScript
  * Container: /manager/domains
- * Summary: Definições de tipos TypeScript para entidades IAM, sessões, RBAC, auditoria, borda e configurações.
- * Version: 1.0.0
+ * Summary: Definições de tipos TypeScript e re-exportação de enums tipados para entidades IAM, sessões, RBAC, auditoria, borda e configurações.
+ * Version: 1.1.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
+
+import {
+  AuditStatus,
+  ClaimValueType,
+  EdgeCacheStatus,
+  EXECUTION_ENVIRONMENT_CODES,
+  EXECUTION_ENVIRONMENT_DESCRIPTIONS,
+  EXECUTION_ENVIRONMENTS_META,
+  ExecutionEnvironment,
+  getExecutionEnvironmentDescription,
+  HealthTransitionStatus,
+  IdentifierSeparator,
+  IdentityProviderType,
+  MfaChallengeMethod,
+  MfaPreferredMethod,
+  parseExecutionEnvironment,
+  PhoneType,
+  SigningAlgorithm,
+  SystemStatus,
+  UserStatus,
+} from '../../infrastructure/Enums';
+
+export {
+  AuditStatus,
+  ClaimValueType,
+  EdgeCacheStatus,
+  EXECUTION_ENVIRONMENT_CODES,
+  EXECUTION_ENVIRONMENT_DESCRIPTIONS,
+  EXECUTION_ENVIRONMENTS_META,
+  ExecutionEnvironment,
+  getExecutionEnvironmentDescription,
+  HealthTransitionStatus,
+  IdentifierSeparator,
+  IdentityProviderType,
+  MfaChallengeMethod,
+  MfaPreferredMethod,
+  parseExecutionEnvironment,
+  PhoneType,
+  SigningAlgorithm,
+  SystemStatus,
+  UserStatus,
+};
 
 export interface DiagnosticHeaders {
   cacheStatus: string;
@@ -24,7 +66,7 @@ export interface CustomClaim {
   roleId: string;
   claimKey: string;
   claimValue: string;
-  valueType: 'string' | 'number' | 'boolean' | 'json';
+  valueType: ClaimValueType;
 }
 
 export interface Permission {
@@ -54,14 +96,14 @@ export interface IamSystem {
   allowedGrants: string[];
   allowedIdps: string[];
   jwtTtlSeconds: number;
-  signingAlg: 'RS256' | 'HS256';
+  signingAlg: SigningAlgorithm;
   requireMfa: boolean;
   allowedMfaMethods: string[];
   passwordMinLength: number;
   edgeCacheTtl: number;
   policyVersion: number;
   privacyPolicyVersion: string;
-  status: 'active' | 'disabled';
+  status: SystemStatus;
   createdAt?: string;
   updatedAt?: string;
   roles?: Role[];
@@ -113,8 +155,6 @@ export interface ExternalIdentity {
   linkedAt: string;
 }
 
-export type PhoneType = 'Fixo' | 'Móvel' | 'WhatsApp' | 'Skype' | 'Residencial' | 'Comercial';
-
 export interface UserPhone {
   id: string;
   number: string;
@@ -129,9 +169,9 @@ export interface IamUser {
   phoneNumber: string | null;
   phones: UserPhone[];
   phoneVerified: boolean;
-  mfaPreferredMethod: 'totp' | 'sms' | 'none';
+  mfaPreferredMethod: MfaPreferredMethod;
   totpEnabled: boolean;
-  status: 'active' | 'locked' | 'anonymized';
+  status: UserStatus;
   permVersion: number;
   lastLoginAt: string | null;
   anonymizedAt: string | null;
@@ -146,7 +186,7 @@ export interface IamUser {
 export interface IdentityProvider {
   id: string;
   name: string;
-  providerType: 'google' | 'github' | 'oidc_generic' | 'entra_saml';
+  providerType: IdentityProviderType;
   issuerUrl: string;
   authUrl: string;
   tokenUrl: string;
@@ -168,7 +208,7 @@ export interface AuditLog {
   action: string;
   resourceType: string;
   resourceId: string;
-  status: 'success' | 'denied' | 'error';
+  status: AuditStatus;
   cacheStatus: string;
   durationMs: number;
   ipMasked: string;
@@ -226,8 +266,6 @@ export interface AuthSessionState {
   };
 }
 
-export type ExecutionEnvironment = 'Desenvolvimento' | 'Homologação' | 'Produção';
-
 export interface LatencyTrendPoint {
   minuteIso: string;
   avgLatencyMs: number;
@@ -237,8 +275,8 @@ export interface LatencyTrendPoint {
 
 export interface SystemHealthEvent {
   id: string;
-  previousStatus: 'healthy' | 'degraded' | 'critical' | null;
-  newStatus: 'healthy' | 'degraded' | 'critical';
+  previousStatus: HealthTransitionStatus | null;
+  newStatus: HealthTransitionStatus;
   avgLatencyMs: number;
   maxLatencyMs: number;
   sampleCount: number;
@@ -257,7 +295,9 @@ export interface PlatformVersionInfo {
 
 export interface PublicPlatformConfig {
   executionEnvironment: ExecutionEnvironment;
+  executionEnvironmentLabel?: string;
   platformName: string;
+  platformNamespace?: string;
   platformDescription?: string;
   version?: PlatformVersionInfo;
   companyName: string;
@@ -267,20 +307,22 @@ export interface PublicPlatformConfig {
   telemetryStreamEnabled: boolean;
   healthAlertSoundEnabled?: boolean;
   defaultJwtTtlSeconds: number;
-  defaultSigningAlg: 'RS256' | 'HS256';
+  defaultSigningAlg: SigningAlgorithm;
   defaultEdgeCacheTtl: number;
   defaultPrivacyPolicyVersion: string;
   pkceRequired: boolean;
   systemIdPrefix: string;
   clientIdPrefix: string;
   normalizeIdentifiers: boolean;
-  systemIdSeparator: '_' | '-';
-  clientIdSeparator: '_' | '-';
+  systemIdSeparator: IdentifierSeparator;
+  clientIdSeparator: IdentifierSeparator;
 }
 
 export interface PlatformSystemSettings {
   executionEnvironment: ExecutionEnvironment;
+  executionEnvironmentLabel?: string;
   platformName: string;
+  platformNamespace: string;
   platformDescription: string;
   versionNumber: number;
   versionRelease: number;
@@ -292,7 +334,7 @@ export interface PlatformSystemSettings {
   jwtIssuer: string;
   appBaseUrl: string;
   defaultJwtTtlSeconds: number;
-  defaultSigningAlg: 'RS256' | 'HS256';
+  defaultSigningAlg: SigningAlgorithm;
   sessionWarningSeconds: number;
   oauthCodeTtlSeconds: number;
   pkceRequired: boolean;
@@ -317,8 +359,8 @@ export interface PlatformSystemSettings {
   systemIdPrefix: string;
   clientIdPrefix: string;
   normalizeIdentifiers: boolean;
-  systemIdSeparator: '_' | '-';
-  clientIdSeparator: '_' | '-';
+  systemIdSeparator: IdentifierSeparator;
+  clientIdSeparator: IdentifierSeparator;
   infraWorkerName: string;
   infraAccountId: string;
   infraCompatibilityDate: string;

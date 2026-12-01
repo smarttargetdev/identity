@@ -1,11 +1,11 @@
 /**
  * File: Manifest.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Leitura e gravação atômica de identidade da plataforma e versão no arquivo manifest.json.
  * Version: 1.0.0
  * Created: 2026-11-25
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
@@ -14,6 +14,7 @@ import path from 'path';
 
 export interface ManifestSystem {
   name: string;
+  namespace: string;
   description: string;
 }
 
@@ -32,13 +33,15 @@ export interface ManifestDocument {
   [key: string]: unknown;
 }
 
-export const MANIFEST_DEFAULT_NAME = 'Identity Provider';
+export const MANIFEST_DEFAULT_NAME = 'Secure Identity Gate';
+export const MANIFEST_DEFAULT_NAMESPACE = 'br.com.smarttarget.identity.gate';
 export const MANIFEST_DEFAULT_DESCRIPTION =
   'Complete IAM platform for hybrid and multi-cloud environments, supporting OAuth 2.0, OIDC, SAML 2.0, and SCIM. It centralizes identity lifecycle management with RBAC/ABAC, SSO, Adaptive MFA, PAM, and real-time audit logs for GDPR, LGPD, and ISO 27001 compliance.';
 
 const DEFAULT_MANIFEST: ManifestDocument = {
   system: {
     name: MANIFEST_DEFAULT_NAME,
+    namespace: MANIFEST_DEFAULT_NAMESPACE,
     description: MANIFEST_DEFAULT_DESCRIPTION,
   },
   version: {
@@ -84,6 +87,9 @@ export function readManifest(): ManifestDocument {
       ...raw,
       system: {
         name: String(rawSystem.name ?? DEFAULT_MANIFEST.system.name).trim() || DEFAULT_MANIFEST.system.name,
+        namespace:
+          String(rawSystem.namespace ?? DEFAULT_MANIFEST.system.namespace).trim() ||
+          DEFAULT_MANIFEST.system.namespace,
         description:
           String(rawSystem.description ?? DEFAULT_MANIFEST.system.description).trim() ||
           DEFAULT_MANIFEST.system.description,
@@ -118,6 +124,10 @@ export function writeManifest(patch: {
       patch.system?.name !== undefined
         ? String(patch.system.name).trim() || current.system.name
         : current.system.name,
+    namespace:
+      patch.system?.namespace !== undefined
+        ? String(patch.system.namespace).trim() || current.system.namespace
+        : current.system.namespace,
     description:
       patch.system?.description !== undefined
         ? String(patch.system.description).trim()

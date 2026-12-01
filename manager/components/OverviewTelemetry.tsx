@@ -51,25 +51,31 @@ import { useLocale } from '../hooks/UseLocale';
 import { AuditLogs } from './AuditLogs';
 import { HealthHistoryPanel } from './HealthHistoryPanel';
 import { InfoTooltip } from './InfoTooltip';
-import type {
-  AuditLog,
-  ComplianceSummary,
-  DiagnosticHeaders,
-  EdgeMetrics,
-  IamSystem,
-  IamUser,
-  SystemHealthEvent,
+import { ToastVariant } from './DashboardLayout';
+import {
+  AuditStatus,
+  EdgeCacheStatus,
+  HealthTransitionStatus,
+  UserStatus,
+  type AuditLog,
+  type ComplianceSummary,
+  type DiagnosticHeaders,
+  type EdgeMetrics,
+  type IamSystem,
+  type IamUser,
+  type SystemHealthEvent,
 } from '../domains/Identity';
 
-export type OverviewSection =
-  | 'overview'
-  | 'overview-stats'
-  | 'overview-trend'
-  | 'overview-http'
-  | 'overview-edge'
-  | 'overview-health'
-  | 'overview-alerts'
-  | 'overview-audit';
+export enum OverviewSection {
+  OVERVIEW = 'overview',
+  OVERVIEW_STATS = 'overview-stats',
+  OVERVIEW_TREND = 'overview-trend',
+  OVERVIEW_HTTP = 'overview-http',
+  OVERVIEW_EDGE = 'overview-edge',
+  OVERVIEW_HEALTH = 'overview-health',
+  OVERVIEW_ALERTS = 'overview-alerts',
+  OVERVIEW_AUDIT = 'overview-audit',
+}
 
 interface OverviewTelemetryProps {
   token: string;
@@ -77,11 +83,33 @@ interface OverviewTelemetryProps {
   canReadUsers?: boolean;
   canReadAuditLogs?: boolean;
   onNavigateSection?: (section: OverviewSection) => void;
-  onNotify: (msg: string, variant?: 'success' | 'error' | 'warning') => void;
+  onNotify: (msg: string, variant?: ToastVariant) => void;
 }
 
-type RefreshIntervalOption = 10000 | 30000 | 60000 | 0;
-type AlertCategoryFilter = 'all' | 'mfa' | 'auth' | 'rbac';
+export enum RefreshIntervalOption {
+  TEN_SECONDS = 10000,
+  THIRTY_SECONDS = 30000,
+  SIXTY_SECONDS = 60000,
+  OFF = 0,
+}
+
+enum AlertCategoryFilter {
+  ALL = 'all',
+  MFA = 'mfa',
+  AUTH = 'auth',
+  RBAC = 'rbac',
+}
+
+enum AlertTone {
+  AMBER = 'amber',
+  RED = 'red',
+}
+
+enum AlertLabelTitleKey {
+  MFA = 'overview.alertMfa',
+  AUTH = 'overview.alertAuth',
+  RBAC = 'overview.alertRbac',
+}
 
 const OVERVIEW_BASE_QUERY = `
   query OverviewBaseTelemetry {
@@ -220,35 +248,35 @@ const OVERVIEW_AUDIT_ONLY_QUERY = `
 `;
 
 const SECTION_META_KEYS: Record<OverviewSection, { titleKey: I18nKey; tooltipKey: I18nKey }> = {
-  overview: {
+  [OverviewSection.OVERVIEW]: {
     titleKey: 'overview.title',
     tooltipKey: 'overview.tooltip',
   },
-  'overview-stats': {
+  [OverviewSection.OVERVIEW_STATS]: {
     titleKey: 'overview.stats.title',
     tooltipKey: 'overview.stats.tooltip',
   },
-  'overview-trend': {
+  [OverviewSection.OVERVIEW_TREND]: {
     titleKey: 'overview.trend.title',
     tooltipKey: 'overview.trend.tooltip',
   },
-  'overview-http': {
+  [OverviewSection.OVERVIEW_HTTP]: {
     titleKey: 'overview.http.title',
     tooltipKey: 'overview.http.tooltip',
   },
-  'overview-edge': {
+  [OverviewSection.OVERVIEW_EDGE]: {
     titleKey: 'overview.edge.title',
     tooltipKey: 'overview.edge.tooltip',
   },
-  'overview-health': {
+  [OverviewSection.OVERVIEW_HEALTH]: {
     titleKey: 'overview.health.title',
     tooltipKey: 'overview.health.tooltip',
   },
-  'overview-alerts': {
+  [OverviewSection.OVERVIEW_ALERTS]: {
     titleKey: 'overview.alerts.title',
     tooltipKey: 'overview.alerts.tooltip',
   },
-  'overview-audit': {
+  [OverviewSection.OVERVIEW_AUDIT]: {
     titleKey: 'overview.audit.title',
     tooltipKey: 'overview.audit.tooltip',
   },
@@ -489,7 +517,7 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
           {!compact && diagnostics && (
             <>
               <span aria-hidden="true">·</span>
-              <span className={diagnostics.cacheStatus === 'HIT' ? 'text-emerald-400' : 'text-amber-400'}>
+              <span className={diagnostics.cacheStatus === EdgeCacheStatus.HIT ? 'text-emerald-400' : 'text-amber-400'}>
                 CF:{diagnostics.cacheStatus}
               </span>
               <span aria-hidden="true">·</span>
@@ -662,32 +690,32 @@ interface RecentAlertsListProps {
 
 function isSecurityAlertLog(log: Pick<AuditLog, 'status' | 'action'>): boolean {
   return (
-    log.status === 'denied' ||
-    log.status === 'error' ||
+    log.status === AuditStatus.DENIED ||
+    log.status === AuditStatus.ERROR ||
     /AUTH_LOGIN_FAILED|AUTH_MFA_VERIFY_FAILED|MFA_.*FAILED|UNAUTHORIZED|FORBIDDEN|DENIED|LOCKED/i.test(
       log.action
     )
   );
 }
 
-function classifyAlertCategory(action: string): Exclude<AlertCategoryFilter, 'all'> {
-  if (/MFA/i.test(action)) return 'mfa';
-  if (/LOGIN|AUTH/i.test(action)) return 'auth';
-  return 'rbac';
+function classifyAlertCategory(action: string): Exclude<AlertCategoryFilter, AlertCategoryFilter.ALL> {
+  if (/MFA/i.test(action)) return AlertCategoryFilter.MFA;
+  if (/LOGIN|AUTH/i.test(action)) return AlertCategoryFilter.AUTH;
+  return AlertCategoryFilter.RBAC;
 }
 
 function classifyAlertLabel(action: string): {
-  titleKey: 'overview.alertMfa' | 'overview.alertAuth' | 'overview.alertRbac';
-  tone: 'amber' | 'red';
+  titleKey: AlertLabelTitleKey;
+  tone: AlertTone;
 } {
   const cat = classifyAlertCategory(action);
-  if (cat === 'mfa') {
-    return { titleKey: 'overview.alertMfa', tone: 'amber' };
+  if (cat === AlertCategoryFilter.MFA) {
+    return { titleKey: AlertLabelTitleKey.MFA, tone: AlertTone.AMBER };
   }
-  if (cat === 'auth') {
-    return { titleKey: 'overview.alertAuth', tone: 'red' };
+  if (cat === AlertCategoryFilter.AUTH) {
+    return { titleKey: AlertLabelTitleKey.AUTH, tone: AlertTone.RED };
   }
-  return { titleKey: 'overview.alertRbac', tone: 'amber' };
+  return { titleKey: AlertLabelTitleKey.RBAC, tone: AlertTone.AMBER };
 }
 
 const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
@@ -702,12 +730,12 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
 }) => {
   const { locale, t } = useLocale();
   const [inspectingAlert, setInspectingAlert] = useState<AuditLog | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<AlertCategoryFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<AlertCategoryFilter>(AlertCategoryFilter.ALL);
 
   const pollingLabel =
-    refreshIntervalMs === 0
+    refreshIntervalMs === RefreshIntervalOption.OFF
       ? t('overview.pollingOff')
-      : refreshIntervalMs === 60000
+      : refreshIntervalMs === RefreshIntervalOption.SIXTY_SECONDS
         ? t('overview.pollingMin')
         : t('overview.pollingSec', { sec: refreshIntervalMs / 1000 });
 
@@ -717,8 +745,8 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
     let rbac = 0;
     for (const a of alerts) {
       const cat = classifyAlertCategory(a.action);
-      if (cat === 'mfa') mfa += 1;
-      else if (cat === 'auth') auth += 1;
+      if (cat === AlertCategoryFilter.MFA) mfa += 1;
+      else if (cat === AlertCategoryFilter.AUTH) auth += 1;
       else rbac += 1;
     }
     return { mfa, auth, rbac };
@@ -726,7 +754,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
 
   const displayedAlerts = useMemo(() => {
     const filtered =
-      categoryFilter === 'all'
+      categoryFilter === AlertCategoryFilter.ALL
         ? alerts
         : alerts.filter((a) => classifyAlertCategory(a.action) === categoryFilter);
     return filtered.slice(0, expanded ? 50 : maxItems);
@@ -754,14 +782,12 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
           {expanded && (
             <div className="flex flex-wrap items-center gap-1 font-sans mr-1">
-              {(
-                [
-                  { id: 'all', label: t('overview.filterAllCount', { count: alerts.length }) },
-                  { id: 'auth', label: t('overview.filterAccessCount', { count: counts.auth }) },
-                  { id: 'mfa', label: t('overview.filter2faCount', { count: counts.mfa }) },
-                  { id: 'rbac', label: t('overview.filterRbacCount', { count: counts.rbac }) },
-                ] as const
-              ).map((opt) => (
+              {[
+                { id: AlertCategoryFilter.ALL, label: t('overview.filterAllCount', { count: alerts.length }) },
+                { id: AlertCategoryFilter.AUTH, label: t('overview.filterAccessCount', { count: counts.auth }) },
+                { id: AlertCategoryFilter.MFA, label: t('overview.filter2faCount', { count: counts.mfa }) },
+                { id: AlertCategoryFilter.RBAC, label: t('overview.filterRbacCount', { count: counts.rbac }) },
+              ].map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
@@ -822,7 +848,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`font-semibold ${
-                        meta.tone === 'red' ? 'text-red-400' : 'text-amber-400'
+                        meta.tone === AlertTone.RED ? 'text-red-400' : 'text-amber-400'
                       }`}
                     >
                       {t(meta.titleKey)}
@@ -924,7 +950,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
 
 export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   token,
-  section = 'overview',
+  section = OverviewSection.OVERVIEW,
   canReadUsers = false,
   canReadAuditLogs = false,
   onNavigateSection,
@@ -942,7 +968,9 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   const [sseConnected, setSseConnected] = useState(false);
   const [lastDiag, setLastDiag] = useState<DiagnosticHeaders | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [refreshIntervalMs, setRefreshIntervalMs] = useState<RefreshIntervalOption>(10000);
+  const [refreshIntervalMs, setRefreshIntervalMs] = useState<RefreshIntervalOption>(
+    RefreshIntervalOption.TEN_SECONDS
+  );
   const seenAlertIdsRef = useRef<Set<string>>(new Set());
   const initialAlertsLoadedRef = useRef(false);
   const onNotifyRef = useRef(onNotify);
@@ -956,10 +984,10 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
     let securityAlertCount = 0;
 
     for (const log of logs) {
-      if (log.status === 'denied') deniedCount += 1;
-      if (log.status === 'error') errorCount += 1;
+      if (log.status === AuditStatus.DENIED) deniedCount += 1;
+      if (log.status === AuditStatus.ERROR) errorCount += 1;
       const isWarningAction =
-        log.status !== 'success' || /FAILED|LOCKED|REVOKED|DENIED/i.test(log.action);
+        log.status !== AuditStatus.SUCCESS || /FAILED|LOCKED|REVOKED|DENIED/i.test(log.action);
       if (isWarningAction) securityAlertCount += 1;
     }
     return { securityAlertCount, deniedCount, errorCount };
@@ -1035,7 +1063,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
 
           if (usersList) {
             setUsersSnapshot(usersList);
-            activeUsers = usersList.filter((u) => u.status === 'active').length;
+            activeUsers = usersList.filter((u) => u.status === UserStatus.ACTIVE).length;
             for (const u of usersList) {
               for (const s of u.sessions || []) {
                 if (!s.revokedAt && Date.parse(s.expiresAt) > nowMs) {
@@ -1087,7 +1115,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                     actor: newest.actorMasked,
                     ip: newest.ipMasked,
                   }),
-                  'warning'
+                  ToastVariant.WARNING
                 );
               }
             }
@@ -1135,7 +1163,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         errorCount,
       });
     } catch (err) {
-      onNotifyRef.current(err instanceof Error ? err.message : tRef.current('overview.telemetryErr'), 'error');
+      onNotifyRef.current(err instanceof Error ? err.message : tRef.current('overview.telemetryErr'), ToastVariant.ERROR);
     }
   }, [token, canReadUsers, canReadAuditLogs]);
 
@@ -1156,7 +1184,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           action: string;
           resource_type: string;
           resource_id: string;
-          status: 'success' | 'denied' | 'error';
+          status: AuditStatus;
           cache_status: string;
           duration_ms: number;
           ip_masked: string;
@@ -1200,7 +1228,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
               actor: mapped.actorMasked,
               ip: mapped.ipMasked,
             }),
-            'warning'
+            ToastVariant.WARNING
           );
         }
       } catch {
@@ -1211,8 +1239,8 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       try {
         const raw = JSON.parse((ev as MessageEvent).data) as {
           id: string;
-          previous_status: 'healthy' | 'degraded' | 'critical' | null;
-          new_status: 'healthy' | 'degraded' | 'critical';
+          previous_status: HealthTransitionStatus | null;
+          new_status: HealthTransitionStatus;
           avg_latency_ms: number;
           max_latency_ms: number;
           sample_count: number;
@@ -1357,7 +1385,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       const slug = log.systemSlug || 'global';
       if (!map.has(slug)) {
         map.set(slug, {
-          systemName: slug === 'global' ? 'Identity Provider Global' : slug,
+          systemName: slug === 'global' ? 'Secure Identity Gate Global' : slug,
           systemSlug: slug,
           s2xx: 0,
           s4xx: 0,
@@ -1366,8 +1394,8 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         });
       }
       const entry = map.get(slug)!;
-      if (log.status === 'success') entry.s2xx += 1;
-      else if (log.status === 'denied') entry.s4xx += 1;
+      if (log.status === AuditStatus.SUCCESS) entry.s2xx += 1;
+      else if (log.status === AuditStatus.DENIED) entry.s4xx += 1;
       else entry.s5xx += 1;
       entry.total += 1;
     }
@@ -1382,11 +1410,11 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         query: `mutation PurgeAll { purgeEdgeCache }`,
         operationName: 'PurgeAll',
       });
-      onNotify(t('overview.cachePurged', { count: data.purgeEdgeCache }), 'success');
+      onNotify(t('overview.cachePurged', { count: data.purgeEdgeCache }), ToastVariant.SUCCESS);
       setRefreshTick((tick) => tick + 1);
       void loadData();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('overview.cachePurgeErr'), 'error');
+      onNotify(err instanceof Error ? err.message : t('overview.cachePurgeErr'), ToastVariant.ERROR);
     }
   };
 
@@ -1405,10 +1433,10 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   const renderHeaderControls = () => (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-        {section !== 'overview' && onNavigateSection && (
+        {section !== OverviewSection.OVERVIEW && onNavigateSection && (
           <button
             type="button"
-            onClick={() => go('overview')}
+            onClick={() => go(OverviewSection.OVERVIEW)}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white rounded-md transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -1435,10 +1463,10 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             onChange={(e) => setRefreshIntervalMs(Number(e.target.value) as RefreshIntervalOption)}
             className="w-full flex-1 min-w-0 bg-transparent text-xs font-mono text-slate-100 focus:outline-none cursor-pointer"
           >
-            <option value={10000} className="bg-[#090D16]">{t('overview.refresh10s')}</option>
-            <option value={30000} className="bg-[#090D16]">{t('overview.refresh30s')}</option>
-            <option value={60000} className="bg-[#090D16]">{t('overview.refresh60s')}</option>
-            <option value={0} className="bg-[#090D16]">{t('overview.refreshOff')}</option>
+            <option value={RefreshIntervalOption.TEN_SECONDS} className="bg-[#090D16]">{t('overview.refresh10s')}</option>
+            <option value={RefreshIntervalOption.THIRTY_SECONDS} className="bg-[#090D16]">{t('overview.refresh30s')}</option>
+            <option value={RefreshIntervalOption.SIXTY_SECONDS} className="bg-[#090D16]">{t('overview.refresh60s')}</option>
+            <option value={RefreshIntervalOption.OFF} className="bg-[#090D16]">{t('overview.refreshOff')}</option>
           </select>
           <span
             role="tooltip"
@@ -1482,7 +1510,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   );
 
   // Detailed Submenu: Estatísticas-Chave
-  if (section === 'overview-stats') {
+  if (section === OverviewSection.OVERVIEW_STATS) {
     return (
       <div className="space-y-6">
         {renderHeaderControls()}
@@ -1586,8 +1614,8 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                         <div className="text-[11px] font-mono text-slate-400">{u.email}</div>
                       </td>
                       <td className="py-2.5 px-4 font-mono">
-                        <span className={u.status === 'active' ? 'text-emerald-400' : 'text-red-400'}>
-                          {u.status === 'active' ? t('overview.statusActive') : t('overview.statusLocked')}
+                        <span className={u.status === UserStatus.ACTIVE ? 'text-emerald-400' : 'text-red-400'}>
+                          {u.status === UserStatus.ACTIVE ? t('overview.statusActive') : t('overview.statusLocked')}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-[11px] text-slate-300">
@@ -1624,7 +1652,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   }
 
   // Detailed Submenu: Tendência (24h)
-  if (section === 'overview-trend') {
+  if (section === OverviewSection.OVERVIEW_TREND) {
     const totalEvents24h = activeUsers24hTrend.reduce((acc, p) => acc + p.eventsCount, 0);
     const peakSessions = Math.max(0, ...activeUsers24hTrend.map((p) => p.activeSessions));
     const avgUsers =
@@ -1688,7 +1716,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   }
 
   // Detailed Submenu: Códigos HTTP (24h)
-  if (section === 'overview-http') {
+  if (section === OverviewSection.OVERVIEW_HTTP) {
     const totals = httpStatusBySystem24h.reduce(
       (acc, r) => ({
         s2xx: acc.s2xx + r.s2xx,
@@ -1769,7 +1797,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   }
 
   // Detailed Submenu: Borda & SQLite WAL
-  if (section === 'overview-edge') {
+  if (section === OverviewSection.OVERVIEW_EDGE) {
     return (
       <div className="space-y-6">
         {renderHeaderControls()}
@@ -1892,7 +1920,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   }
 
   // Detailed Submenu: Histórico de Saúde
-  if (section === 'overview-health') {
+  if (section === OverviewSection.OVERVIEW_HEALTH) {
     return (
       <div className="space-y-6">
         {renderHeaderControls()}
@@ -1927,7 +1955,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   }
 
   // Detailed Submenu: Alertas Recentes
-  if (section === 'overview-alerts') {
+  if (section === OverviewSection.OVERVIEW_ALERTS) {
     return (
       <div className="space-y-6">
         {renderHeaderControls()}
@@ -1950,7 +1978,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   }
 
   // Detailed Submenu: Logs de Auditoria
-  if (section === 'overview-audit') {
+  if (section === OverviewSection.OVERVIEW_AUDIT) {
     return (
       <div className="space-y-6">
         {renderHeaderControls()}
@@ -1990,7 +2018,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           {onNavigateSection && (
             <button
               type="button"
-              onClick={() => go('overview-stats')}
+              onClick={() => go(OverviewSection.OVERVIEW_STATS)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
               <span>{t('overview.detail')}</span>
@@ -2063,12 +2091,12 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           data={activeUsers24hTrend}
           diagnostics={lastDiag}
           compact
-          onDetail={onNavigateSection ? () => go('overview-trend') : undefined}
+          onDetail={onNavigateSection ? () => go(OverviewSection.OVERVIEW_TREND) : undefined}
         />
         <HttpStatusDistributionWidget
           data={httpStatusBySystem24h}
           compact
-          onDetail={onNavigateSection ? () => go('overview-http') : undefined}
+          onDetail={onNavigateSection ? () => go(OverviewSection.OVERVIEW_HTTP) : undefined}
         />
       </div>
 
@@ -2083,7 +2111,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           {onNavigateSection && (
             <button
               type="button"
-              onClick={() => go('overview-edge')}
+              onClick={() => go(OverviewSection.OVERVIEW_EDGE)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
               <span>{t('overview.detail')}</span>
@@ -2164,7 +2192,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             {onNavigateSection && (
               <button
                 type="button"
-                onClick={() => go('overview-health')}
+                onClick={() => go(OverviewSection.OVERVIEW_HEALTH)}
                 className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
               >
                 <span>{t('overview.detail')}</span>
@@ -2182,16 +2210,16 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                     <div className="flex items-center gap-1.5 font-medium">
                       <span
                         className={
-                          ev.newStatus === 'critical'
+                          ev.newStatus === HealthTransitionStatus.CRITICAL
                             ? 'text-red-400'
-                            : ev.newStatus === 'degraded'
+                            : ev.newStatus === HealthTransitionStatus.DEGRADED
                               ? 'text-amber-400'
                               : 'text-emerald-400'
                         }
                       >
-                        {ev.newStatus === 'critical'
+                        {ev.newStatus === HealthTransitionStatus.CRITICAL
                           ? t('healthPanel.filterCritical')
-                          : ev.newStatus === 'degraded'
+                          : ev.newStatus === HealthTransitionStatus.DEGRADED
                             ? t('healthPanel.filterDegraded')
                             : t('healthPanel.filterHealthy')}
                       </span>
@@ -2215,7 +2243,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           refreshIntervalMs={refreshIntervalMs}
           onMarkAllRead={() => setUnreadAlertIds(new Set())}
           maxItems={3}
-          onDetail={canReadAuditLogs && onNavigateSection ? () => go('overview-alerts') : undefined}
+          onDetail={canReadAuditLogs && onNavigateSection ? () => go(OverviewSection.OVERVIEW_ALERTS) : undefined}
         />
       </div>
 
@@ -2230,7 +2258,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
           {canReadAuditLogs && onNavigateSection && (
             <button
               type="button"
-              onClick={() => go('overview-audit')}
+              onClick={() => go(OverviewSection.OVERVIEW_AUDIT)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-amber-300 transition-colors"
             >
               <span>{t('overview.detail')}</span>
@@ -2267,16 +2295,16 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
                     <td className="py-2 px-4 whitespace-nowrap">
                       <span
                         className={
-                          log.status === 'success'
+                          log.status === AuditStatus.SUCCESS
                             ? 'text-emerald-400'
-                            : log.status === 'denied'
+                            : log.status === AuditStatus.DENIED
                               ? 'text-amber-400'
                               : 'text-red-400'
                         }
                       >
-                        {log.status === 'success'
+                        {log.status === AuditStatus.SUCCESS
                           ? t('audit.statusSuccess')
-                          : log.status === 'denied'
+                          : log.status === AuditStatus.DENIED
                             ? t('audit.statusDenied')
                             : t('audit.statusError')}
                       </span>

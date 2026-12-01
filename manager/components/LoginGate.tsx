@@ -11,12 +11,17 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyRound, Smartphone, Lock, ArrowRight, Globe, AlertCircle, CheckCircle2, ChevronDown, X, Check } from 'lucide-react';
-import type { AuthSessionState, ExecutionEnvironment, PublicPlatformConfig } from '../domains/Identity';
+import {
+  type AuthSessionState,
+  ExecutionEnvironment,
+  MfaChallengeMethod,
+  type PublicPlatformConfig,
+} from '../domains/Identity';
 import { useLocale } from '../hooks/UseLocale';
 import { AuthGateTrailer } from './AuthGateTrailer';
 import { BrandHeader } from './BrandHeader';
 import { LanguageToggle } from './LanguageToggle';
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeToggle, ThemeTooltipAlign } from './ThemeToggle';
 import { VersionBadge } from './VersionBadge';
 
 interface PublicSystemItem {
@@ -71,14 +76,14 @@ const QUICK_ACCOUNTS = [
   },
 ] as const;
 
-const LOGIN_SYSTEM_SLUG = 'identity-provider';
+const LOGIN_SYSTEM_SLUG = 'secure-identity-gate';
 
 export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const { t, formatEnvironment } = useLocale();
   const [systems, setSystems] = useState<PublicSystemItem[]>([]);
   const [idps, setIdps] = useState<PublicIdpItem[]>([]);
   const selectedSlug = LOGIN_SYSTEM_SLUG;
-  const [platformName, setPlatformName] = useState('Identity Provider');
+  const [platformName, setPlatformName] = useState('Secure Identity Gate');
   const [platformVersion, setPlatformVersion] = useState<PublicPlatformConfig['version']>();
   const [companyName, setCompanyName] = useState('Smart Target');
   const [copyrightYear, setCopyrightYear] = useState('2026');
@@ -88,7 +93,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const [password, setPassword] = useState('');
 
   const [mfaPending, setMfaPending] = useState<MfaPendingState | null>(null);
-  const [mfaMethod, setMfaMethod] = useState<'totp' | 'sms' | 'backup_code'>('totp');
+  const [mfaMethod, setMfaMethod] = useState<MfaChallengeMethod>(MfaChallengeMethod.TOTP);
   const [mfaCode, setMfaCode] = useState('');
   const [smsPreview, setSmsPreview] = useState<string | null>(null);
 
@@ -136,7 +141,8 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         setSystems(loadedSystems);
         setIdps(data.identityProviders || []);
         const cfg = data.platformConfig;
-        const env: ExecutionEnvironment = cfg?.executionEnvironment || 'Desenvolvimento';
+        const env: ExecutionEnvironment =
+          cfg?.executionEnvironment ?? ExecutionEnvironment.DEVELOPMENT;
         setExecutionEnvironment(env);
         if (cfg?.platformName) {
           setPlatformName(cfg.platformName);
@@ -150,7 +156,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         if (cfg?.copyrightYear) {
           setCopyrightYear(cfg.copyrightYear);
         }
-        if (env === 'Desenvolvimento') {
+        if (env === ExecutionEnvironment.DEVELOPMENT) {
           setEmail((curr) => curr || QUICK_ACCOUNTS[0].loginIdentifier);
           setPassword((curr) => curr || 'Vektor@2026!');
           setIdpEmail((curr) => curr || 'administrator@smarttarget.com.br');
@@ -161,7 +167,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         }
       })
       .catch(() => {
-        setExecutionEnvironment('Desenvolvimento');
+        setExecutionEnvironment(ExecutionEnvironment.DEVELOPMENT);
       });
 
     const handlePopupMessage = async (ev: MessageEvent) => {
@@ -201,7 +207,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
               systemName: data.system?.name || selectedSlugRef.current,
             });
             const pref = data.preferredMethod;
-            setMfaMethod(pref === 'sms' || pref === 'totp' || pref === 'backup_code' ? pref : 'totp');
+            setMfaMethod(
+              pref === MfaChallengeMethod.SMS ||
+                pref === MfaChallengeMethod.TOTP ||
+                pref === MfaChallengeMethod.BACKUP_CODE
+                ? pref
+                : MfaChallengeMethod.TOTP
+            );
             return;
           }
 
@@ -229,7 +241,8 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const availableIdps = idps.filter(
     (idp) => !currentSystem || currentSystem.allowedIdps.includes(idp.provider_type)
   );
-  const showDemoPanel = executionEnvironment !== null && executionEnvironment !== 'Produção';
+  const showDemoPanel =
+    executionEnvironment !== null && executionEnvironment !== ExecutionEnvironment.PRODUCTION;
   const findMatchedQuickAccount = (value: string) => {
     if (!showDemoPanel) return undefined;
     const needle = value.trim().toLowerCase();
@@ -309,7 +322,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
           systemName: data.system?.name || selectedSlug,
         });
         const pref = data.preferredMethod;
-        setMfaMethod(pref === 'sms' || pref === 'totp' || pref === 'backup_code' ? pref : 'totp');
+        setMfaMethod(
+          pref === MfaChallengeMethod.SMS ||
+            pref === MfaChallengeMethod.TOTP ||
+            pref === MfaChallengeMethod.BACKUP_CODE
+            ? pref
+            : MfaChallengeMethod.TOTP
+        );
         return;
       }
 
@@ -393,7 +412,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
         return;
       }
       if (data.url) {
-        const popup = window.open(data.url, 'identity_provider_oauth', 'width=600,height=700');
+        const popup = window.open(data.url, 'secure_identity_gate_oauth', 'width=600,height=700');
         if (!popup) {
           setError(t('login.errPopupBlocked'));
         }
@@ -458,17 +477,17 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
             <span>{t('login.headerStorage')}</span>
             <span aria-hidden="true">·</span>
             <span>{t('login.headerCompliance')}</span>
-            {executionEnvironment && (
+            {executionEnvironment !== null && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className={executionEnvironment === 'Produção' ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-slate-700 dark:text-slate-300'}>
+                <span className={executionEnvironment === ExecutionEnvironment.PRODUCTION ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-slate-700 dark:text-slate-300'}>
                   {formatEnvironment(executionEnvironment)}
                 </span>
               </>
             )}
           </div>
           <LanguageToggle />
-          <ThemeToggle tooltipAlign="right" />
+          <ThemeToggle tooltipAlign={ThemeTooltipAlign.RIGHT} />
         </div>
       </header>
 
@@ -731,12 +750,12 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
               )}
 
               <div className="flex flex-wrap gap-2">
-                {mfaPending.availableMethods.includes('totp') && (
+                {mfaPending.availableMethods.includes(MfaChallengeMethod.TOTP) && (
                   <button
                     type="button"
-                    onClick={() => setMfaMethod('totp')}
+                    onClick={() => setMfaMethod(MfaChallengeMethod.TOTP)}
                     className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md border transition-colors ${
-                      mfaMethod === 'totp'
+                      mfaMethod === MfaChallengeMethod.TOTP
                         ? 'bg-[#F6821F]/15 border-[#F6821F] text-white'
                         : 'bg-[#090D16] border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
@@ -745,12 +764,12 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     <span>{t('login.mfaTotpBtn')}</span>
                   </button>
                 )}
-                {mfaPending.availableMethods.includes('sms') && (
+                {mfaPending.availableMethods.includes(MfaChallengeMethod.SMS) && (
                   <button
                     type="button"
-                    onClick={() => setMfaMethod('sms')}
+                    onClick={() => setMfaMethod(MfaChallengeMethod.SMS)}
                     className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md border transition-colors ${
-                      mfaMethod === 'sms'
+                      mfaMethod === MfaChallengeMethod.SMS
                         ? 'bg-[#F6821F]/15 border-[#F6821F] text-white'
                         : 'bg-[#090D16] border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
@@ -759,12 +778,12 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     <span>{t('login.mfaSmsBtn')} {mfaPending.phoneMasked ? `(${mfaPending.phoneMasked})` : ''}</span>
                   </button>
                 )}
-                {mfaPending.availableMethods.includes('backup_code') && (
+                {mfaPending.availableMethods.includes(MfaChallengeMethod.BACKUP_CODE) && (
                   <button
                     type="button"
-                    onClick={() => setMfaMethod('backup_code')}
+                    onClick={() => setMfaMethod(MfaChallengeMethod.BACKUP_CODE)}
                     className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md border transition-colors ${
-                      mfaMethod === 'backup_code'
+                      mfaMethod === MfaChallengeMethod.BACKUP_CODE
                         ? 'bg-[#F6821F]/15 border-[#F6821F] text-white'
                         : 'bg-[#090D16] border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
@@ -774,7 +793,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                 )}
               </div>
 
-              {mfaMethod === 'sms' && (
+              {mfaMethod === MfaChallengeMethod.SMS && (
                 <div className="p-4 rounded-md bg-[#090D16] border border-slate-800 space-y-3">
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-xs text-slate-300">
@@ -801,14 +820,14 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
               <form onSubmit={handleVerifyMfa} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    {mfaMethod === 'backup_code' ? t('login.backupCodeLabel') : t('login.totpCodeLabel')}
+                    {mfaMethod === MfaChallengeMethod.BACKUP_CODE ? t('login.backupCodeLabel') : t('login.totpCodeLabel')}
                   </label>
                   <input
                     type="text"
                     required
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
-                    placeholder={mfaMethod === 'backup_code' ? 'A1B2-C3D4' : '000000'}
+                    placeholder={mfaMethod === MfaChallengeMethod.BACKUP_CODE ? 'A1B2-C3D4' : '000000'}
                     className="w-full bg-[#090D16] border border-slate-700/80 rounded-md px-3.5 py-2.5 text-base font-mono tabular-nums tracking-widest text-white focus:outline-none focus:border-[#F6821F]"
                   />
                 </div>

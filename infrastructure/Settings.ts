@@ -1,27 +1,42 @@
 /**
  * File: Settings.ts
  * Kind: TypeScript
- * Container: /server
+ * Container: /infrastructure
  * Summary: Gerenciamento, validação e persistência de configurações globais da plataforma IAM.
  * Version: 1.0.0
  * Created: 2026-11-24
- * Modified: 2026-11-25
+ * Modified: 2026-12-01
  * Developer: Osvandir Júnior
  */
 
-import { db, dbStats, setAuditBatchSize } from './Db.ts';
+import { db, dbStats, setAuditBatchSize } from './Database.ts';
+import {
+  ExecutionEnvironment,
+  EXECUTION_ENVIRONMENT_DESCRIPTIONS,
+  IdentifierSeparator,
+  SigningAlgorithm,
+  getExecutionEnvironmentDescription,
+  parseExecutionEnvironment,
+} from './Enums.ts';
 import {
   MANIFEST_DEFAULT_DESCRIPTION,
   MANIFEST_DEFAULT_NAME,
+  MANIFEST_DEFAULT_NAMESPACE,
   readManifest,
   writeManifest,
 } from './Manifest.ts';
 
-export type ExecutionEnvironment = 'Desenvolvimento' | 'Homologação' | 'Produção';
+export {
+  ExecutionEnvironment,
+  EXECUTION_ENVIRONMENT_DESCRIPTIONS,
+  getExecutionEnvironmentDescription,
+  parseExecutionEnvironment,
+};
 
 export interface PlatformSettings {
   executionEnvironment: ExecutionEnvironment;
   platformName: string;
+  platformNamespace: string;
   platformDescription: string;
   versionNumber: number;
   versionRelease: number;
@@ -33,7 +48,7 @@ export interface PlatformSettings {
   jwtIssuer: string;
   appBaseUrl: string;
   defaultJwtTtlSeconds: number;
-  defaultSigningAlg: 'RS256' | 'HS256';
+  defaultSigningAlg: SigningAlgorithm;
   sessionWarningSeconds: number;
   oauthCodeTtlSeconds: number;
   pkceRequired: boolean;
@@ -58,8 +73,8 @@ export interface PlatformSettings {
   systemIdPrefix: string;
   clientIdPrefix: string;
   normalizeIdentifiers: boolean;
-  systemIdSeparator: '_' | '-';
-  clientIdSeparator: '_' | '-';
+  systemIdSeparator: IdentifierSeparator;
+  clientIdSeparator: IdentifierSeparator;
   infraWorkerName: string;
   infraAccountId: string;
   infraCompatibilityDate: string;
@@ -81,8 +96,9 @@ export interface PlatformSettings {
 }
 
 const DEFAULT_SETTINGS: PlatformSettings = {
-  executionEnvironment: 'Desenvolvimento',
+  executionEnvironment: ExecutionEnvironment.DEVELOPMENT,
   platformName: MANIFEST_DEFAULT_NAME,
+  platformNamespace: MANIFEST_DEFAULT_NAMESPACE,
   platformDescription: MANIFEST_DEFAULT_DESCRIPTION,
   versionNumber: 1,
   versionRelease: 1,
@@ -94,7 +110,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   jwtIssuer: process.env.IAM_JWT_ISSUER || 'https://idp.edge.local',
   appBaseUrl: process.env.APP_URL || '',
   defaultJwtTtlSeconds: 3600,
-  defaultSigningAlg: 'RS256',
+  defaultSigningAlg: SigningAlgorithm.RS256,
   sessionWarningSeconds: 300,
   oauthCodeTtlSeconds: 300,
   pkceRequired: false,
@@ -119,8 +135,8 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   systemIdPrefix: 'system',
   clientIdPrefix: 'client',
   normalizeIdentifiers: true,
-  systemIdSeparator: '-',
-  clientIdSeparator: '_',
+  systemIdSeparator: IdentifierSeparator.HYPHEN,
+  clientIdSeparator: IdentifierSeparator.UNDERSCORE,
   infraWorkerName: 'idp-edge-worker',
   infraAccountId: '',
   infraCompatibilityDate: '2026-03-01',
@@ -144,10 +160,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
 let cachedSettings: PlatformSettings | null = null;
 
 function sanitizeEnvironment(val: unknown): ExecutionEnvironment {
-  if (val === 'Desenvolvimento' || val === 'Homologação' || val === 'Produção') {
-    return val;
-  }
-  return 'Desenvolvimento';
+  return parseExecutionEnvironment(val);
 }
 
 function clampInt(val: unknown, fallback: number, min: number, max: number): number {
@@ -189,6 +202,8 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
   return {
     executionEnvironment: env,
     platformName: String(raw.platformName ?? DEFAULT_SETTINGS.platformName).trim() || MANIFEST_DEFAULT_NAME,
+    platformNamespace:
+      String(raw.platformNamespace ?? DEFAULT_SETTINGS.platformNamespace).trim() || MANIFEST_DEFAULT_NAMESPACE,
     platformDescription:
       raw.platformDescription !== undefined
         ? String(raw.platformDescription).trim()
@@ -203,7 +218,8 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
     jwtIssuer: String(raw.jwtIssuer ?? DEFAULT_SETTINGS.jwtIssuer).trim() || DEFAULT_SETTINGS.jwtIssuer,
     appBaseUrl: String(raw.appBaseUrl ?? DEFAULT_SETTINGS.appBaseUrl).trim(),
     defaultJwtTtlSeconds: clampInt(raw.defaultJwtTtlSeconds, DEFAULT_SETTINGS.defaultJwtTtlSeconds, 60, 86400),
-    defaultSigningAlg: raw.defaultSigningAlg === 'HS256' ? 'HS256' : 'RS256',
+    defaultSigningAlg:
+      raw.defaultSigningAlg === SigningAlgorithm.HS256 ? SigningAlgorithm.HS256 : SigningAlgorithm.RS256,
     sessionWarningSeconds: clampInt(raw.sessionWarningSeconds, DEFAULT_SETTINGS.sessionWarningSeconds, 30, 1800),
     oauthCodeTtlSeconds: validationCodeTtl,
     pkceRequired: Boolean(raw.pkceRequired ?? DEFAULT_SETTINGS.pkceRequired),
@@ -238,15 +254,15 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
     systemIdSeparator:
       (raw.systemIdSeparator ??
         (raw as Record<string, unknown>).identifierSeparator ??
-        DEFAULT_SETTINGS.systemIdSeparator) === '_'
-        ? '_'
-        : '-',
+        DEFAULT_SETTINGS.systemIdSeparator) === IdentifierSeparator.UNDERSCORE
+        ? IdentifierSeparator.UNDERSCORE
+        : IdentifierSeparator.HYPHEN,
     clientIdSeparator:
       (raw.clientIdSeparator ??
         (raw as Record<string, unknown>).identifierSeparator ??
-        DEFAULT_SETTINGS.clientIdSeparator) === '-'
-        ? '-'
-        : '_',
+        DEFAULT_SETTINGS.clientIdSeparator) === IdentifierSeparator.HYPHEN
+        ? IdentifierSeparator.HYPHEN
+        : IdentifierSeparator.UNDERSCORE,
     infraWorkerName: sanitizeSlugToken(
       raw.infraWorkerName ?? DEFAULT_SETTINGS.infraWorkerName,
       DEFAULT_SETTINGS.infraWorkerName
@@ -299,7 +315,7 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
 function syncPrimarySystemIdentity(name: string, description: string): void {
   const existing = db
     .prepare('SELECT name, description, policy_version FROM systems WHERE id = ?')
-    .get('identity-provider') as { name: string; description: string; policy_version: number } | undefined;
+    .get('secure-identity-gate') as { name: string; description: string; policy_version: number } | undefined;
   if (!existing) return;
   if (existing.name === name && existing.description === description) return;
 
@@ -307,8 +323,8 @@ function syncPrimarySystemIdentity(name: string, description: string): void {
   const nextPolicyVersion = Number(existing.policy_version || 1) + 1;
   db.prepare(
     'UPDATE systems SET name = ?, description = ?, policy_version = ?, updated_at = ? WHERE id = ?'
-  ).run(name, description, nextPolicyVersion, now, 'identity-provider');
-  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:identity-provider', ?, ?)").run(
+  ).run(name, description, nextPolicyVersion, now, 'secure-identity-gate');
+  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:secure-identity-gate', ?, ?)").run(
     String(nextPolicyVersion),
     now
   );
@@ -320,6 +336,7 @@ function overlayManifest(settings: PlatformSettings): PlatformSettings {
   return {
     ...settings,
     platformName: manifest.system.name,
+    platformNamespace: manifest.system.namespace,
     platformDescription: manifest.system.description,
     versionNumber: manifest.version.number,
     versionRelease: manifest.version.release,
@@ -341,9 +358,17 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
       parsed.platformName === 'Smarties Secure Gate' ||
       parsed.platformName === 'Smarties Gate' ||
       parsed.platformName === 'Identity Secure Gate' ||
-      parsed.platformName === 'Secure Identity Gate'
+      parsed.platformName === 'Identity Provider'
     ) {
-      parsed.platformName = 'Identity Provider';
+      parsed.platformName = MANIFEST_DEFAULT_NAME;
+      migrated = true;
+    }
+    if (!parsed.platformNamespace) {
+      parsed.platformNamespace = MANIFEST_DEFAULT_NAMESPACE;
+      migrated = true;
+    }
+    if (typeof parsed.executionEnvironment !== 'number') {
+      parsed.executionEnvironment = sanitizeEnvironment(parsed.executionEnvironment);
       migrated = true;
     }
     if (
@@ -369,13 +394,13 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
     if (
       parsed.systemIdPrefix === 'sys' &&
       parsed.clientIdPrefix === 'cli' &&
-      parsed.systemIdSeparator === '_' &&
-      parsed.clientIdSeparator === '_'
+      parsed.systemIdSeparator === IdentifierSeparator.UNDERSCORE &&
+      parsed.clientIdSeparator === IdentifierSeparator.UNDERSCORE
     ) {
       parsed.systemIdPrefix = 'system';
       parsed.clientIdPrefix = 'client';
-      parsed.systemIdSeparator = '-';
-      parsed.clientIdSeparator = '_';
+      parsed.systemIdSeparator = IdentifierSeparator.HYPHEN;
+      parsed.clientIdSeparator = IdentifierSeparator.UNDERSCORE;
       migrated = true;
     }
     const normalized = overlayManifest(
@@ -431,6 +456,7 @@ export function updatePlatformSettings(
   const writtenManifest = writeManifest({
     system: {
       name: merged.platformName,
+      namespace: merged.platformNamespace,
       description: merged.platformDescription,
     },
     version: {
@@ -445,6 +471,7 @@ export function updatePlatformSettings(
   const synced: PlatformSettings = {
     ...merged,
     platformName: writtenManifest.system.name,
+    platformNamespace: writtenManifest.system.namespace,
     platformDescription: writtenManifest.system.description,
     versionNumber: writtenManifest.version.number,
     versionRelease: writtenManifest.version.release,
@@ -470,6 +497,7 @@ export function resetPlatformSettings(updatedBy: string): PlatformSettings {
   const writtenManifest = writeManifest({
     system: {
       name: defaults.platformName,
+      namespace: defaults.platformNamespace,
       description: defaults.platformDescription,
     },
     version: {
@@ -484,6 +512,7 @@ export function resetPlatformSettings(updatedBy: string): PlatformSettings {
   const synced: PlatformSettings = {
     ...defaults,
     platformName: writtenManifest.system.name,
+    platformNamespace: writtenManifest.system.namespace,
     platformDescription: writtenManifest.system.description,
     versionNumber: writtenManifest.version.number,
     versionRelease: writtenManifest.version.release,
@@ -506,7 +535,9 @@ export function getPublicPlatformConfig() {
   const s = getPlatformSettings();
   return {
     executionEnvironment: s.executionEnvironment,
+    executionEnvironmentLabel: getExecutionEnvironmentDescription(s.executionEnvironment),
     platformName: s.platformName,
+    platformNamespace: s.platformNamespace,
     platformDescription: s.platformDescription,
     version: {
       number: s.versionNumber,
@@ -538,9 +569,9 @@ export function buildIdentifierValue(
   prefix: string,
   slug: string,
   normalize: boolean,
-  separator: '_' | '-'
+  separator: IdentifierSeparator
 ): string {
-  const sep = separator === '-' ? '-' : '_';
+  const sep = separator === IdentifierSeparator.HYPHEN ? IdentifierSeparator.HYPHEN : IdentifierSeparator.UNDERSCORE;
   const rawPrefix = prefix.trim();
   const rawSlug = slug.trim();
   const norm = (val: string) =>

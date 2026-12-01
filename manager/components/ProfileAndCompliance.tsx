@@ -28,12 +28,18 @@ import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
 import { useFirebase } from './FirebaseProvider';
-import type { ConsoleTheme } from '../libraries/Firebase';
-import type { ComplianceSummary, IamSystem, IamUser } from '../domains/Identity';
+import { ConsoleTheme } from '../libraries/Firebase';
+import { MfaPreferredMethod, UserStatus, type ComplianceSummary, type IamSystem, type IamUser } from '../domains/Identity';
+import { NavTab } from './DashboardLayout';
+
+export enum ProfileComplianceMode {
+  PROFILE = 'profile',
+  COMPLIANCE = 'compliance',
+}
 
 interface ProfileAndComplianceProps {
   token: string;
-  mode: 'profile' | 'compliance';
+  mode: ProfileComplianceMode;
   onNotify: (msg: string) => void;
   onSessionInvalidated: () => void;
 }
@@ -144,7 +150,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
   const [smsCodeInput, setSmsCodeInput] = useState('');
 
   // MFA Preference
-  const [preferredMethodDraft, setPreferredMethodDraft] = useState('none');
+  const [preferredMethodDraft, setPreferredMethodDraft] = useState<MfaPreferredMethod>(MfaPreferredMethod.NONE);
 
   // Anonymize Confirmation
   const [confirmAnonModal, setConfirmAnonModal] = useState(false);
@@ -160,8 +166,8 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
     signOutFirebase,
     saveConsolePreference,
   } = useFirebase();
-  const [cloudTheme, setCloudTheme] = useState<ConsoleTheme>('dark');
-  const [cloudDefaultTab, setCloudDefaultTab] = useState('overview');
+  const [cloudTheme, setCloudTheme] = useState<ConsoleTheme>(ConsoleTheme.DARK);
+  const [cloudDefaultTab, setCloudDefaultTab] = useState<string>(NavTab.OVERVIEW);
   const [cloudSidebarCollapsed, setCloudSidebarCollapsed] = useState(false);
 
   useEffect(() => {
@@ -437,7 +443,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `idp-portabilidade-lgpd-${me?.id || 'titular'}.json`;
+      a.download = `sig-portabilidade-lgpd-${me?.id || 'titular'}.json`;
       a.click();
       URL.revokeObjectURL(url);
       onNotify(t('profile.notifySarExported'));
@@ -469,7 +475,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
 
   return (
     <div className="space-y-6">
-      {mode === 'profile' ? (
+      {mode === ProfileComplianceMode.PROFILE ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
@@ -528,9 +534,9 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                   <div className="flex items-center justify-between gap-4">
                     <dt className="text-slate-400">{t('profile.status')}</dt>
                     <dd className="font-mono text-emerald-400 text-right">
-                      {me.status === 'active'
+                      {me.status === UserStatus.ACTIVE
                         ? t('profile.statusActive')
-                        : me.status === 'locked'
+                        : me.status === UserStatus.LOCKED
                           ? t('profile.statusLocked')
                           : me.status}
                     </dd>
@@ -750,11 +756,15 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                         <label className="block text-xs text-slate-300 mb-1">{t('profile.consoleTheme')}</label>
                         <select
                           value={cloudTheme}
-                          onChange={(e) => setCloudTheme(e.target.value === 'contrast' ? 'contrast' : 'dark')}
+                          onChange={(e) =>
+                            setCloudTheme(
+                              e.target.value === ConsoleTheme.CONTRAST ? ConsoleTheme.CONTRAST : ConsoleTheme.DARK
+                            )
+                          }
                           className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
                         >
-                          <option value="dark">{t('profile.themeDarkDefault')}</option>
-                          <option value="contrast">{t('profile.themeHighContrast')}</option>
+                          <option value={ConsoleTheme.DARK}>{t('profile.themeDarkDefault')}</option>
+                          <option value={ConsoleTheme.CONTRAST}>{t('profile.themeHighContrast')}</option>
                         </select>
                       </div>
                       <div>
@@ -764,13 +774,13 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                           onChange={(e) => setCloudDefaultTab(e.target.value)}
                           className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
                         >
-                          <option value="overview">{t('nav.overview')}</option>
-                          <option value="systems">{t('nav.sub.systems')}</option>
-                          <option value="users">{t('nav.sub.users')}</option>
-                          <option value="rbac">{t('nav.rbac')}</option>
-                          <option value="audit">{t('nav.auditLogs')}</option>
-                          <option value="profile">{t('nav.profile')}</option>
-                          <option value="compliance">{t('nav.compliance')}</option>
+                          <option value={NavTab.OVERVIEW}>{t('nav.overview')}</option>
+                          <option value={NavTab.SYSTEMS}>{t('nav.sub.systems')}</option>
+                          <option value={NavTab.USERS}>{t('nav.sub.users')}</option>
+                          <option value={NavTab.RBAC}>{t('nav.rbac')}</option>
+                          <option value={NavTab.AUDIT_LOGS}>{t('nav.auditLogs')}</option>
+                          <option value={NavTab.PROFILE}>{t('nav.profile')}</option>
+                          <option value={NavTab.COMPLIANCE}>{t('nav.compliance')}</option>
                         </select>
                       </div>
                     </div>
@@ -1100,12 +1110,12 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                     <label className="block text-xs text-slate-300 mb-1">{t('profile.defaultLoginMethod')}</label>
                     <select
                       value={preferredMethodDraft}
-                      onChange={(e) => setPreferredMethodDraft(e.target.value)}
+                      onChange={(e) => setPreferredMethodDraft(e.target.value as MfaPreferredMethod)}
                       className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                     >
-                      <option value="none">{t('profile.noneOption')}</option>
-                      {me.totpEnabled && <option value="totp">{t('profile.totpOption')}</option>}
-                      {me.phoneVerified && <option value="sms">SMS OTP</option>}
+                      <option value={MfaPreferredMethod.NONE}>{t('profile.noneOption')}</option>
+                      {me.totpEnabled && <option value={MfaPreferredMethod.TOTP}>{t('profile.totpOption')}</option>}
+                      {me.phoneVerified && <option value={MfaPreferredMethod.SMS}>SMS OTP</option>}
                     </select>
                   </div>
                   <div className="flex justify-end gap-2 pt-2">

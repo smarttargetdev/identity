@@ -3,10 +3,10 @@
   File: index.html
   Kind: HTML
   Container: /
-  Summary: Documento HTML raiz e ponto de entrada da interface web Identity Provider.
+  Summary: Documento HTML raiz e ponto de entrada da interface web Secure Identity Gate.
   Version: 1.0.0
   Created: 2026-11-24
-  Modified: 2026-11-28
+  Modified: 2026-12-01
   Developer: Osvandir Júnior
 -->
 <html lang="pt-BR" class="dark">
@@ -14,10 +14,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="https://assets.smarttarget.com.br/company/target.svg" />
-    <title>Identity Provider — Identidade, OAuth 2.0 e Governanca na Borda</title>
-    <meta name="description" content="Plataforma Identity Provider de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
-    <meta property="og:title" content="Identity Provider — Identidade, OAuth 2.0 e Governanca na Borda" />
-    <meta property="og:description" content="Plataforma Identity Provider de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
+    <title>Secure Identity Gate — Identidade, OAuth 2.0 e Governanca na Borda</title>
+    <meta name="description" content="Plataforma Secure Identity Gate de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
+    <meta property="og:title" content="Secure Identity Gate — Identidade, OAuth 2.0 e Governanca na Borda" />
+    <meta property="og:description" content="Plataforma Secure Identity Gate de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +37,14 @@
           root.classList.toggle('light', resolved === 'light');
           root.style.colorScheme = resolved;
           var savedLocale = localStorage.getItem('idp_locale_v1') || localStorage.getItem('isg_locale_v1');
-          if (savedLocale === 'pt-BR' || savedLocale === 'en-US') {
+          if (
+            savedLocale === 'pt-BR' ||
+            savedLocale === 'en-US' ||
+            savedLocale === 'fr-FR' ||
+            savedLocale === 'it-IT' ||
+            savedLocale === 'es-ES' ||
+            savedLocale === 'de-DE'
+          ) {
             root.lang = savedLocale;
           }
         } catch (e) {}
