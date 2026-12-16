@@ -9,11 +9,12 @@
  * Developer: Osvandir Júnior
  */
 
-export enum ExecutionEnvironment {
-  DEVELOPMENT = 0,
-  STAGING = 1,
-  PRODUCTION = 2,
-}
+export const ExecutionEnvironment = {
+  DEVELOPMENT: 0,
+  STAGING: 1,
+  PRODUCTION: 2,
+} as const;
+export type ExecutionEnvironment = (typeof ExecutionEnvironment)[keyof typeof ExecutionEnvironment];
 
 export interface ExecutionEnvironmentDescriptor {
   value: ExecutionEnvironment;
@@ -82,76 +83,88 @@ export function parseExecutionEnvironment(val: unknown): ExecutionEnvironment {
   return ExecutionEnvironment.DEVELOPMENT;
 }
 
-export enum SigningAlgorithm {
-  RS256 = 'RS256',
-  HS256 = 'HS256',
-}
+export const SigningAlgorithm = {
+  RS256: 'RS256',
+  HS256: 'HS256',
+} as const;
+export type SigningAlgorithm = (typeof SigningAlgorithm)[keyof typeof SigningAlgorithm];
 
-export enum SystemStatus {
-  ACTIVE = 'active',
-  DISABLED = 'disabled',
-}
+export const SystemStatus = {
+  ACTIVE: 'active',
+  DISABLED: 'disabled',
+} as const;
+export type SystemStatus = (typeof SystemStatus)[keyof typeof SystemStatus];
 
-export enum MfaPreferredMethod {
-  TOTP = 'totp',
-  SMS = 'sms',
-  NONE = 'none',
-}
+export const MfaPreferredMethod = {
+  TOTP: 'totp',
+  SMS: 'sms',
+  NONE: 'none',
+} as const;
+export type MfaPreferredMethod = (typeof MfaPreferredMethod)[keyof typeof MfaPreferredMethod];
 
-export enum MfaChallengeMethod {
-  TOTP = 'totp',
-  SMS = 'sms',
-  BACKUP_CODE = 'backup_code',
-}
+export const MfaChallengeMethod = {
+  TOTP: 'totp',
+  SMS: 'sms',
+  BACKUP_CODE: 'backup_code',
+} as const;
+export type MfaChallengeMethod = (typeof MfaChallengeMethod)[keyof typeof MfaChallengeMethod];
 
-export enum UserStatus {
-  ACTIVE = 'active',
-  LOCKED = 'locked',
-  ANONYMIZED = 'anonymized',
-}
+export const UserStatus = {
+  ACTIVE: 'active',
+  LOCKED: 'locked',
+  ANONYMIZED: 'anonymized',
+} as const;
+export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
 
-export enum ClaimValueType {
-  STRING = 'string',
-  NUMBER = 'number',
-  BOOLEAN = 'boolean',
-  JSON = 'json',
-}
+export const ClaimValueType = {
+  STRING: 'string',
+  NUMBER: 'number',
+  BOOLEAN: 'boolean',
+  JSON: 'json',
+} as const;
+export type ClaimValueType = (typeof ClaimValueType)[keyof typeof ClaimValueType];
 
-export enum IdentityProviderType {
-  GOOGLE = 'google',
-  GITHUB = 'github',
-  ENTERPRISE = 'enterprise',
-  MICROSOFT = 'microsoft',
-}
+export const IdentityProviderType = {
+  GOOGLE: 'google',
+  GITHUB: 'github',
+  ENTERPRISE: 'enterprise',
+  MICROSOFT: 'microsoft',
+} as const;
+export type IdentityProviderType = (typeof IdentityProviderType)[keyof typeof IdentityProviderType];
 
-export enum AuditStatus {
-  SUCCESS = 'success',
-  DENIED = 'denied',
-  ERROR = 'error',
-}
+export const AuditStatus = {
+  SUCCESS: 'success',
+  DENIED: 'denied',
+  ERROR: 'error',
+} as const;
+export type AuditStatus = (typeof AuditStatus)[keyof typeof AuditStatus];
 
-export enum HealthTransitionStatus {
-  HEALTHY = 'healthy',
-  DEGRADED = 'degraded',
-  CRITICAL = 'critical',
-}
+export const HealthTransitionStatus = {
+  HEALTHY: 'healthy',
+  DEGRADED: 'degraded',
+  CRITICAL: 'critical',
+} as const;
+export type HealthTransitionStatus = (typeof HealthTransitionStatus)[keyof typeof HealthTransitionStatus];
 
-export enum EdgeCacheStatus {
-  HIT = 'HIT',
-  MISS = 'MISS',
-  BYPASS = 'BYPASS',
-}
+export const EdgeCacheStatus = {
+  HIT: 'HIT',
+  MISS: 'MISS',
+  BYPASS: 'BYPASS',
+} as const;
+export type EdgeCacheStatus = (typeof EdgeCacheStatus)[keyof typeof EdgeCacheStatus];
 
-export enum IdentifierSeparator {
-  UNDERSCORE = '_',
-  HYPHEN = '-',
-}
+export const IdentifierSeparator = {
+  UNDERSCORE: '_',
+  HYPHEN: '-',
+} as const;
+export type IdentifierSeparator = (typeof IdentifierSeparator)[keyof typeof IdentifierSeparator];
 
-export enum PhoneType {
-  FIXO = 'Fixo',
-  MOVEL = 'Móvel',
-  WHATSAPP = 'WhatsApp',
-  SKYPE = 'Skype',
-  RESIDENCIAL = 'Residencial',
-  COMERCIAL = 'Comercial',
-}
+export const PhoneType = {
+  FIXO: 'Fixo',
+  MOVEL: 'Móvel',
+  WHATSAPP: 'WhatsApp',
+  SKYPE: 'Skype',
+  RESIDENCIAL: 'Residencial',
+  COMERCIAL: 'Comercial',
+} as const;
+export type PhoneType = (typeof PhoneType)[keyof typeof PhoneType];
