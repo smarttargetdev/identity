@@ -1,4 +1,4 @@
-# Firestore Security Specification (`security_spec.md`)
+# Firestore Security Specification (`SecuritySpec.md`)
 
 ## 1. Data Invariants
 1. **Identity Integrity**: Every document created under `/users/{userId}`, `/users/{userId}/private/{docId}`, and `/users/{userId}/preferences/{prefId}` must bind its `uid` / `ownerId` strictly to `request.auth.uid`, and `userId` in the path must equal `request.auth.uid` (unless `isAdmin()`).

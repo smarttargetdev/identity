@@ -17,6 +17,7 @@ import {
   db,
   dbStats,
   flushAuditQueue,
+  runWithDbScope,
   type AuditLogRow,
   type CustomClaimRow,
   type IdentityProviderRow,
@@ -2711,172 +2712,174 @@ export async function graphqlHandler(req: Request, res: Response): Promise<void>
     return;
   }
 
-  // Inspect operation type via GraphQL AST
-  let isMutation = false;
-  let opLabel = operationName || 'anonymous';
-  try {
-    const doc = parse(query);
-    for (const def of doc.definitions) {
-      if (def.kind === 'OperationDefinition') {
-        if (def.operation === 'mutation') isMutation = true;
-        if (def.name?.value) opLabel = def.name.value;
+  return runWithDbScope(jwt.dbScope, async () => {
+    // Inspect operation type via GraphQL AST
+    let isMutation = false;
+    let opLabel = operationName || 'anonymous';
+    try {
+      const doc = parse(query);
+      for (const def of doc.definitions) {
+        if (def.kind === 'OperationDefinition') {
+          if (def.operation === 'mutation') isMutation = true;
+          if (def.name?.value) opLabel = def.name.value;
+        }
       }
+    } catch {
+      // Let graphql() return syntax error
     }
-  } catch {
-    // Let graphql() return syntax error
-  }
 
-  const settings = getPlatformSettings();
-  const bypassCache =
-    !settings.edgeCacheEnabled ||
-    req.headers['x-bypass-cache'] === 'true' ||
-    query.includes('edgeMetrics') ||
-    query.includes('exportMyDataJson') ||
-    query.includes('systemSettings') ||
-    query.includes('systemErrorLogs');
+    const settings = getPlatformSettings();
+    const bypassCache =
+      !settings.edgeCacheEnabled ||
+      req.headers['x-bypass-cache'] === 'true' ||
+      query.includes('edgeMetrics') ||
+      query.includes('exportMyDataJson') ||
+      query.includes('systemSettings') ||
+      query.includes('systemErrorLogs');
 
-  // Distributed Edge Cache Lookup for read queries (respecting JWT expiry & permission version)
-  let cacheKey = '';
-  let effectiveTtl = 0;
+    // Distributed Edge Cache Lookup for read queries (respecting JWT expiry & permission version)
+    let cacheKey = '';
+    let effectiveTtl = 0;
 
-  if (!isMutation && !bypassCache) {
-    const systemRow = db
-      .prepare('SELECT edge_cache_ttl FROM systems WHERE id = ?')
-      .get(jwt.systemId) as { edge_cache_ttl: number } | undefined;
-    const policyTtl = systemRow?.edge_cache_ttl ?? settings.defaultEdgeCacheTtl;
-    effectiveTtl = computeEffectiveCacheTtl(policyTtl, jwt.exp);
+    if (!isMutation && !bypassCache) {
+      const systemRow = db
+        .prepare('SELECT edge_cache_ttl FROM systems WHERE id = ?')
+        .get(jwt.systemId) as { edge_cache_ttl: number } | undefined;
+      const policyTtl = systemRow?.edge_cache_ttl ?? settings.defaultEdgeCacheTtl;
+      effectiveTtl = computeEffectiveCacheTtl(policyTtl, jwt.exp);
 
-    if (effectiveTtl > 0) {
-      const kvUserVer = getKvUserPermVersion(jwt.sub);
-      const kvSysVer = getKvSystemPolicyVersion(jwt.systemId);
-      const claimsResolved = resolveUserSystemClaims(jwt.sub, jwt.systemId);
+      if (effectiveTtl > 0) {
+        const kvUserVer = getKvUserPermVersion(jwt.sub);
+        const kvSysVer = getKvSystemPolicyVersion(jwt.systemId);
+        const claimsResolved = resolveUserSystemClaims(jwt.sub, jwt.systemId);
 
-      cacheKey = buildEdgeCacheKey({
-        operation: query,
-        variablesJson: JSON.stringify(variables || {}),
-        systemId: jwt.systemId,
-        subjectId: jwt.sub,
-        roleScopeHash: claimsResolved.roleScopeHash,
-        userPermVer: kvUserVer,
-        sysPolVer: kvSysVer,
-      });
-
-      const cached = getEdgeCached(cacheKey);
-      if (cached.hit) {
-        const durationMs = performance.now() - started;
-        recordEdgeCacheOutcome(EdgeCacheStatus.HIT, durationMs);
-        res.setHeader('CF-Cache-Status', EdgeCacheStatus.HIT);
-        res.setHeader('Cache-Control', `private, max-age=${cached.remainingTtlSeconds ?? effectiveTtl}`);
-        res.setHeader('X-Cache-Key', cacheKey);
-        res.setHeader('X-Cache-TTL-Remaining', String(cached.remainingTtlSeconds ?? effectiveTtl));
-        res.setHeader('X-Query-Duration-Ms', durationMs.toFixed(2));
-        res.setHeader('X-SQLite-Queries-Count', '0');
-        res.json(cached.payload);
-        return;
-      }
-    }
-  }
-
-  let sqlQueriesCount = 0;
-  const trackRead = () => {
-    sqlQueriesCount += 1;
-    dbStats.totalReads += 1;
-  };
-
-  const ctx: GraphQLRequestContext = {
-    jwt,
-    ip: req.ip || '0.0.0.0',
-    sqlQueriesCount: 0,
-    trackRead,
-    loaders: createLoaders(trackRead),
-  };
-
-  const result = await graphql({
-    schema,
-    source: query,
-    rootValue,
-    contextValue: ctx,
-    variableValues: variables,
-    operationName,
-  });
-
-  if (result.errors && result.errors.length > 0) {
-    const EXPECTED_DOMAIN_PREFIXES = [
-      'UNAUTHENTICATED:',
-      'FORBIDDEN:',
-      'NOT_FOUND:',
-      'CONFLICT:',
-      'PROTECTED_RESOURCE:',
-      'SELF_DELETE_FORBIDDEN:',
-      'WEAK_PASSWORD:',
-      'PRECONDITION_FAILED:',
-      'INVALID_CODE:',
-      'INVALID_PHONE:',
-      'INVALID_METHOD:',
-      'INVALID_CREDENTIALS:',
-    ];
-    for (const gqlErr of result.errors) {
-      const msg = gqlErr.message || '';
-      const isForbidden = msg.startsWith('FORBIDDEN:');
-      const isExpectedDomain = EXPECTED_DOMAIN_PREFIXES.some((prefix) => msg.startsWith(prefix));
-      if (isForbidden) {
-        recordStructuredAudit({
-          actorId: jwt.sub,
-          actorEmail: jwt.email,
+        cacheKey = buildEdgeCacheKey({
+          operation: query,
+          variablesJson: JSON.stringify(variables || {}),
           systemId: jwt.systemId,
+          subjectId: jwt.sub,
+          roleScopeHash: claimsResolved.roleScopeHash,
+          userPermVer: kvUserVer,
+          sysPolVer: kvSysVer,
+        });
+
+        const cached = getEdgeCached(cacheKey);
+        if (cached.hit) {
+          const durationMs = performance.now() - started;
+          recordEdgeCacheOutcome(EdgeCacheStatus.HIT, durationMs);
+          res.setHeader('CF-Cache-Status', EdgeCacheStatus.HIT);
+          res.setHeader('Cache-Control', `private, max-age=${cached.remainingTtlSeconds ?? effectiveTtl}`);
+          res.setHeader('X-Cache-Key', cacheKey);
+          res.setHeader('X-Cache-TTL-Remaining', String(cached.remainingTtlSeconds ?? effectiveTtl));
+          res.setHeader('X-Query-Duration-Ms', durationMs.toFixed(2));
+          res.setHeader('X-SQLite-Queries-Count', '0');
+          res.json(cached.payload);
+          return;
+        }
+      }
+    }
+
+    let sqlQueriesCount = 0;
+    const trackRead = () => {
+      sqlQueriesCount += 1;
+      dbStats.totalReads += 1;
+    };
+
+    const ctx: GraphQLRequestContext = {
+      jwt,
+      ip: req.ip || '0.0.0.0',
+      sqlQueriesCount: 0,
+      trackRead,
+      loaders: createLoaders(trackRead),
+    };
+
+    const result = await graphql({
+      schema,
+      source: query,
+      rootValue,
+      contextValue: ctx,
+      variableValues: variables,
+      operationName,
+    });
+
+    if (result.errors && result.errors.length > 0) {
+      const EXPECTED_DOMAIN_PREFIXES = [
+        'UNAUTHENTICATED:',
+        'FORBIDDEN:',
+        'NOT_FOUND:',
+        'CONFLICT:',
+        'PROTECTED_RESOURCE:',
+        'SELF_DELETE_FORBIDDEN:',
+        'WEAK_PASSWORD:',
+        'PRECONDITION_FAILED:',
+        'INVALID_CODE:',
+        'INVALID_PHONE:',
+        'INVALID_METHOD:',
+        'INVALID_CREDENTIALS:',
+      ];
+      for (const gqlErr of result.errors) {
+        const msg = gqlErr.message || '';
+        const isForbidden = msg.startsWith('FORBIDDEN:');
+        const isExpectedDomain = EXPECTED_DOMAIN_PREFIXES.some((prefix) => msg.startsWith(prefix));
+        if (isForbidden) {
+          recordStructuredAudit({
+            actorId: jwt.sub,
+            actorEmail: jwt.email,
+            systemId: jwt.systemId,
+            systemSlug: jwt.sys,
+            action: 'GRAPHQL_ACCESS_DENIED',
+            resourceType: 'graphql',
+            resourceId: opLabel,
+            status: AuditStatus.DENIED,
+            ip: req.ip || '0.0.0.0',
+            details: {
+              message: msg,
+              path: gqlErr.path,
+            },
+          });
+          continue;
+        }
+        if (!gqlErr.originalError || isExpectedDomain) {
+          continue;
+        }
+        recordSystemException(gqlErr.originalError ?? gqlErr, {
+          source: 'graphql',
+          operationOrRoute: opLabel,
+          httpMethod: req.method,
+          statusCode: 500,
+          actorEmail: jwt.email,
           systemSlug: jwt.sys,
-          action: 'GRAPHQL_ACCESS_DENIED',
-          resourceType: 'graphql',
-          resourceId: opLabel,
-          status: AuditStatus.DENIED,
-          ip: req.ip || '0.0.0.0',
-          details: {
-            message: msg,
+          metadata: {
             path: gqlErr.path,
+            locations: gqlErr.locations,
           },
         });
-        continue;
       }
-      if (!gqlErr.originalError || isExpectedDomain) {
-        continue;
-      }
-      recordSystemException(gqlErr.originalError ?? gqlErr, {
-        source: 'graphql',
-        operationOrRoute: opLabel,
-        httpMethod: req.method,
-        statusCode: 500,
-        actorEmail: jwt.email,
-        systemSlug: jwt.sys,
-        metadata: {
-          path: gqlErr.path,
-          locations: gqlErr.locations,
-        },
+    }
+
+    const durationMs = performance.now() - started;
+    const cacheStatus: EdgeCacheStatus =
+      !isMutation && !bypassCache && effectiveTtl > 0 && !result.errors ? EdgeCacheStatus.MISS : EdgeCacheStatus.BYPASS;
+
+    if (cacheStatus === EdgeCacheStatus.MISS && cacheKey) {
+      setEdgeCached({
+        key: cacheKey,
+        payload: result,
+        systemId: jwt.systemId,
+        subjectId: jwt.sub,
+        ttlSeconds: effectiveTtl,
       });
     }
-  }
+    recordEdgeCacheOutcome(cacheStatus, durationMs);
 
-  const durationMs = performance.now() - started;
-  const cacheStatus: EdgeCacheStatus =
-    !isMutation && !bypassCache && effectiveTtl > 0 && !result.errors ? EdgeCacheStatus.MISS : EdgeCacheStatus.BYPASS;
+    res.setHeader('CF-Cache-Status', cacheStatus);
+    res.setHeader('Cache-Control', cacheStatus === EdgeCacheStatus.MISS ? `private, max-age=${effectiveTtl}` : 'no-store');
+    if (cacheKey) res.setHeader('X-Cache-Key', cacheKey);
+    res.setHeader('X-Cache-TTL-Remaining', String(effectiveTtl));
+    res.setHeader('X-Query-Duration-Ms', durationMs.toFixed(2));
+    res.setHeader('X-SQLite-Queries-Count', String(sqlQueriesCount));
+    res.setHeader('X-GraphQL-Operation', opLabel);
 
-  if (cacheStatus === EdgeCacheStatus.MISS && cacheKey) {
-    setEdgeCached({
-      key: cacheKey,
-      payload: result,
-      systemId: jwt.systemId,
-      subjectId: jwt.sub,
-      ttlSeconds: effectiveTtl,
-    });
-  }
-  recordEdgeCacheOutcome(cacheStatus, durationMs);
-
-  res.setHeader('CF-Cache-Status', cacheStatus);
-  res.setHeader('Cache-Control', cacheStatus === EdgeCacheStatus.MISS ? `private, max-age=${effectiveTtl}` : 'no-store');
-  if (cacheKey) res.setHeader('X-Cache-Key', cacheKey);
-  res.setHeader('X-Cache-TTL-Remaining', String(effectiveTtl));
-  res.setHeader('X-Query-Duration-Ms', durationMs.toFixed(2));
-  res.setHeader('X-SQLite-Queries-Count', String(sqlQueriesCount));
-  res.setHeader('X-GraphQL-Operation', opLabel);
-
-  res.json(result);
+    res.json(result);
+  });
 }

@@ -2,18 +2,21 @@
  * File: UseLocale.ts
  * Kind: TypeScript React Hook
  * Container: /manager/hooks
- * Summary: Hook de gerenciamento de idioma (pt-BR, en-US, fr-FR, it-IT, es-ES, de-DE) sincronizado com document.documentElement.lang e localStorage.
- * Version: 1.1.0
+ * Summary: Hook de gerenciamento de idioma (en-US primário/neutro, pt-BR, fr-FR, it-IT, es-ES, de-DE) sincronizado com document.documentElement.lang, localStorage e dicionários JSON.
+ * Version: 2.0.0
  * Created: 2026-11-28
- * Modified: 2026-12-01
+ * Modified: 2026-12-16
  * Developer: Osvandir Júnior
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import {
   AppLocale,
+  PRIMARY_LOCALE,
   formatDurationHuman,
+  getI18nRevision,
   isValidLocale,
+  subscribeI18n,
   translate,
   translateEnvironment,
   type I18nKey,
@@ -25,7 +28,7 @@ const LEGACY_LOCALE_STORAGE_KEY = 'isg_locale_v1';
 const LOCALE_EVENT_NAME = 'idp-locale-change';
 
 export function getStoredLocale(): AppLocale {
-  if (typeof window === 'undefined') return AppLocale.PT_BR;
+  if (typeof window === 'undefined') return PRIMARY_LOCALE;
   try {
     const saved =
       localStorage.getItem(LOCALE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_LOCALE_STORAGE_KEY);
@@ -36,7 +39,7 @@ export function getStoredLocale(): AppLocale {
     // Ignore storage read errors
   }
   const htmlLang = document.documentElement.lang;
-  return isValidLocale(htmlLang) ? htmlLang : AppLocale.PT_BR;
+  return isValidLocale(htmlLang) ? htmlLang : PRIMARY_LOCALE;
 }
 
 export function applyLocaleToRoot(locale: AppLocale): void {
@@ -52,10 +55,17 @@ export function initLocale(): AppLocale {
 
 export function useLocale() {
   const [locale, setLocaleState] = useState<AppLocale>(() => getStoredLocale());
+  const [revision, setRevision] = useState<number>(() => getI18nRevision());
 
   useEffect(() => {
     applyLocaleToRoot(locale);
   }, [locale]);
+
+  useEffect(() => {
+    return subscribeI18n(() => {
+      setRevision(getI18nRevision());
+    });
+  }, []);
 
   useEffect(() => {
     const handleLocaleEvent = (ev: Event) => {
@@ -95,22 +105,31 @@ export function useLocale() {
   }, []);
 
   const toggleLocale = useCallback(() => {
-    setLocale(locale === AppLocale.PT_BR ? AppLocale.EN_US : AppLocale.PT_BR);
+    setLocale(locale === AppLocale.EN_US ? AppLocale.PT_BR : AppLocale.EN_US);
   }, [locale, setLocale]);
 
   const t = useCallback(
-    (key: I18nKey, params?: Record<string, string | number>) => translate(locale, key, params),
-    [locale]
+    (key: I18nKey, params?: Record<string, string | number>) => {
+      void revision;
+      return translate(locale, key, params);
+    },
+    [locale, revision]
   );
 
   const formatDuration = useCallback(
-    (seconds: number) => formatDurationHuman(seconds, locale),
-    [locale]
+    (seconds: number) => {
+      void revision;
+      return formatDurationHuman(seconds, locale);
+    },
+    [locale, revision]
   );
 
   const formatEnvironment = useCallback(
-    (env: ExecutionEnvironment | number | string | null | undefined) => translateEnvironment(env, locale),
-    [locale]
+    (env: ExecutionEnvironment | number | string | null | undefined) => {
+      void revision;
+      return translateEnvironment(env, locale);
+    },
+    [locale, revision]
   );
 
   return {

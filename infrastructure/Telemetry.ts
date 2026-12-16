@@ -14,8 +14,10 @@ import crypto from 'node:crypto';
 import {
   db,
   dbStats,
+  getCurrentDbScope,
   queueAuditLog,
   type AuditLogRow,
+  type DbScope,
   type SystemErrorLogRow,
 } from './Database.ts';
 import { AuditStatus, HealthTransitionStatus } from './Enums.ts';
@@ -38,8 +40,8 @@ export interface SystemHealthEventRow {
 
 const sseClients = new Set<Response>();
 const HEALTH_WINDOW_SIZE = 50;
-let rollingSamples: Array<{ durationMs: number; status: string }> | null = null;
-let lastPersistedHealthStatus: HealthTransitionStatus | null = null;
+const rollingSamplesByScope = new Map<DbScope, Array<{ durationMs: number; status: string }>>();
+const lastHealthStatusByScope = new Map<DbScope, HealthTransitionStatus>();
 
 function classifyStatus(avgLatencyMs: number): HealthTransitionStatus {
   if (avgLatencyMs >= 300) return HealthTransitionStatus.CRITICAL;
@@ -61,17 +63,20 @@ function buildTransitionReason(
   return `Latência média normalizada em ${avgLatencyMs.toFixed(1)}ms (< 100ms em ${sampleCount} amostras).`;
 }
 
-function ensureHealthMonitorInitialized(): void {
-  if (rollingSamples === null) {
+function ensureHealthMonitorInitialized(scope: DbScope): void {
+  if (!rollingSamplesByScope.has(scope)) {
     const recent = db
       .prepare('SELECT duration_ms, status FROM audit_logs ORDER BY created_at DESC LIMIT ?')
       .all(HEALTH_WINDOW_SIZE) as Array<{ duration_ms: number; status: string }>;
-    rollingSamples = recent.map((r) => ({
-      durationMs: Number(r.duration_ms || 0),
-      status: r.status,
-    }));
+    rollingSamplesByScope.set(
+      scope,
+      recent.map((r) => ({
+        durationMs: Number(r.duration_ms || 0),
+        status: r.status,
+      }))
+    );
   }
-  if (lastPersistedHealthStatus === null) {
+  if (!lastHealthStatusByScope.has(scope)) {
     const latest = db
       .prepare('SELECT new_status FROM system_health_events ORDER BY created_at DESC, rowid DESC LIMIT 1')
       .get() as { new_status: string } | undefined;
@@ -80,7 +85,7 @@ function ensureHealthMonitorInitialized(): void {
       latest?.new_status === HealthTransitionStatus.DEGRADED ||
       latest?.new_status === HealthTransitionStatus.CRITICAL
     ) {
-      lastPersistedHealthStatus = latest.new_status;
+      lastHealthStatusByScope.set(scope, latest.new_status);
     }
   }
 }
@@ -92,7 +97,8 @@ export function evaluateSystemHealthTransition(snapshot?: {
   errorCount: number;
   status?: HealthTransitionStatus;
 }): SystemHealthEventRow | null {
-  ensureHealthMonitorInitialized();
+  const scope = getCurrentDbScope();
+  ensureHealthMonitorInitialized(scope);
 
   let avgLatencyMs: number;
   let maxLatencyMs: number;
@@ -105,7 +111,7 @@ export function evaluateSystemHealthTransition(snapshot?: {
     sampleCount = snapshot.sampleCount;
     errorCount = snapshot.errorCount;
   } else {
-    const window = rollingSamples || [];
+    const window = rollingSamplesByScope.get(scope) || [];
     sampleCount = window.length;
     if (sampleCount === 0) return null;
     let total = 0;
@@ -122,13 +128,13 @@ export function evaluateSystemHealthTransition(snapshot?: {
   }
 
   const nextStatus = snapshot?.status ?? classifyStatus(avgLatencyMs);
-  if (lastPersistedHealthStatus === nextStatus) {
+  if (lastHealthStatusByScope.get(scope) === nextStatus) {
     return null;
   }
 
   const event: SystemHealthEventRow = {
     id: `hlth_${crypto.randomUUID()}`,
-    previous_status: lastPersistedHealthStatus,
+    previous_status: lastHealthStatusByScope.get(scope) ?? null,
     new_status: nextStatus,
     avg_latency_ms: avgLatencyMs,
     max_latency_ms: maxLatencyMs,
@@ -148,7 +154,7 @@ export function evaluateSystemHealthTransition(snapshot?: {
     )
   `).run(event);
   dbStats.totalWrites += 1;
-  lastPersistedHealthStatus = nextStatus;
+  lastHealthStatusByScope.set(scope, nextStatus);
 
   const settings = getPlatformSettings();
   if (settings.telemetryStreamEnabled) {
@@ -201,7 +207,9 @@ export function recordStructuredAudit(params: {
 
   queueAuditLog(entry);
 
-  ensureHealthMonitorInitialized();
+  const scope = getCurrentDbScope();
+  ensureHealthMonitorInitialized(scope);
+  const rollingSamples = rollingSamplesByScope.get(scope);
   if (rollingSamples) {
     rollingSamples.unshift({ durationMs: entry.duration_ms, status: entry.status });
     if (rollingSamples.length > HEALTH_WINDOW_SIZE) {

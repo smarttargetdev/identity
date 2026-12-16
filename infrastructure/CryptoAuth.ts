@@ -23,7 +23,7 @@ import {
 } from 'jose';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
-import { db, type SystemRow, type UserRow } from './Database.ts';
+import { db, getCurrentDbScope, runWithDbScope, type DbScope, type SystemRow, type UserRow } from './Database.ts';
 import { ClaimValueType, SigningAlgorithm } from './Enums.ts';
 import { getPlatformSettings } from './Settings.ts';
 
@@ -36,63 +36,74 @@ interface PersistedRsaKeys {
   privateJwk: JWK;
 }
 
-let cachedRsaPrivateKey: CryptoKey | null = null;
-let cachedRsaPublicKey: CryptoKey | null = null;
-let cachedPublicJwk: JWK | null = null;
-let cachedKid = 'idp-rs256-2026-01';
+interface CachedRsaState {
+  kid: string;
+  privateKey: CryptoKey;
+  publicKey: CryptoKey;
+  publicJwk: JWK;
+}
 
-export async function ensureRsaKeys(): Promise<{
+const rsaKeyCache = new Map<DbScope, CachedRsaState>();
+
+export async function ensureRsaKeys(scopeOverride?: DbScope): Promise<{
   kid: string;
   privateKey: CryptoKey;
   publicKey: CryptoKey;
   publicJwk: JWK;
 }> {
-  if (cachedRsaPrivateKey && cachedRsaPublicKey && cachedPublicJwk) {
-    return {
-      kid: cachedKid,
-      privateKey: cachedRsaPrivateKey,
-      publicKey: cachedRsaPublicKey,
-      publicJwk: cachedPublicJwk,
-    };
+  const scope = scopeOverride ?? getCurrentDbScope();
+  const cached = rsaKeyCache.get(scope);
+  if (cached) {
+    return cached;
   }
 
-  const row = db
-    .prepare("SELECT kv_value FROM kv_store WHERE kv_key = 'iam:rsa_keypair'")
-    .get() as { kv_value: string } | undefined;
+  return runWithDbScope(scope, async () => {
+    const existingCached = rsaKeyCache.get(scope);
+    if (existingCached) return existingCached;
 
-  if (row) {
-    const parsed = JSON.parse(row.kv_value) as PersistedRsaKeys;
-    cachedKid = parsed.kid;
-    cachedPublicJwk = parsed.publicJwk;
-    cachedRsaPrivateKey = (await importJWK(parsed.privateJwk, 'RS256')) as CryptoKey;
-    cachedRsaPublicKey = (await importJWK(parsed.publicJwk, 'RS256')) as CryptoKey;
-    return {
-      kid: cachedKid,
-      privateKey: cachedRsaPrivateKey,
-      publicKey: cachedRsaPublicKey,
-      publicJwk: cachedPublicJwk,
-    };
-  }
+    const defaultKid = scope === 'test' ? 'idp-rs256-test-2026-01' : 'idp-rs256-2026-01';
+    const row = db
+      .prepare("SELECT kv_value FROM kv_store WHERE kv_key = 'iam:rsa_keypair'")
+      .get() as { kv_value: string } | undefined;
 
-  const { publicKey, privateKey } = await generateKeyPair('RS256', { extractable: true });
-  const publicJwk = await exportJWK(publicKey);
-  const privateJwk = await exportJWK(privateKey);
-  publicJwk.kid = cachedKid;
-  publicJwk.use = 'sig';
-  publicJwk.alg = 'RS256';
-  privateJwk.kid = cachedKid;
-  privateJwk.use = 'sig';
-  privateJwk.alg = 'RS256';
+    if (row) {
+      const parsed = JSON.parse(row.kv_value) as PersistedRsaKeys;
+      const state: CachedRsaState = {
+        kid: parsed.kid || defaultKid,
+        publicJwk: parsed.publicJwk,
+        privateKey: (await importJWK(parsed.privateJwk, 'RS256')) as CryptoKey,
+        publicKey: (await importJWK(parsed.publicJwk, 'RS256')) as CryptoKey,
+      };
+      rsaKeyCache.set(scope, state);
+      return state;
+    }
 
-  const payload: PersistedRsaKeys = { kid: cachedKid, publicJwk, privateJwk };
-  db.prepare(
-    "INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('iam:rsa_keypair', ?, ?)"
-  ).run(JSON.stringify(payload), new Date().toISOString());
+    const { publicKey, privateKey } = await generateKeyPair('RS256', { extractable: true });
+    const publicJwk = await exportJWK(publicKey);
+    const privateJwk = await exportJWK(privateKey);
+    publicJwk.kid = defaultKid;
+    publicJwk.use = 'sig';
+    publicJwk.alg = 'RS256';
+    privateJwk.kid = defaultKid;
+    privateJwk.use = 'sig';
+    privateJwk.alg = 'RS256';
 
-  cachedRsaPrivateKey = privateKey;
-  cachedRsaPublicKey = publicKey;
-  cachedPublicJwk = publicJwk;
-  return { kid: cachedKid, privateKey, publicKey, publicJwk };
+    const payload: PersistedRsaKeys = { kid: defaultKid, publicJwk, privateJwk };
+    db.prepare(
+      "INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('iam:rsa_keypair', ?, ?)"
+    ).run(JSON.stringify(payload), new Date().toISOString());
+
+    const state: CachedRsaState = { kid: defaultKid, privateKey, publicKey, publicJwk };
+    rsaKeyCache.set(scope, state);
+    return state;
+  });
+}
+
+export async function getAllPublicJwks(): Promise<JWK[]> {
+  const [mainKeys, testKeys] = await Promise.all([ensureRsaKeys('main'), ensureRsaKeys('test')]);
+  return mainKeys.publicJwk.kid === testKeys.publicJwk.kid
+    ? [mainKeys.publicJwk]
+    : [mainKeys.publicJwk, testKeys.publicJwk];
 }
 
 export function hashPassword(password: string): string {
@@ -226,7 +237,7 @@ export interface ResolvedUserClaims {
   roleScopeHash: string;
 }
 
-const stmtUserSystemClaims = db.prepare(`
+const USER_SYSTEM_CLAIMS_SQL = `
   SELECT
     r.id as role_id,
     r.name as role_name,
@@ -240,10 +251,10 @@ const stmtUserSystemClaims = db.prepare(`
   LEFT JOIN permissions p ON p.id = rp.permission_id
   LEFT JOIN custom_claims c ON c.role_id = r.id
   WHERE usb.user_id = ? AND usb.system_id = ?
-`);
+`;
 
 export function resolveUserSystemClaims(userId: string, systemId: string): ResolvedUserClaims {
-  const rows = stmtUserSystemClaims.all(userId, systemId) as Array<{
+  const rows = db.prepare(USER_SYSTEM_CLAIMS_SQL).all(userId, systemId) as Array<{
     role_id: string;
     role_name: string;
     perm_code: string | null;
@@ -299,6 +310,7 @@ export interface VerifiedJwtContext {
   perm_ver: number;
   pol_ver: number;
   amr: string[];
+  dbScope: DbScope;
 }
 
 export async function issueSystemJwt(params: {
@@ -318,6 +330,7 @@ export async function issueSystemJwt(params: {
   const nowSec = Math.floor(Date.now() / 1000);
   const expEpoch = nowSec + system.jwt_ttl_seconds;
   const expiresAt = new Date(expEpoch * 1000).toISOString();
+  const dbScope = getCurrentDbScope();
 
   const payload = {
     email: user.email,
@@ -331,6 +344,7 @@ export async function issueSystemJwt(params: {
     pol_ver: system.policy_version,
     amr,
     scope_hash: resolved.roleScopeHash,
+    db_scope: dbScope,
   };
 
   const activeIssuer = getJwtIssuer();
@@ -347,7 +361,7 @@ export async function issueSystemJwt(params: {
       .setExpirationTime(expEpoch)
       .sign(secretBytes);
   } else {
-    const { kid, privateKey } = await ensureRsaKeys();
+    const { kid, privateKey } = await ensureRsaKeys(dbScope);
     token = await new SignJWT(payload)
       .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid })
       .setIssuer(activeIssuer)
@@ -364,71 +378,77 @@ export async function issueSystemJwt(params: {
 
 export async function verifyIncomingJwt(token: string): Promise<VerifiedJwtContext | null> {
   try {
-    // Decode header/payload safely to find target system signing algorithm
+    // Decode header/payload safely to find target system signing algorithm & db_scope
     const parts = token.split('.');
     if (parts.length !== 3) return null;
     const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) as { alg?: string };
     const unverifiedPayload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
       system_id?: string;
+      db_scope?: string;
     };
 
     if (!unverifiedPayload.system_id) return null;
-    const system = db
-      .prepare('SELECT * FROM systems WHERE id = ? AND status = ?')
-      .get(unverifiedPayload.system_id, 'active') as SystemRow | undefined;
-    if (!system) return null;
+    const dbScope: DbScope = unverifiedPayload.db_scope === 'test' ? 'test' : 'main';
 
-    const activeIssuer = getJwtIssuer();
-    let verifiedPayload: Record<string, unknown>;
-    if (header.alg === SigningAlgorithm.HS256 && system.signing_alg === SigningAlgorithm.HS256) {
-      const secretBytes = new TextEncoder().encode(system.hs256_secret);
-      const result = await jwtVerify(token, secretBytes, {
-        issuer: activeIssuer,
-        audience: system.client_id,
-      });
-      verifiedPayload = result.payload as Record<string, unknown>;
-    } else {
-      const { publicKey } = await ensureRsaKeys();
-      const result = await jwtVerify(token, publicKey, {
-        issuer: activeIssuer,
-        audience: system.client_id,
-      });
-      verifiedPayload = result.payload as Record<string, unknown>;
-    }
+    return await runWithDbScope(dbScope, async () => {
+      const system = db
+        .prepare('SELECT * FROM systems WHERE id = ? AND status = ?')
+        .get(unverifiedPayload.system_id, 'active') as SystemRow | undefined;
+      if (!system) return null;
 
-    // Check session revocation in SQLite
-    const jti = String(verifiedPayload.jti || '');
-    if (jti) {
-      const revoked = db
-        .prepare('SELECT revoked_at FROM sessions WHERE jti = ?')
-        .get(jti) as { revoked_at: string | null } | undefined;
-      if (revoked && revoked.revoked_at) {
-        return null;
+      const activeIssuer = getJwtIssuer();
+      let verifiedPayload: Record<string, unknown>;
+      if (header.alg === SigningAlgorithm.HS256 && system.signing_alg === SigningAlgorithm.HS256) {
+        const secretBytes = new TextEncoder().encode(system.hs256_secret);
+        const result = await jwtVerify(token, secretBytes, {
+          issuer: activeIssuer,
+          audience: system.client_id,
+        });
+        verifiedPayload = result.payload as Record<string, unknown>;
+      } else {
+        const { publicKey } = await ensureRsaKeys(dbScope);
+        const result = await jwtVerify(token, publicKey, {
+          issuer: activeIssuer,
+          audience: system.client_id,
+        });
+        verifiedPayload = result.payload as Record<string, unknown>;
       }
-    }
 
-    return {
-      sub: String(verifiedPayload.sub || ''),
-      email: String(verifiedPayload.email || ''),
-      name: String(verifiedPayload.name || ''),
-      sys: String(verifiedPayload.sys || ''),
-      systemId: String(verifiedPayload.system_id || ''),
-      aud: String(verifiedPayload.aud || ''),
-      jti,
-      exp: Number(verifiedPayload.exp || 0),
-      iat: Number(verifiedPayload.iat || 0),
-      roles: Array.isArray(verifiedPayload.roles) ? (verifiedPayload.roles as string[]) : [],
-      permissions: Array.isArray(verifiedPayload.permissions)
-        ? (verifiedPayload.permissions as string[])
-        : [],
-      claims:
-        verifiedPayload.claims && typeof verifiedPayload.claims === 'object'
-          ? (verifiedPayload.claims as Record<string, unknown>)
-          : {},
-      perm_ver: Number(verifiedPayload.perm_ver || 1),
-      pol_ver: Number(verifiedPayload.pol_ver || 1),
-      amr: Array.isArray(verifiedPayload.amr) ? (verifiedPayload.amr as string[]) : [],
-    };
+      // Check session revocation in SQLite
+      const jti = String(verifiedPayload.jti || '');
+      if (jti) {
+        const revoked = db
+          .prepare('SELECT revoked_at FROM sessions WHERE jti = ?')
+          .get(jti) as { revoked_at: string | null } | undefined;
+        if (revoked && revoked.revoked_at) {
+          return null;
+        }
+      }
+
+      return {
+        sub: String(verifiedPayload.sub || ''),
+        email: String(verifiedPayload.email || ''),
+        name: String(verifiedPayload.name || ''),
+        sys: String(verifiedPayload.sys || ''),
+        systemId: String(verifiedPayload.system_id || ''),
+        aud: String(verifiedPayload.aud || ''),
+        jti,
+        exp: Number(verifiedPayload.exp || 0),
+        iat: Number(verifiedPayload.iat || 0),
+        roles: Array.isArray(verifiedPayload.roles) ? (verifiedPayload.roles as string[]) : [],
+        permissions: Array.isArray(verifiedPayload.permissions)
+          ? (verifiedPayload.permissions as string[])
+          : [],
+        claims:
+          verifiedPayload.claims && typeof verifiedPayload.claims === 'object'
+            ? (verifiedPayload.claims as Record<string, unknown>)
+            : {},
+        perm_ver: Number(verifiedPayload.perm_ver || 1),
+        pol_ver: Number(verifiedPayload.pol_ver || 1),
+        amr: Array.isArray(verifiedPayload.amr) ? (verifiedPayload.amr as string[]) : [],
+        dbScope,
+      };
+    });
   } catch {
     return null;
   }

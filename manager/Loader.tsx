@@ -14,7 +14,7 @@ import Application from './Application.tsx';
 import {FirebaseErrorBoundary, FirebaseProvider} from './components/FirebaseProvider.tsx';
 import {initLocale} from './hooks/UseLocale.ts';
 import {initTheme} from './hooks/UseTheme.ts';
-import './index.css';
+import './Index.css';
 
 initTheme();
 initLocale();

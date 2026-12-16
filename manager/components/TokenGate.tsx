@@ -382,10 +382,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
   const lockedSystemInvalid = hasLockedSystem && systemsLoaded && !currentSystem;
 
-  const showDemoPanel =
-    executionEnvironment !== null && executionEnvironment !== ExecutionEnvironment.PRODUCTION;
   const findMatchedQuickAccount = (value: string) => {
-    if (!showDemoPanel) return undefined;
     const needle = value.trim().toLowerCase();
     if (!needle) return undefined;
     return QUICK_ACCOUNTS.find(
@@ -564,7 +561,12 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, systemSlug: selectedSlug }),
+        body: JSON.stringify({
+          email,
+          password,
+          systemSlug: selectedSlug,
+          isTestAccount: isQuickAccount,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -975,7 +977,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                       suppressFocusOpenRef.current = false;
                       return;
                     }
-                    if (showDemoPanel || availableIdps.length > 0) setUserDropdownOpen(true);
+                    setUserDropdownOpen(true);
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setUserDropdownOpen(false);
@@ -1009,51 +1011,9 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
 
               {userDropdownOpen && (
                 <div className="absolute z-30 left-0 right-0 mt-1.5 bg-[#090D16] border border-slate-700/90 rounded-md shadow-xl overflow-hidden max-h-80 overflow-y-auto">
-                  {showDemoPanel && (
-                    <>
-                      <div className="px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80">
-                        {t('login.envAccounts', { env: formatEnvironment(executionEnvironment) })}
-                      </div>
-                      <div className="divide-y divide-slate-800/60">
-                        {QUICK_ACCOUNTS.map((acc) => {
-                          const isSelected = matchedQuickAccount?.id === acc.id;
-                          return (
-                            <button
-                              key={acc.id}
-                              type="button"
-                              onClick={() => handleSelectQuickAccount(acc)}
-                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left transition-colors ${
-                                isSelected
-                                  ? 'bg-[#F6821F]/15 text-white'
-                                  : 'hover:bg-slate-800/60 text-slate-200'
-                              }`}
-                            >
-                              <div className="min-w-0 space-y-0.5">
-                                <div className="text-xs font-bold text-white truncate">
-                                  {acc.displayName}
-                                </div>
-                                <div className="text-[11px] font-mono font-medium text-white truncate">
-                                  {acc.loginIdentifier}
-                                </div>
-                                <div className="text-[10px] font-mono text-slate-400 truncate">
-                                  {acc.email}
-                                </div>
-                              </div>
-                              {isSelected && <Check className="w-3.5 h-3.5 text-[#F6821F] shrink-0" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
-
                   {availableIdps.length > 0 && (
                     <>
-                      <div
-                        className={`px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80 ${
-                          showDemoPanel ? 'border-t border-slate-800/80' : ''
-                        }`}
-                      >
+                      <div className="px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80">
                         {t('login.idpHeader')}
                       </div>
                       <div className="divide-y divide-slate-800/60">
@@ -1083,6 +1043,44 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
                       </div>
                     </>
                   )}
+
+                  <div
+                    className={`px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80 ${
+                      availableIdps.length > 0 ? 'border-t border-slate-800/80' : ''
+                    }`}
+                  >
+                    {t('login.testAccounts')}
+                  </div>
+                  <div className="divide-y divide-slate-800/60">
+                    {QUICK_ACCOUNTS.map((acc) => {
+                      const isSelected = matchedQuickAccount?.id === acc.id;
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => handleSelectQuickAccount(acc)}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left transition-colors ${
+                            isSelected
+                              ? 'bg-[#F6821F]/15 text-white'
+                              : 'hover:bg-slate-800/60 text-slate-200'
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="text-xs font-bold text-white truncate">
+                              {acc.displayName}
+                            </div>
+                            <div className="text-[11px] font-mono font-medium text-white truncate">
+                              {acc.loginIdentifier}
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-400 truncate">
+                              {acc.email}
+                            </div>
+                          </div>
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[#F6821F] shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
 
                   <button
                     type="button"

@@ -20,6 +20,9 @@ import {
   db,
   dbStats,
   flushAuditQueue,
+  getCurrentDbScope,
+  runWithDbScope,
+  type DbScope,
   type IdentityProviderRow,
   type SystemRow,
   type UserRow,
@@ -33,6 +36,7 @@ import {
 import {
   decryptSecret,
   ensureRsaKeys,
+  getAllPublicJwks,
   getJwtIssuer,
   hashPassword,
   issueSystemJwt,
@@ -152,12 +156,68 @@ function resolveAvailableMfaMethods(user: UserRow, system: SystemRow): string[] 
 }
 
 async function startServer() {
-  await ensureRsaKeys();
+  await Promise.all([ensureRsaKeys('main'), ensureRsaKeys('test')]);
 
   const app = express();
   app.set('trust proxy', true);
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true }));
+
+  const SUPPORTED_I18N_LOCALES = ['en-US', 'pt-BR', 'fr-FR', 'it-IT', 'es-ES', 'de-DE'] as const;
+  const PRIMARY_I18N_LOCALE = 'en-US';
+  const LOCALE_FILE_MAP: Record<string, string> = {
+    'en-US': 'EnUs.json',
+    'pt-BR': 'PtBr.json',
+    'fr-FR': 'FrFr.json',
+    'it-IT': 'ItIt.json',
+    'es-ES': 'EsEs.json',
+    'de-DE': 'DeDe.json',
+  };
+  const localesDir = path.resolve(process.cwd(), 'locales');
+
+  function resolveLocaleFilePath(locale: string): string {
+    const filename = LOCALE_FILE_MAP[locale] ?? `${locale}.json`;
+    return path.join(localesDir, filename);
+  }
+
+  function readLocaleJson(locale: string): Record<string, string> {
+    const filePath = resolveLocaleFilePath(locale);
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const normalized: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'string') {
+        normalized[k] = v;
+      }
+    }
+    return normalized;
+  }
+
+  function readAllLocalesJson(): Record<string, Record<string, string>> {
+    const translations: Record<string, Record<string, string>> = {};
+    for (const loc of SUPPORTED_I18N_LOCALES) {
+      translations[loc] = readLocaleJson(loc);
+    }
+    return translations;
+  }
+
+  function writeLocaleJson(locale: string, dict: Record<string, string>, keyOrder: string[]): void {
+    const ordered: Record<string, string> = {};
+    for (const key of keyOrder) {
+      if (Object.prototype.hasOwnProperty.call(dict, key)) {
+        ordered[key] = dict[key];
+      }
+    }
+    for (const key of Object.keys(dict)) {
+      if (!Object.prototype.hasOwnProperty.call(ordered, key)) {
+        ordered[key] = dict[key];
+      }
+    }
+    const targetPath = resolveLocaleFilePath(locale);
+    const tempPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tempPath, `${JSON.stringify(ordered, null, 2)}\n`, 'utf-8');
+    fs.renameSync(tempPath, targetPath);
+  }
 
   // Health Check
   app.get('/api/health', (_req, res) => {
@@ -166,11 +226,114 @@ async function startServer() {
       status: 'ok',
       engine: 'sqlite-wal',
       d1Ready: true,
+      testDbConfigured: Boolean(process.env.SQLITE_TEST_PATH?.trim()),
       environment: settings.executionEnvironment,
       environmentLabel: getExecutionEnvironmentDescription(settings.executionEnvironment),
       platformName: settings.platformName,
       namespace: settings.platformNamespace,
       timestamp: new Date().toISOString(),
+    });
+  });
+
+  // JSON-Backed i18n Dictionaries (English primary/neutral)
+  app.get('/api/i18n', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      primaryLocale: PRIMARY_I18N_LOCALE,
+      locales: [...SUPPORTED_I18N_LOCALES],
+      translations: readAllLocalesJson(),
+    });
+  });
+
+  app.put('/api/i18n', async (req, res) => {
+    const started = performance.now();
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const jwt = bearer ? await verifyIncomingJwt(bearer) : null;
+    if (!jwt) {
+      res.status(401).json({ error: 'UNAUTHENTICATED: Bearer JWT valido requerido.' });
+      return;
+    }
+    if (!jwt.roles.includes('super_admin')) {
+      res.status(403).json({ error: 'FORBIDDEN: Acesso restrito exclusivamente ao administrador (super_admin).' });
+      return;
+    }
+
+    return runWithDbScope(jwt.dbScope, () => {
+      const body = (req.body || {}) as {
+        updates?: Array<{ key?: unknown; locale?: unknown; value?: unknown }>;
+        translations?: Record<string, Record<string, unknown>>;
+      };
+
+      const allLocales = readAllLocalesJson();
+      const primaryKeys = Object.keys(allLocales[PRIMARY_I18N_LOCALE] || {});
+      const validKeySet = new Set(primaryKeys);
+      const validLocaleSet = new Set<string>(SUPPORTED_I18N_LOCALES);
+      const touchedLocales = new Set<string>();
+      let updatedCount = 0;
+
+      if (Array.isArray(body.updates)) {
+        for (const item of body.updates) {
+          const key = typeof item?.key === 'string' ? item.key.trim() : '';
+          const locale = typeof item?.locale === 'string' ? item.locale.trim() : '';
+          const value = typeof item?.value === 'string' ? item.value : null;
+          if (!key || !validKeySet.has(key) || !validLocaleSet.has(locale) || value === null) {
+            continue;
+          }
+          if (allLocales[locale][key] !== value) {
+            allLocales[locale][key] = value;
+            touchedLocales.add(locale);
+            updatedCount += 1;
+          }
+        }
+      } else if (body.translations && typeof body.translations === 'object') {
+        for (const [locale, dict] of Object.entries(body.translations)) {
+          if (!validLocaleSet.has(locale) || !dict || typeof dict !== 'object') continue;
+          for (const [key, rawValue] of Object.entries(dict)) {
+            if (!validKeySet.has(key) || typeof rawValue !== 'string') continue;
+            if (allLocales[locale][key] !== rawValue) {
+              allLocales[locale][key] = rawValue;
+              touchedLocales.add(locale);
+              updatedCount += 1;
+            }
+          }
+        }
+      } else {
+        res.status(400).json({ error: 'Payload de traducoes invalido.' });
+        return;
+      }
+
+      for (const locale of touchedLocales) {
+        writeLocaleJson(locale, allLocales[locale], primaryKeys);
+      }
+
+      if (updatedCount > 0) {
+        recordStructuredAudit({
+          actorId: jwt.sub,
+          actorEmail: jwt.email,
+          systemId: jwt.systemId,
+          systemSlug: jwt.sys,
+          action: 'I18N_TRANSLATIONS_UPDATED',
+          resourceType: 'i18n',
+          resourceId: Array.from(touchedLocales).join(','),
+          status: AuditStatus.SUCCESS,
+          durationMs: performance.now() - started,
+          ip: req.ip,
+          details: {
+            updatedCount,
+            locales: Array.from(touchedLocales),
+          },
+        });
+      }
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        success: true,
+        primaryLocale: PRIMARY_I18N_LOCALE,
+        locales: [...SUPPORTED_I18N_LOCALES],
+        updatedCount,
+        translations: allLocales,
+      });
     });
   });
 
@@ -197,9 +360,9 @@ async function startServer() {
   });
 
   app.get('/.well-known/jwks.json', async (_req, res) => {
-    const { publicJwk } = await ensureRsaKeys();
+    const keys = await getAllPublicJwks();
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.json({ keys: [publicJwk] });
+    res.json({ keys });
   });
 
   // Public Systems & IdPs list for Login UI & Sandbox
@@ -244,10 +407,11 @@ async function startServer() {
   app.post('/api/auth/login', async (req, res) => {
     const started = performance.now();
     const settings = getPlatformSettings();
-    const { email, password, systemSlug } = (req.body || {}) as {
+    const { email, password, systemSlug, isTestAccount } = (req.body || {}) as {
       email?: string;
       password?: string;
       systemSlug?: string;
+      isTestAccount?: boolean;
     };
 
     if (!email || !password) {
@@ -255,163 +419,170 @@ async function startServer() {
       return;
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const failureState = failedLoginTracker.get(normalizedEmail);
-    if (failureState && failureState.resetAt > Date.now() && failureState.count >= settings.maxLoginAttempts) {
-      recordStructuredAudit({
-        actorId: 'anonymous',
-        actorEmail: normalizedEmail,
-        systemSlug: systemSlug || 'global',
-        action: 'AUTH_RATE_LIMIT_EXCEEDED',
-        resourceType: 'session',
-        resourceId: normalizedEmail,
-        status: AuditStatus.DENIED,
-        durationMs: performance.now() - started,
-        ip: req.ip,
-        details: { maxLoginAttempts: settings.maxLoginAttempts },
-      });
-      res.status(429).json({
-        error: `Limite de ${settings.maxLoginAttempts} tentativas de login atingido. Aguarde alguns minutos antes de tentar novamente.`,
-      });
-      return;
-    }
+    const dbScope: DbScope = isTestAccount === true ? 'test' : 'main';
 
-    const system = getSystemBySlugOrId(systemSlug);
-    if (!system) {
-      res.status(404).json({ error: 'Sistema alvo não encontrado ou desativado.' });
-      return;
-    }
-
-    dbStats.totalReads += 1;
-    const user = db
-      .prepare('SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(login_identifier) = ?')
-      .get(normalizedEmail, normalizedEmail) as UserRow | undefined;
-
-    if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
-      const nextCount = failureState && failureState.resetAt > Date.now() ? failureState.count + 1 : 1;
-      failedLoginTracker.set(normalizedEmail, {
-        count: nextCount,
-        resetAt: Date.now() + 5 * 60 * 1000,
-      });
-
-      recordStructuredAudit({
-        actorId: user?.id || 'anonymous',
-        actorEmail: email,
-        systemId: system.id,
-        systemSlug: system.slug,
-        action: 'AUTH_LOGIN_FAILED',
-        resourceType: 'session',
-        resourceId: system.slug,
-        status: AuditStatus.DENIED,
-        durationMs: performance.now() - started,
-        ip: req.ip,
-        details: { attempt: nextCount, maxAttempts: settings.maxLoginAttempts },
-      });
-      res.status(401).json({ error: 'Credenciais inválidas ou conta indisponível.' });
-      return;
-    }
-
-    failedLoginTracker.delete(normalizedEmail);
-
-    // Ensure user has a binding in target system
-    const bindingCount = db
-      .prepare('SELECT COUNT(*) as cnt FROM user_system_bindings WHERE user_id = ? AND system_id = ?')
-      .get(user.id, system.id) as { cnt: number };
-    if (bindingCount.cnt === 0) {
-      res.status(403).json({
-        error: `Usuário não possui vínculo de acesso ao sistema ${system.name}.`,
-      });
-      return;
-    }
-
-    // Check 2FA requirement (global policy OR system policy OR user has active 2FA configured)
-    const availableMethods = resolveAvailableMfaMethods(user, system);
-    const mustChallengeMfa =
-      Boolean(settings.globalRequireMfa) ||
-      Boolean(system.require_mfa) ||
-      Boolean(user.totp_enabled) ||
-      (Boolean(user.phone_verified) && user.mfa_preferred_method === 'sms');
-
-    if (mustChallengeMfa) {
-      if (availableMethods.length === 0) {
-        res.status(403).json({
-          error: `O sistema ${system.name} exige 2FA obrigatório. Ative TOTP ou SMS no seu perfil acessando pelo ${settings.platformName} Core primeiro.`,
-          code: 'MFA_ENROLLMENT_REQUIRED',
+    return runWithDbScope(dbScope, async () => {
+      const normalizedEmail = email.trim().toLowerCase();
+      const trackerKey = `${dbScope}:${normalizedEmail}`;
+      const failureState = failedLoginTracker.get(trackerKey);
+      if (failureState && failureState.resetAt > Date.now() && failureState.count >= settings.maxLoginAttempts) {
+        recordStructuredAudit({
+          actorId: 'anonymous',
+          actorEmail: normalizedEmail,
+          systemSlug: systemSlug || 'global',
+          action: 'AUTH_RATE_LIMIT_EXCEEDED',
+          resourceType: 'session',
+          resourceId: normalizedEmail,
+          status: AuditStatus.DENIED,
+          durationMs: performance.now() - started,
+          ip: req.ip,
+          details: { maxLoginAttempts: settings.maxLoginAttempts, dbScope },
+        });
+        res.status(429).json({
+          error: `Limite de ${settings.maxLoginAttempts} tentativas de login atingido. Aguarde alguns minutos antes de tentar novamente.`,
         });
         return;
       }
 
-      const mfaToken = `mfa_${crypto.randomBytes(24).toString('hex')}`;
-      const expiresAt = new Date(Date.now() + settings.oauthCodeTtlSeconds * 1000).toISOString();
-      db.prepare(
-        'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, expires_at) VALUES (?, ?, ?, ?, ?)'
-      ).run(mfaToken, user.id, system.id, 'pwd', expiresAt);
-      dbStats.totalWrites += 1;
+      const system = getSystemBySlugOrId(systemSlug);
+      if (!system) {
+        res.status(404).json({ error: 'Sistema alvo não encontrado ou desativado.' });
+        return;
+      }
+
+      dbStats.totalReads += 1;
+      const user = db
+        .prepare('SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(login_identifier) = ?')
+        .get(normalizedEmail, normalizedEmail) as UserRow | undefined;
+
+      if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
+        const nextCount = failureState && failureState.resetAt > Date.now() ? failureState.count + 1 : 1;
+        failedLoginTracker.set(trackerKey, {
+          count: nextCount,
+          resetAt: Date.now() + 5 * 60 * 1000,
+        });
+
+        recordStructuredAudit({
+          actorId: user?.id || 'anonymous',
+          actorEmail: email,
+          systemId: system.id,
+          systemSlug: system.slug,
+          action: 'AUTH_LOGIN_FAILED',
+          resourceType: 'session',
+          resourceId: system.slug,
+          status: AuditStatus.DENIED,
+          durationMs: performance.now() - started,
+          ip: req.ip,
+          details: { attempt: nextCount, maxAttempts: settings.maxLoginAttempts, dbScope },
+        });
+        res.status(401).json({ error: 'Credenciais inválidas ou conta indisponível.' });
+        return;
+      }
+
+      failedLoginTracker.delete(trackerKey);
+
+      // Ensure user has a binding in target system
+      const bindingCount = db
+        .prepare('SELECT COUNT(*) as cnt FROM user_system_bindings WHERE user_id = ? AND system_id = ?')
+        .get(user.id, system.id) as { cnt: number };
+      if (bindingCount.cnt === 0) {
+        res.status(403).json({
+          error: `Usuário não possui vínculo de acesso ao sistema ${system.name}.`,
+        });
+        return;
+      }
+
+      // Check 2FA requirement (global policy OR system policy OR user has active 2FA configured)
+      const availableMethods = resolveAvailableMfaMethods(user, system);
+      const mustChallengeMfa =
+        Boolean(settings.globalRequireMfa) ||
+        Boolean(system.require_mfa) ||
+        Boolean(user.totp_enabled) ||
+        (Boolean(user.phone_verified) && user.mfa_preferred_method === 'sms');
+
+      if (mustChallengeMfa) {
+        if (availableMethods.length === 0) {
+          res.status(403).json({
+            error: `O sistema ${system.name} exige 2FA obrigatório. Ative TOTP ou SMS no seu perfil acessando pelo ${settings.platformName} Core primeiro.`,
+            code: 'MFA_ENROLLMENT_REQUIRED',
+          });
+          return;
+        }
+
+        const mfaPrefix = dbScope === 'test' ? 'mfa_test_' : 'mfa_';
+        const mfaToken = `${mfaPrefix}${crypto.randomBytes(24).toString('hex')}`;
+        const expiresAt = new Date(Date.now() + settings.oauthCodeTtlSeconds * 1000).toISOString();
+        db.prepare(
+          'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, expires_at) VALUES (?, ?, ?, ?, ?)'
+        ).run(mfaToken, user.id, system.id, 'pwd', expiresAt);
+        dbStats.totalWrites += 1;
+
+        recordStructuredAudit({
+          actorId: user.id,
+          actorEmail: user.email,
+          systemId: system.id,
+          systemSlug: system.slug,
+          action: 'AUTH_MFA_CHALLENGE_ISSUED',
+          resourceType: 'mfa_challenge',
+          resourceId: mfaToken.slice(0, 12),
+          status: AuditStatus.SUCCESS,
+          durationMs: performance.now() - started,
+          ip: req.ip,
+          details: { availableMethods, dbScope },
+        });
+
+        res.json({
+          requiresMfa: true,
+          mfaToken,
+          availableMethods,
+          preferredMethod: user.mfa_preferred_method !== 'none' ? user.mfa_preferred_method : availableMethods[0],
+          phoneMasked: user.phone_number ? `${user.phone_number.slice(0, 4)}****${user.phone_number.slice(-3)}` : null,
+          system: { id: system.id, name: system.name, slug: system.slug },
+        });
+        return;
+      }
+
+      const issued = await issueSystemJwt({ user, system, amr: ['pwd'] });
+      createSessionAndAudit({
+        user,
+        system,
+        jti: issued.jti,
+        expiresAt: issued.expiresAt,
+        authMethod: 'pwd',
+        req,
+      });
 
       recordStructuredAudit({
         actorId: user.id,
         actorEmail: user.email,
         systemId: system.id,
         systemSlug: system.slug,
-        action: 'AUTH_MFA_CHALLENGE_ISSUED',
-        resourceType: 'mfa_challenge',
-        resourceId: mfaToken.slice(0, 12),
+        action: 'AUTH_JWT_ISSUED',
+        resourceType: 'session',
+        resourceId: issued.jti,
         status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
-        details: { availableMethods },
+        details: { ttlSeconds: system.jwt_ttl_seconds, alg: system.signing_alg, roles: issued.resolved.roles, dbScope },
       });
 
       res.json({
-        requiresMfa: true,
-        mfaToken,
-        availableMethods,
-        preferredMethod: user.mfa_preferred_method !== 'none' ? user.mfa_preferred_method : availableMethods[0],
-        phoneMasked: user.phone_number ? `${user.phone_number.slice(0, 4)}****${user.phone_number.slice(-3)}` : null,
-        system: { id: system.id, name: system.name, slug: system.slug },
+        requiresMfa: false,
+        accessToken: issued.token,
+        tokenType: 'Bearer',
+        expiresIn: system.jwt_ttl_seconds,
+        expiresAt: issued.expiresAt,
+        system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
+        user: {
+          id: user.id,
+          email: user.email,
+          loginIdentifier: user.login_identifier || user.email.split('@')[0] || user.email,
+          displayName: user.display_name,
+          roles: issued.resolved.roles,
+          permissions: issued.resolved.permissions,
+          claims: issued.resolved.customClaims,
+        },
       });
-      return;
-    }
-
-    const issued = await issueSystemJwt({ user, system, amr: ['pwd'] });
-    createSessionAndAudit({
-      user,
-      system,
-      jti: issued.jti,
-      expiresAt: issued.expiresAt,
-      authMethod: 'pwd',
-      req,
-    });
-
-    recordStructuredAudit({
-      actorId: user.id,
-      actorEmail: user.email,
-      systemId: system.id,
-      systemSlug: system.slug,
-      action: 'AUTH_JWT_ISSUED',
-      resourceType: 'session',
-      resourceId: issued.jti,
-      status: AuditStatus.SUCCESS,
-      durationMs: performance.now() - started,
-      ip: req.ip,
-      details: { ttlSeconds: system.jwt_ttl_seconds, alg: system.signing_alg, roles: issued.resolved.roles },
-    });
-
-    res.json({
-      requiresMfa: false,
-      accessToken: issued.token,
-      tokenType: 'Bearer',
-      expiresIn: system.jwt_ttl_seconds,
-      expiresAt: issued.expiresAt,
-      system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.display_name,
-        roles: issued.resolved.roles,
-        permissions: issued.resolved.permissions,
-        claims: issued.resolved.customClaims,
-      },
     });
   });
 
@@ -524,45 +695,49 @@ async function startServer() {
       return;
     }
 
-    const challenge = db
-      .prepare('SELECT * FROM mfa_challenges WHERE token = ? AND verified_at IS NULL')
-      .get(mfaToken) as { user_id: string; system_id: string; expires_at: string } | undefined;
+    const dbScope: DbScope = mfaToken.startsWith('mfa_test_') ? 'test' : 'main';
 
-    if (!challenge || new Date(challenge.expires_at).getTime() < Date.now()) {
-      res.status(401).json({ error: 'Desafio 2FA expirado ou inválido.' });
-      return;
-    }
+    return runWithDbScope(dbScope, () => {
+      const challenge = db
+        .prepare('SELECT * FROM mfa_challenges WHERE token = ? AND verified_at IS NULL')
+        .get(mfaToken) as { user_id: string; system_id: string; expires_at: string } | undefined;
 
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.user_id) as UserRow | undefined;
-    if (!user || !user.phone_number || !user.phone_verified) {
-      res.status(400).json({ error: 'Telefone verificado não encontrado para envio de SMS.' });
-      return;
-    }
+      if (!challenge || new Date(challenge.expires_at).getTime() < Date.now()) {
+        res.status(401).json({ error: 'Desafio 2FA expirado ou inválido.' });
+        return;
+      }
 
-    const code = String(crypto.randomInt(100000, 999999));
-    const now = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + settings.smsOtpTtlSeconds * 1000).toISOString();
-    db.prepare(
-      'INSERT INTO sms_otps (id, user_id, phone_number, code_hash, purpose, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).run(`sms-${crypto.randomBytes(4).toString('hex')}`, user.id, user.phone_number, sha256Hex(code), 'login', expiresAt, now);
-    dbStats.totalWrites += 1;
+      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.user_id) as UserRow | undefined;
+      if (!user || !user.phone_number || !user.phone_verified) {
+        res.status(400).json({ error: 'Telefone verificado não encontrado para envio de SMS.' });
+        return;
+      }
 
-    recordStructuredAudit({
-      actorId: user.id,
-      actorEmail: user.email,
-      systemId: challenge.system_id,
-      action: 'MFA_LOGIN_SMS_SENT',
-      resourceType: 'mfa_challenge',
-      resourceId: mfaToken.slice(0, 12),
-      status: AuditStatus.SUCCESS,
-      ip: req.ip,
-    });
+      const code = String(crypto.randomInt(100000, 999999));
+      const now = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + settings.smsOtpTtlSeconds * 1000).toISOString();
+      db.prepare(
+        'INSERT INTO sms_otps (id, user_id, phone_number, code_hash, purpose, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      ).run(`sms-${crypto.randomBytes(4).toString('hex')}`, user.id, user.phone_number, sha256Hex(code), 'login', expiresAt, now);
+      dbStats.totalWrites += 1;
 
-    res.json({
-      sent: true,
-      maskedPhone: `${user.phone_number.slice(0, 4)}****${user.phone_number.slice(-3)}`,
-      expiresInSeconds: settings.smsOtpTtlSeconds,
-      sandboxCodePreview: settings.smsSandboxPreview ? code : '',
+      recordStructuredAudit({
+        actorId: user.id,
+        actorEmail: user.email,
+        systemId: challenge.system_id,
+        action: 'MFA_LOGIN_SMS_SENT',
+        resourceType: 'mfa_challenge',
+        resourceId: mfaToken.slice(0, 12),
+        status: AuditStatus.SUCCESS,
+        ip: req.ip,
+      });
+
+      res.json({
+        sent: true,
+        maskedPhone: `${user.phone_number.slice(0, 4)}****${user.phone_number.slice(-3)}`,
+        expiresInSeconds: settings.smsOtpTtlSeconds,
+        sandboxCodePreview: settings.smsSandboxPreview ? code : '',
+      });
     });
   });
 
@@ -580,114 +755,119 @@ async function startServer() {
       return;
     }
 
-    const challenge = db
-      .prepare('SELECT * FROM mfa_challenges WHERE token = ? AND verified_at IS NULL')
-      .get(mfaToken) as
-      | { token: string; user_id: string; system_id: string; auth_method: string; oauth_code: string | null; expires_at: string }
-      | undefined;
+    const dbScope: DbScope = mfaToken.startsWith('mfa_test_') ? 'test' : 'main';
 
-    if (!challenge || new Date(challenge.expires_at).getTime() < Date.now()) {
-      res.status(401).json({ error: 'Desafio 2FA expirado ou ja utilizado.' });
-      return;
-    }
+    return runWithDbScope(dbScope, async () => {
+      const challenge = db
+        .prepare('SELECT * FROM mfa_challenges WHERE token = ? AND verified_at IS NULL')
+        .get(mfaToken) as
+        | { token: string; user_id: string; system_id: string; auth_method: string; oauth_code: string | null; expires_at: string }
+        | undefined;
 
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.user_id) as UserRow | undefined;
-    const system = db.prepare('SELECT * FROM systems WHERE id = ?').get(challenge.system_id) as SystemRow | undefined;
-    if (!user || !system) {
-      res.status(404).json({ error: 'Contexto de usuario/sistema nao encontrado.' });
-      return;
-    }
-
-    let valid = false;
-    if (method === 'totp') {
-      if (!user.totp_enabled || !user.totp_secret_enc) {
-        res.status(400).json({ error: 'TOTP nao habilitado para este usuario.' });
+      if (!challenge || new Date(challenge.expires_at).getTime() < Date.now()) {
+        res.status(401).json({ error: 'Desafio 2FA expirado ou ja utilizado.' });
         return;
       }
-      const secret = decryptSecret(user.totp_secret_enc);
-      valid = verifyTotpToken(secret, code);
-    } else if (method === 'sms') {
-      const otpRow = db
-        .prepare(
-          `SELECT * FROM sms_otps
-           WHERE user_id = ? AND purpose = 'login' AND consumed_at IS NULL
-           ORDER BY created_at DESC LIMIT 1`
-        )
-        .get(user.id) as { id: string; code_hash: string; expires_at: string } | undefined;
-      if (otpRow && new Date(otpRow.expires_at).getTime() >= Date.now() && otpRow.code_hash === sha256Hex(code.trim())) {
-        valid = true;
-        db.prepare('UPDATE sms_otps SET consumed_at = ? WHERE id = ?').run(new Date().toISOString(), otpRow.id);
-      }
-    } else if (method === 'backup_code') {
-      const hashes = JSON.parse(user.backup_codes_hash || '[]') as string[];
-      const targetHash = sha256Hex(code.trim().toUpperCase());
-      const idx = hashes.indexOf(targetHash);
-      if (idx !== -1) {
-        valid = true;
-        hashes.splice(idx, 1);
-        db.prepare('UPDATE users SET backup_codes_hash = ? WHERE id = ?').run(JSON.stringify(hashes), user.id);
-      }
-    }
 
-    if (!valid) {
+      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.user_id) as UserRow | undefined;
+      const system = db.prepare('SELECT * FROM systems WHERE id = ?').get(challenge.system_id) as SystemRow | undefined;
+      if (!user || !system) {
+        res.status(404).json({ error: 'Contexto de usuario/sistema nao encontrado.' });
+        return;
+      }
+
+      let valid = false;
+      if (method === 'totp') {
+        if (!user.totp_enabled || !user.totp_secret_enc) {
+          res.status(400).json({ error: 'TOTP nao habilitado para este usuario.' });
+          return;
+        }
+        const secret = decryptSecret(user.totp_secret_enc);
+        valid = verifyTotpToken(secret, code);
+      } else if (method === 'sms') {
+        const otpRow = db
+          .prepare(
+            `SELECT * FROM sms_otps
+             WHERE user_id = ? AND purpose = 'login' AND consumed_at IS NULL
+             ORDER BY created_at DESC LIMIT 1`
+          )
+          .get(user.id) as { id: string; code_hash: string; expires_at: string } | undefined;
+        if (otpRow && new Date(otpRow.expires_at).getTime() >= Date.now() && otpRow.code_hash === sha256Hex(code.trim())) {
+          valid = true;
+          db.prepare('UPDATE sms_otps SET consumed_at = ? WHERE id = ?').run(new Date().toISOString(), otpRow.id);
+        }
+      } else if (method === 'backup_code') {
+        const hashes = JSON.parse(user.backup_codes_hash || '[]') as string[];
+        const targetHash = sha256Hex(code.trim().toUpperCase());
+        const idx = hashes.indexOf(targetHash);
+        if (idx !== -1) {
+          valid = true;
+          hashes.splice(idx, 1);
+          db.prepare('UPDATE users SET backup_codes_hash = ? WHERE id = ?').run(JSON.stringify(hashes), user.id);
+        }
+      }
+
+      if (!valid) {
+        recordStructuredAudit({
+          actorId: user.id,
+          actorEmail: user.email,
+          systemId: system.id,
+          systemSlug: system.slug,
+          action: 'AUTH_MFA_VERIFY_FAILED',
+          resourceType: 'mfa_challenge',
+          resourceId: mfaToken.slice(0, 12),
+          status: AuditStatus.DENIED,
+          durationMs: performance.now() - started,
+          ip: req.ip,
+          details: { method, dbScope },
+        });
+        res.status(401).json({ error: 'Codigo de verificacao 2FA invalido.' });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      db.prepare('UPDATE mfa_challenges SET verified_at = ? WHERE token = ?').run(now, mfaToken);
+      if (challenge.oauth_code) {
+        db.prepare('UPDATE oauth_codes SET mfa_verified = 1 WHERE code = ?').run(challenge.oauth_code);
+      }
+      dbStats.totalWrites += 1;
+
+      const amr = [challenge.auth_method, `mfa:${method}`];
+      const issued = await issueSystemJwt({ user, system, amr });
+      createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: amr.join('+'), req });
+
       recordStructuredAudit({
         actorId: user.id,
         actorEmail: user.email,
         systemId: system.id,
         systemSlug: system.slug,
-        action: 'AUTH_MFA_VERIFY_FAILED',
-        resourceType: 'mfa_challenge',
-        resourceId: mfaToken.slice(0, 12),
-        status: AuditStatus.DENIED,
+        action: 'AUTH_MFA_VERIFIED_JWT_ISSUED',
+        resourceType: 'session',
+        resourceId: issued.jti,
+        status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
-        details: { method },
+        details: { method, amr, ttlSeconds: system.jwt_ttl_seconds, dbScope },
       });
-      res.status(401).json({ error: 'Codigo de verificacao 2FA invalido.' });
-      return;
-    }
 
-    const now = new Date().toISOString();
-    db.prepare('UPDATE mfa_challenges SET verified_at = ? WHERE token = ?').run(now, mfaToken);
-    if (challenge.oauth_code) {
-      db.prepare('UPDATE oauth_codes SET mfa_verified = 1 WHERE code = ?').run(challenge.oauth_code);
-    }
-    dbStats.totalWrites += 1;
-
-    const amr = [challenge.auth_method, `mfa:${method}`];
-    const issued = await issueSystemJwt({ user, system, amr });
-    createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: amr.join('+'), req });
-
-    recordStructuredAudit({
-      actorId: user.id,
-      actorEmail: user.email,
-      systemId: system.id,
-      systemSlug: system.slug,
-      action: 'AUTH_MFA_VERIFIED_JWT_ISSUED',
-      resourceType: 'session',
-      resourceId: issued.jti,
-      status: AuditStatus.SUCCESS,
-      durationMs: performance.now() - started,
-      ip: req.ip,
-      details: { method, amr, ttlSeconds: system.jwt_ttl_seconds },
-    });
-
-    res.json({
-      verified: true,
-      oauthCode: challenge.oauth_code,
-      accessToken: issued.token,
-      tokenType: 'Bearer',
-      expiresIn: system.jwt_ttl_seconds,
-      expiresAt: issued.expiresAt,
-      system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.display_name,
-        roles: issued.resolved.roles,
-        permissions: issued.resolved.permissions,
-        claims: issued.resolved.customClaims,
-      },
+      res.json({
+        verified: true,
+        oauthCode: challenge.oauth_code,
+        accessToken: issued.token,
+        tokenType: 'Bearer',
+        expiresIn: system.jwt_ttl_seconds,
+        expiresAt: issued.expiresAt,
+        system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
+        user: {
+          id: user.id,
+          email: user.email,
+          loginIdentifier: user.login_identifier || user.email.split('@')[0] || user.email,
+          displayName: user.display_name,
+          roles: issued.resolved.roles,
+          permissions: issued.resolved.permissions,
+          claims: issued.resolved.customClaims,
+        },
+      });
     });
   });
 
@@ -703,6 +883,7 @@ async function startServer() {
       codeChallengeMethod = 'S256',
       email,
       password,
+      isTestAccount,
     } = (req.body || {}) as {
       clientId?: string;
       redirectUri?: string;
@@ -711,6 +892,7 @@ async function startServer() {
       codeChallengeMethod?: string;
       email?: string;
       password?: string;
+      isTestAccount?: boolean;
     };
 
     if (!clientId || !email || !password) {
@@ -723,102 +905,117 @@ async function startServer() {
       return;
     }
 
-    const system = getSystemBySlugOrId(clientId);
-    if (!system) {
-      res.status(404).json({ error: 'Sistema OAuth (client_id) não encontrado.' });
-      return;
-    }
+    const dbScope: DbScope = isTestAccount === true ? 'test' : 'main';
 
-    const allowedUris = JSON.parse(system.redirect_uris || '[]') as string[];
-    const finalRedirect = redirectUri || allowedUris[0] || 'http://localhost:3000/oauth/sandbox';
-    if (redirectUri && allowedUris.length > 0 && !allowedUris.includes(redirectUri)) {
-      res.status(400).json({ error: 'redirect_uri não autorizada na política do sistema.' });
-      return;
-    }
+    return runWithDbScope(dbScope, () => {
+      const system = getSystemBySlugOrId(clientId);
+      if (!system) {
+        res.status(404).json({ error: 'Sistema OAuth (client_id) não encontrado.' });
+        return;
+      }
 
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase()) as UserRow | undefined;
-    if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
-      res.status(401).json({ error: 'Credenciais inválidas para autorização OAuth 2.0.' });
-      return;
-    }
+      const allowedUris = JSON.parse(system.redirect_uris || '[]') as string[];
+      const finalRedirect = redirectUri || allowedUris[0] || 'http://localhost:3000/oauth/sandbox';
+      if (redirectUri && allowedUris.length > 0 && !allowedUris.includes(redirectUri)) {
+        res.status(400).json({ error: 'redirect_uri não autorizada na política do sistema.' });
+        return;
+      }
 
-    const bindingCount = db
-      .prepare('SELECT COUNT(*) as cnt FROM user_system_bindings WHERE user_id = ? AND system_id = ?')
-      .get(user.id, system.id) as { cnt: number };
-    if (bindingCount.cnt === 0) {
-      res.status(403).json({ error: `Usuário não autorizado no sistema ${system.name}.` });
-      return;
-    }
+      const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase()) as UserRow | undefined;
+      if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
+        res.status(401).json({ error: 'Credenciais inválidas para autorização OAuth 2.0.' });
+        return;
+      }
 
-    const code = `ac_${crypto.randomBytes(20).toString('hex')}`;
-    const expiresAt = new Date(Date.now() + settings.oauthCodeTtlSeconds * 1000).toISOString();
-    const availableMethods = resolveAvailableMfaMethods(user, system);
-    const mustChallengeMfa =
-      Boolean(settings.globalRequireMfa) ||
-      Boolean(system.require_mfa) ||
-      Boolean(user.totp_enabled) ||
-      (Boolean(user.phone_verified) && user.mfa_preferred_method === 'sms');
+      const bindingCount = db
+        .prepare('SELECT COUNT(*) as cnt FROM user_system_bindings WHERE user_id = ? AND system_id = ?')
+        .get(user.id, system.id) as { cnt: number };
+      if (bindingCount.cnt === 0) {
+        res.status(403).json({ error: `Usuário não autorizado no sistema ${system.name}.` });
+        return;
+      }
 
-    db.prepare(`
-      INSERT INTO oauth_codes (
-        code, system_id, user_id, redirect_uri, scope, code_challenge, code_challenge_method,
-        auth_method, mfa_verified, expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'oauth_code', ?, ?)
-    `).run(
-      code,
-      system.id,
-      user.id,
-      finalRedirect,
-      scope,
-      codeChallenge || null,
-      codeChallengeMethod,
-      mustChallengeMfa ? 0 : 1,
-      expiresAt
-    );
-    dbStats.totalWrites += 1;
+      const codePrefix = dbScope === 'test' ? 'ac_test_' : 'ac_';
+      const code = `${codePrefix}${crypto.randomBytes(20).toString('hex')}`;
+      const expiresAt = new Date(Date.now() + settings.oauthCodeTtlSeconds * 1000).toISOString();
+      const availableMethods = resolveAvailableMfaMethods(user, system);
+      const mustChallengeMfa =
+        Boolean(settings.globalRequireMfa) ||
+        Boolean(system.require_mfa) ||
+        Boolean(user.totp_enabled) ||
+        (Boolean(user.phone_verified) && user.mfa_preferred_method === 'sms');
 
-    if (mustChallengeMfa && availableMethods.length > 0) {
-      const mfaToken = `mfa_${crypto.randomBytes(24).toString('hex')}`;
-      db.prepare(
-        'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, oauth_code, expires_at) VALUES (?, ?, ?, ?, ?, ?)'
-      ).run(mfaToken, user.id, system.id, 'oauth_code', code, expiresAt);
+      db.prepare(`
+        INSERT INTO oauth_codes (
+          code, system_id, user_id, redirect_uri, scope, code_challenge, code_challenge_method,
+          auth_method, mfa_verified, expires_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'oauth_code', ?, ?)
+      `).run(
+        code,
+        system.id,
+        user.id,
+        finalRedirect,
+        scope,
+        codeChallenge || null,
+        codeChallengeMethod,
+        mustChallengeMfa ? 0 : 1,
+        expiresAt
+      );
+      dbStats.totalWrites += 1;
+
+      if (mustChallengeMfa && availableMethods.length > 0) {
+        const mfaPrefix = dbScope === 'test' ? 'mfa_test_' : 'mfa_';
+        const mfaToken = `${mfaPrefix}${crypto.randomBytes(24).toString('hex')}`;
+        db.prepare(
+          'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, oauth_code, expires_at) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(mfaToken, user.id, system.id, 'oauth_code', code, expiresAt);
+
+        res.json({
+          requiresMfa: true,
+          mfaToken,
+          availableMethods,
+          preferredMethod: user.mfa_preferred_method !== 'none' ? user.mfa_preferred_method : availableMethods[0],
+          code,
+          redirectUri: finalRedirect,
+        });
+        return;
+      }
+
+      recordStructuredAudit({
+        actorId: user.id,
+        actorEmail: user.email,
+        systemId: system.id,
+        systemSlug: system.slug,
+        action: 'OAUTH_AUTHORIZATION_CODE_ISSUED',
+        resourceType: 'oauth_code',
+        resourceId: code.slice(0, 12),
+        status: AuditStatus.SUCCESS,
+        durationMs: performance.now() - started,
+        ip: req.ip,
+        details: { pkce: Boolean(codeChallenge), scope, dbScope },
+      });
 
       res.json({
-        requiresMfa: true,
-        mfaToken,
-        availableMethods,
-        preferredMethod: user.mfa_preferred_method !== 'none' ? user.mfa_preferred_method : availableMethods[0],
+        requiresMfa: false,
         code,
         redirectUri: finalRedirect,
+        expiresIn: settings.oauthCodeTtlSeconds,
       });
-      return;
-    }
-
-    recordStructuredAudit({
-      actorId: user.id,
-      actorEmail: user.email,
-      systemId: system.id,
-      systemSlug: system.slug,
-      action: 'OAUTH_AUTHORIZATION_CODE_ISSUED',
-      resourceType: 'oauth_code',
-      resourceId: code.slice(0, 12),
-      status: AuditStatus.SUCCESS,
-      durationMs: performance.now() - started,
-      ip: req.ip,
-      details: { pkce: Boolean(codeChallenge), scope },
-    });
-
-    res.json({
-      requiresMfa: false,
-      code,
-      redirectUri: finalRedirect,
-      expiresIn: settings.oauthCodeTtlSeconds,
     });
   });
 
   // OAuth 2.0 Token Exchange Endpoint
   app.post('/api/oauth/token', async (req, res) => {
     const started = performance.now();
+    const body = (req.body || {}) as {
+      grant_type?: string;
+      code?: string;
+      client_id?: string;
+      code_verifier?: string;
+      username?: string;
+      password?: string;
+      isTestAccount?: boolean;
+    };
     const {
       grant_type,
       code,
@@ -826,108 +1023,114 @@ async function startServer() {
       code_verifier,
       username,
       password,
-    } = (req.body || {}) as Record<string, string>;
+      isTestAccount,
+    } = body;
 
-    const system = getSystemBySlugOrId(client_id);
-    if (!system) {
-      res.status(400).json({ error: 'invalid_client', error_description: 'client_id invalido.' });
-      return;
-    }
+    const dbScope: DbScope =
+      (typeof code === 'string' && code.startsWith('ac_test_')) || isTestAccount === true ? 'test' : 'main';
 
-    if (grant_type === 'authorization_code') {
-      const codeRow = db
-        .prepare('SELECT * FROM oauth_codes WHERE code = ? AND system_id = ? AND consumed_at IS NULL')
-        .get(code, system.id) as
-        | {
-            code: string;
-            user_id: string;
-            code_challenge: string | null;
-            code_challenge_method: string | null;
-            mfa_verified: number;
-            expires_at: string;
+    return runWithDbScope(dbScope, async () => {
+      const system = getSystemBySlugOrId(client_id);
+      if (!system) {
+        res.status(400).json({ error: 'invalid_client', error_description: 'client_id invalido.' });
+        return;
+      }
+
+      if (grant_type === 'authorization_code') {
+        const codeRow = db
+          .prepare('SELECT * FROM oauth_codes WHERE code = ? AND system_id = ? AND consumed_at IS NULL')
+          .get(code, system.id) as
+          | {
+              code: string;
+              user_id: string;
+              code_challenge: string | null;
+              code_challenge_method: string | null;
+              mfa_verified: number;
+              expires_at: string;
+            }
+          | undefined;
+
+        if (!codeRow || new Date(codeRow.expires_at).getTime() < Date.now()) {
+          res.status(400).json({ error: 'invalid_grant', error_description: 'Codigo de autorizacao invalido ou expirado.' });
+          return;
+        }
+
+        if (!codeRow.mfa_verified) {
+          res.status(403).json({ error: 'mfa_required', error_description: 'Desafio 2FA pendente para este codigo OAuth.' });
+          return;
+        }
+
+        if (codeRow.code_challenge) {
+          if (!code_verifier) {
+            res.status(400).json({ error: 'invalid_grant', error_description: 'code_verifier PKCE ausente.' });
+            return;
           }
-        | undefined;
-
-      if (!codeRow || new Date(codeRow.expires_at).getTime() < Date.now()) {
-        res.status(400).json({ error: 'invalid_grant', error_description: 'Codigo de autorizacao invalido ou expirado.' });
-        return;
-      }
-
-      if (!codeRow.mfa_verified) {
-        res.status(403).json({ error: 'mfa_required', error_description: 'Desafio 2FA pendente para este codigo OAuth.' });
-        return;
-      }
-
-      if (codeRow.code_challenge) {
-        if (!code_verifier) {
-          res.status(400).json({ error: 'invalid_grant', error_description: 'code_verifier PKCE ausente.' });
-          return;
+          const computed =
+            codeRow.code_challenge_method === 'S256'
+              ? crypto.createHash('sha256').update(code_verifier).digest('base64url')
+              : code_verifier;
+          if (computed !== codeRow.code_challenge) {
+            res.status(400).json({ error: 'invalid_grant', error_description: 'Falha na verificacao PKCE code_verifier.' });
+            return;
+          }
         }
-        const computed =
-          codeRow.code_challenge_method === 'S256'
-            ? crypto.createHash('sha256').update(code_verifier).digest('base64url')
-            : code_verifier;
-        if (computed !== codeRow.code_challenge) {
-          res.status(400).json({ error: 'invalid_grant', error_description: 'Falha na verificacao PKCE code_verifier.' });
-          return;
-        }
-      }
 
-      db.prepare('UPDATE oauth_codes SET consumed_at = ? WHERE code = ?').run(new Date().toISOString(), code);
-      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(codeRow.user_id) as UserRow;
-      const issued = await issueSystemJwt({ user, system, amr: ['oauth_code', ...(user.totp_enabled || user.phone_verified ? ['mfa'] : [])] });
-      createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: 'oauth_code', req });
+        db.prepare('UPDATE oauth_codes SET consumed_at = ? WHERE code = ?').run(new Date().toISOString(), code);
+        const user = db.prepare('SELECT * FROM users WHERE id = ?').get(codeRow.user_id) as UserRow;
+        const issued = await issueSystemJwt({ user, system, amr: ['oauth_code', ...(user.totp_enabled || user.phone_verified ? ['mfa'] : [])] });
+        createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: 'oauth_code', req });
 
-      recordStructuredAudit({
-        actorId: user.id,
-        actorEmail: user.email,
-        systemId: system.id,
-        systemSlug: system.slug,
-        action: 'OAUTH_TOKEN_EXCHANGED',
-        resourceType: 'token',
-        resourceId: issued.jti,
-        status: AuditStatus.SUCCESS,
-        durationMs: performance.now() - started,
-        ip: req.ip,
-        details: { grantType: grant_type, alg: system.signing_alg, ttl: system.jwt_ttl_seconds },
-      });
+        recordStructuredAudit({
+          actorId: user.id,
+          actorEmail: user.email,
+          systemId: system.id,
+          systemSlug: system.slug,
+          action: 'OAUTH_TOKEN_EXCHANGED',
+          resourceType: 'token',
+          resourceId: issued.jti,
+          status: AuditStatus.SUCCESS,
+          durationMs: performance.now() - started,
+          ip: req.ip,
+          details: { grantType: grant_type, alg: system.signing_alg, ttl: system.jwt_ttl_seconds, dbScope },
+        });
 
-      res.json({
-        access_token: issued.token,
-        token_type: 'Bearer',
-        expires_in: system.jwt_ttl_seconds,
-        scope: 'openid profile email',
-      });
-      return;
-    }
-
-    if (grant_type === 'password') {
-      const loginKey = (username || '').trim().toLowerCase();
-      const user = db
-        .prepare('SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(login_identifier) = ?')
-        .get(loginKey, loginKey) as UserRow | undefined;
-      if (!user || !verifyPassword(password || '', user.password_hash)) {
-        res.status(401).json({ error: 'invalid_grant', error_description: 'Credenciais invalidas.' });
-        return;
-      }
-      if (system.require_mfa || user.totp_enabled) {
-        res.status(403).json({
-          error: 'mfa_required',
-          error_description: 'Sistema ou usuario exige 2FA. Utilize fluxo authorization_code ou /api/auth/login.',
+        res.json({
+          access_token: issued.token,
+          token_type: 'Bearer',
+          expires_in: system.jwt_ttl_seconds,
+          scope: 'openid profile email',
         });
         return;
       }
-      const issued = await issueSystemJwt({ user, system, amr: ['pwd'] });
-      createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: 'oauth_password', req });
-      res.json({
-        access_token: issued.token,
-        token_type: 'Bearer',
-        expires_in: system.jwt_ttl_seconds,
-      });
-      return;
-    }
 
-    res.status(400).json({ error: 'unsupported_grant_type' });
+      if (grant_type === 'password') {
+        const loginKey = (username || '').trim().toLowerCase();
+        const user = db
+          .prepare('SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(login_identifier) = ?')
+          .get(loginKey, loginKey) as UserRow | undefined;
+        if (!user || !verifyPassword(password || '', user.password_hash)) {
+          res.status(401).json({ error: 'invalid_grant', error_description: 'Credenciais invalidas.' });
+          return;
+        }
+        if (system.require_mfa || user.totp_enabled) {
+          res.status(403).json({
+            error: 'mfa_required',
+            error_description: 'Sistema ou usuario exige 2FA. Utilize fluxo authorization_code ou /api/auth/login.',
+          });
+          return;
+        }
+        const issued = await issueSystemJwt({ user, system, amr: ['pwd'] });
+        createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: 'oauth_password', req });
+        res.json({
+          access_token: issued.token,
+          token_type: 'Bearer',
+          expires_in: system.jwt_ttl_seconds,
+        });
+        return;
+      }
+
+      res.status(400).json({ error: 'unsupported_grant_type' });
+    });
   });
 
   // OIDC UserInfo Endpoint with Edge Cache respecting JWT Expiry
@@ -941,68 +1144,70 @@ async function startServer() {
       return;
     }
 
-    const settings = getPlatformSettings();
-    const sysRow = db.prepare('SELECT edge_cache_ttl FROM systems WHERE id = ?').get(jwt.systemId) as
-      | { edge_cache_ttl: number }
-      | undefined;
-    const effectiveTtl = settings.edgeCacheEnabled
-      ? computeEffectiveCacheTtl(sysRow?.edge_cache_ttl ?? settings.defaultEdgeCacheTtl, jwt.exp)
-      : 0;
-    const cacheKey = buildEdgeCacheKey({
-      operation: 'oidc:userinfo',
-      variablesJson: '{}',
-      systemId: jwt.systemId,
-      subjectId: jwt.sub,
-      roleScopeHash: jwt.jti,
-      userPermVer: getKvUserPermVersion(jwt.sub),
-      sysPolVer: getKvSystemPolicyVersion(jwt.systemId),
-    });
+    return runWithDbScope(jwt.dbScope, () => {
+      const settings = getPlatformSettings();
+      const sysRow = db.prepare('SELECT edge_cache_ttl FROM systems WHERE id = ?').get(jwt.systemId) as
+        | { edge_cache_ttl: number }
+        | undefined;
+      const effectiveTtl = settings.edgeCacheEnabled
+        ? computeEffectiveCacheTtl(sysRow?.edge_cache_ttl ?? settings.defaultEdgeCacheTtl, jwt.exp)
+        : 0;
+      const cacheKey = buildEdgeCacheKey({
+        operation: 'oidc:userinfo',
+        variablesJson: '{}',
+        systemId: jwt.systemId,
+        subjectId: jwt.sub,
+        roleScopeHash: jwt.jti,
+        userPermVer: getKvUserPermVersion(jwt.sub),
+        sysPolVer: getKvSystemPolicyVersion(jwt.systemId),
+      });
 
-    if (effectiveTtl > 0) {
-      const hit = getEdgeCached(cacheKey);
-      if (hit.hit) {
-        const ms = performance.now() - started;
-        recordEdgeCacheOutcome(EdgeCacheStatus.HIT, ms);
-        res.setHeader('CF-Cache-Status', EdgeCacheStatus.HIT);
-        res.setHeader('X-Cache-TTL-Remaining', String(hit.remainingTtlSeconds ?? effectiveTtl));
-        res.setHeader('X-Query-Duration-Ms', ms.toFixed(2));
-        res.json(hit.payload);
+      if (effectiveTtl > 0) {
+        const hit = getEdgeCached(cacheKey);
+        if (hit.hit) {
+          const ms = performance.now() - started;
+          recordEdgeCacheOutcome(EdgeCacheStatus.HIT, ms);
+          res.setHeader('CF-Cache-Status', EdgeCacheStatus.HIT);
+          res.setHeader('X-Cache-TTL-Remaining', String(hit.remainingTtlSeconds ?? effectiveTtl));
+          res.setHeader('X-Query-Duration-Ms', ms.toFixed(2));
+          res.json(hit.payload);
+          return;
+        }
+      }
+
+      dbStats.totalReads += 1;
+      const user = db.prepare('SELECT id, email, display_name, totp_enabled, phone_verified FROM users WHERE id = ?').get(jwt.sub) as
+        | { id: string; email: string; display_name: string; totp_enabled: number; phone_verified: number }
+        | undefined;
+      if (!user) {
+        res.status(404).json({ error: 'user_not_found' });
         return;
       }
-    }
 
-    dbStats.totalReads += 1;
-    const user = db.prepare('SELECT id, email, display_name, totp_enabled, phone_verified FROM users WHERE id = ?').get(jwt.sub) as
-      | { id: string; email: string; display_name: string; totp_enabled: number; phone_verified: number }
-      | undefined;
-    if (!user) {
-      res.status(404).json({ error: 'user_not_found' });
-      return;
-    }
+      const payload = {
+        sub: user.id,
+        email: user.email,
+        name: user.display_name,
+        system: jwt.sys,
+        roles: jwt.roles,
+        permissions: jwt.permissions,
+        claims: jwt.claims,
+        mfa_enabled: Boolean(user.totp_enabled || user.phone_verified),
+      };
 
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      name: user.display_name,
-      system: jwt.sys,
-      roles: jwt.roles,
-      permissions: jwt.permissions,
-      claims: jwt.claims,
-      mfa_enabled: Boolean(user.totp_enabled || user.phone_verified),
-    };
-
-    const ms = performance.now() - started;
-    if (effectiveTtl > 0) {
-      setEdgeCached({ key: cacheKey, payload, systemId: jwt.systemId, subjectId: jwt.sub, ttlSeconds: effectiveTtl });
-      recordEdgeCacheOutcome(EdgeCacheStatus.MISS, ms);
-      res.setHeader('CF-Cache-Status', EdgeCacheStatus.MISS);
-    } else {
-      recordEdgeCacheOutcome(EdgeCacheStatus.BYPASS, ms);
-      res.setHeader('CF-Cache-Status', EdgeCacheStatus.BYPASS);
-    }
-    res.setHeader('X-Cache-TTL-Remaining', String(effectiveTtl));
-    res.setHeader('X-Query-Duration-Ms', ms.toFixed(2));
-    res.json(payload);
+      const ms = performance.now() - started;
+      if (effectiveTtl > 0) {
+        setEdgeCached({ key: cacheKey, payload, systemId: jwt.systemId, subjectId: jwt.sub, ttlSeconds: effectiveTtl });
+        recordEdgeCacheOutcome(EdgeCacheStatus.MISS, ms);
+        res.setHeader('CF-Cache-Status', EdgeCacheStatus.MISS);
+      } else {
+        recordEdgeCacheOutcome(EdgeCacheStatus.BYPASS, ms);
+        res.setHeader('CF-Cache-Status', EdgeCacheStatus.BYPASS);
+      }
+      res.setHeader('X-Cache-TTL-Remaining', String(effectiveTtl));
+      res.setHeader('X-Query-Duration-Ms', ms.toFixed(2));
+      res.json(payload);
+    });
   });
 
   // Decode & Verify JWT for OAuth Sandbox
@@ -1182,6 +1387,7 @@ async function startServer() {
         user: {
           id: user.id,
           email: user.email,
+          loginIdentifier: user.login_identifier || user.email.split('@')[0] || user.email,
           displayName: user.display_name,
           roles: issued.resolved.roles,
           permissions: issued.resolved.permissions,

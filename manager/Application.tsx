@@ -107,6 +107,8 @@ function toSettingsSection(tab: NavTab): SettingsSection {
       return SettingsSection.SETTINGS_COMPLIANCE;
     case NavTab.SETTINGS_ERRORS:
       return SettingsSection.SETTINGS_ERRORS;
+    case NavTab.SETTINGS_TRANSLATIONS:
+      return SettingsSection.SETTINGS_TRANSLATIONS;
     default:
       return SettingsSection.SETTINGS;
   }
@@ -478,6 +480,20 @@ export default function Application() {
               mode={ProfileComplianceMode.PROFILE}
               onNotify={notify}
               onSessionInvalidated={handleLogout}
+              onProfileUpdated={(nextDisplayName) => {
+                setSession((prev) => {
+                  if (!prev || prev.user.displayName === nextDisplayName) return prev;
+                  const updated: AuthSessionState = {
+                    ...prev,
+                    user: {
+                      ...prev.user,
+                      displayName: nextDisplayName,
+                    },
+                  };
+                  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+                  return updated;
+                });
+              }}
             />
           )}
       </DashboardLayout>

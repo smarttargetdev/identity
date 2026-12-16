@@ -10,7 +10,7 @@
  */
 
 import crypto from 'node:crypto';
-import { db, dbStats } from './Database.ts';
+import { db, dbStats, getCurrentDbScope } from './Database.ts';
 import { EdgeCacheStatus } from './Enums.ts';
 
 interface CacheEntry {
@@ -52,7 +52,8 @@ export function percentile(arr: number[], p: number): number {
 
 export function getKvUserPermVersion(userId: string): number {
   edgeCacheStats.kvReads += 1;
-  const memKey = `u_ver:${userId}`;
+  const scope = getCurrentDbScope();
+  const memKey = `${scope}:u_ver:${userId}`;
   const cached = kvMemoryCache.get(memKey);
   if (cached !== undefined) return cached;
 
@@ -67,7 +68,8 @@ export function getKvUserPermVersion(userId: string): number {
 
 export function getKvSystemPolicyVersion(systemId: string): number {
   edgeCacheStats.kvReads += 1;
-  const memKey = `s_ver:${systemId}`;
+  const scope = getCurrentDbScope();
+  const memKey = `${scope}:s_ver:${systemId}`;
   const cached = kvMemoryCache.get(memKey);
   if (cached !== undefined) return cached;
 
@@ -81,6 +83,7 @@ export function getKvSystemPolicyVersion(systemId: string): number {
 }
 
 export function bumpUserPermVersion(userId: string): number {
+  const scope = getCurrentDbScope();
   const res = db
     .prepare('UPDATE users SET perm_version = perm_version + 1, updated_at = ? WHERE id = ?')
     .run(new Date().toISOString(), userId);
@@ -90,7 +93,7 @@ export function bumpUserPermVersion(userId: string): number {
     | { perm_version: number }
     | undefined;
   const nextVer = row?.perm_version ?? 1;
-  kvMemoryCache.set(`u_ver:${userId}`, nextVer);
+  kvMemoryCache.set(`${scope}:u_ver:${userId}`, nextVer);
 
   db.prepare('INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES (?, ?, ?)').run(
     `u_ver:${userId}`,
@@ -109,6 +112,7 @@ export function bumpUserPermVersion(userId: string): number {
 }
 
 export function bumpSystemPolicyVersion(systemId: string): number {
+  const scope = getCurrentDbScope();
   const res = db
     .prepare('UPDATE systems SET policy_version = policy_version + 1, updated_at = ? WHERE id = ?')
     .run(new Date().toISOString(), systemId);
@@ -118,7 +122,7 @@ export function bumpSystemPolicyVersion(systemId: string): number {
     | { policy_version: number }
     | undefined;
   const nextVer = row?.policy_version ?? 1;
-  kvMemoryCache.set(`s_ver:${systemId}`, nextVer);
+  kvMemoryCache.set(`${scope}:s_ver:${systemId}`, nextVer);
 
   db.prepare('INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES (?, ?, ?)').run(
     `s_ver:${systemId}`,
@@ -145,6 +149,7 @@ export function buildEdgeCacheKey(params: {
   sysPolVer: number;
 }): string {
   const raw = [
+    getCurrentDbScope(),
     params.operation.replace(/\s+/g, ' ').trim(),
     params.variablesJson,
     params.systemId,

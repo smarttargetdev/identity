@@ -15,6 +15,7 @@ import {
   Code2,
   Database,
   Globe,
+  Languages,
   Lock,
   RotateCcw,
   Save,
@@ -34,6 +35,7 @@ import { SettingsInfrastructureSection } from './settings/SettingsInfrastructure
 import { SettingsAuthSection } from './settings/SettingsAuthSection';
 import { SettingsEdgeSection } from './settings/SettingsEdgeSection';
 import { SettingsComplianceSection } from './settings/SettingsComplianceSection';
+import { SettingsTranslationsSection } from './settings/SettingsTranslationsSection';
 import { SettingsConfirmModals } from './settings/SettingsConfirmModals';
 
 export { SettingsSection };
@@ -55,6 +57,7 @@ enum SettingsTab {
   EDGE = 'edge',
   COMPLIANCE = 'compliance',
   ERRORS = 'errors',
+  TRANSLATIONS = 'translations',
 }
 
 const SETTINGS_FIELDS = `
@@ -160,6 +163,7 @@ const SECTION_TO_TAB: Record<SettingsSection, SettingsTab> = {
   [SettingsSection.SETTINGS_EDGE]: SettingsTab.EDGE,
   [SettingsSection.SETTINGS_COMPLIANCE]: SettingsTab.COMPLIANCE,
   [SettingsSection.SETTINGS_ERRORS]: SettingsTab.ERRORS,
+  [SettingsSection.SETTINGS_TRANSLATIONS]: SettingsTab.TRANSLATIONS,
 };
 
 const TABS: Array<{
@@ -174,6 +178,7 @@ const TABS: Array<{
   { id: SettingsTab.EDGE, labelKey: 'nav.sub.settingsEdge', icon: Database },
   { id: SettingsTab.COMPLIANCE, labelKey: 'nav.sub.settingsCompliance', icon: ShieldCheck },
   { id: SettingsTab.ERRORS, labelKey: 'nav.sub.settingsErrors', icon: Bug },
+  { id: SettingsTab.TRANSLATIONS, labelKey: 'nav.sub.settingsTranslations', icon: Languages },
 ];
 
 export const SystemSettings: React.FC<SystemSettingsProps> = ({
@@ -437,49 +442,51 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {isDirty && saved && (
+        {activeTab !== SettingsTab.TRANSLATIONS && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {isDirty && saved && (
+              <button
+                type="button"
+                onClick={() => setDraft(saved)}
+                className="px-3 py-2 text-xs text-slate-300 hover:text-white border border-slate-700 rounded-md whitespace-nowrap"
+              >
+                {t('settings.discardChanges')}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setDraft(saved)}
-              className="px-3 py-2 text-xs text-slate-300 hover:text-white border border-slate-700 rounded-md whitespace-nowrap"
+              onClick={() => setConfirmResetModal(true)}
+              disabled={loading || saving}
+              aria-label={t('settings.reset')}
+              title={t('settings.reset')}
+              className="relative group flex items-center justify-center p-2 text-xs text-slate-200 hover:text-white bg-[#111827] border border-slate-700/80 rounded-md transition-colors disabled:opacity-50 shrink-0"
             >
-              {t('settings.discardChanges')}
+              <RotateCcw className="w-4 h-4" />
+              <span
+                role="tooltip"
+                className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+              >
+                {t('settings.reset')}
+              </span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setConfirmResetModal(true)}
-            disabled={loading || saving}
-            aria-label={t('settings.reset')}
-            title={t('settings.reset')}
-            className="relative group flex items-center justify-center p-2 text-xs text-slate-200 hover:text-white bg-[#111827] border border-slate-700/80 rounded-md transition-colors disabled:opacity-50 shrink-0"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span
-              role="tooltip"
-              className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+            <button
+              type="submit"
+              form="system-settings-form"
+              disabled={loading || saving || !draft}
+              aria-label={t('settings.save')}
+              title={t('settings.save')}
+              className="relative group flex items-center justify-center p-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 rounded-md transition-colors shrink-0"
             >
-              {t('settings.reset')}
-            </span>
-          </button>
-          <button
-            type="submit"
-            form="system-settings-form"
-            disabled={loading || saving || !draft}
-            aria-label={t('settings.save')}
-            title={t('settings.save')}
-            className="relative group flex items-center justify-center p-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 rounded-md transition-colors shrink-0"
-          >
-            <Save className={`w-4 h-4 ${saving ? 'animate-pulse' : ''}`} />
-            <span
-              role="tooltip"
-              className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            >
-              {t('settings.save')}
-            </span>
-          </button>
-        </div>
+              <Save className={`w-4 h-4 ${saving ? 'animate-pulse' : ''}`} />
+              <span
+                role="tooltip"
+                className="absolute top-full right-0 mt-1.5 z-40 px-2 py-1 rounded-md bg-[#090D16] border border-slate-700/90 text-[11px] font-medium text-slate-200 shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+              >
+                {t('settings.save')}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       {saved?.runtime && (
@@ -528,8 +535,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
         </div>
       )}
 
+      {activeTab === SettingsTab.TRANSLATIONS && (
+        <div role="tabpanel" id="settings-panel-translations" aria-labelledby="settings-tab-translations">
+          <SettingsTranslationsSection token={token} onNotify={onNotify} />
+        </div>
+      )}
+
       {loading || !draft ? (
-        activeTab !== SettingsTab.ERRORS && (
+        activeTab !== SettingsTab.ERRORS &&
+        activeTab !== SettingsTab.TRANSLATIONS && (
           <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-8 text-center text-xs text-slate-500">
             {t('settings.loadingParams')}
           </div>
@@ -540,7 +554,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
           onSubmit={handleRequestSave}
           role="tabpanel"
           aria-labelledby={activeTabMeta ? `settings-tab-${activeTabMeta.id}` : undefined}
-          className={activeTab === SettingsTab.ERRORS ? 'hidden' : 'space-y-6'}
+          className={
+            activeTab === SettingsTab.ERRORS || activeTab === SettingsTab.TRANSLATIONS
+              ? 'hidden'
+              : 'space-y-6'
+          }
         >
           {activeTab === SettingsTab.ENVIRONMENT && (
             <SettingsEnvironmentSection draft={draft} onChangeDraft={setDraft} />

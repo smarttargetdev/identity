@@ -1,5 +1,5 @@
 /**
- * File: firestore.rules.test.ts
+ * File: FirestoreRulesTest.ts
  * Kind: TypeScript Test
  * Container: /
  * Summary: Testes estruturais e simulação dos 12 payloads adversariais (Dirty Dozen) contra blueprint e firestore.rules.

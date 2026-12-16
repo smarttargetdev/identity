@@ -73,6 +73,7 @@ export enum NavTab {
   SETTINGS_EDGE = 'settings-edge',
   SETTINGS_COMPLIANCE = 'settings-compliance',
   SETTINGS_ERRORS = 'settings-errors',
+  SETTINGS_TRANSLATIONS = 'settings-translations',
   IDPS = 'idps',
   GRAPHQL = 'graphql',
   GET_TOKEN = 'get-token',
@@ -114,6 +115,7 @@ export enum SettingsSection {
   SETTINGS_EDGE = 'settings-edge',
   SETTINGS_COMPLIANCE = 'settings-compliance',
   SETTINGS_ERRORS = 'settings-errors',
+  SETTINGS_TRANSLATIONS = 'settings-translations',
 }
 
 export interface DiagnosticHeaders {
@@ -324,6 +326,7 @@ export interface AuthSessionState {
   user: {
     id: string;
     email: string;
+    loginIdentifier?: string;
     displayName: string;
     roles: string[];
     permissions: string[];

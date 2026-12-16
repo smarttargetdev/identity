@@ -9,6 +9,7 @@
  * Developer: Osvandir Júnior
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,6 +25,8 @@ import {
   SystemStatus,
   UserStatus,
 } from './Enums.ts';
+
+export type DbScope = 'main' | 'test';
 
 export interface SystemRow {
   id: string;
@@ -158,40 +161,43 @@ const projectRoot = fs.existsSync(path.resolve(process.cwd(), 'package.json'))
   ? process.cwd()
   : path.resolve(moduleDir, '..');
 
-function openDatabase(): Database.Database {
-  const rawSqlitePath = process.env.SQLITE_PATH?.trim();
-
-  if (rawSqlitePath === ':memory:') {
-    return new Database(':memory:');
+function resolveSqliteFilePath(rawSqlitePath: string | undefined, defaultRelPath: string): string {
+  const trimmed = rawSqlitePath?.trim();
+  if (!trimmed) {
+    return path.join(projectRoot, defaultRelPath);
   }
-
-  if (rawSqlitePath && rawSqlitePath.startsWith('file:')) {
-    return new Database(rawSqlitePath);
+  if (trimmed === ':memory:' || trimmed.startsWith('file:')) {
+    return trimmed;
   }
+  return path.resolve(projectRoot, trimmed);
+}
 
-  const preferredPath = rawSqlitePath
-    ? path.resolve(projectRoot, rawSqlitePath)
-    : path.join(projectRoot, 'database', 'identity.db');
+function openDatabase(rawSqlitePath: string | undefined, defaultRelPath: string, fallbackName: string): Database.Database {
+  const resolved = resolveSqliteFilePath(rawSqlitePath, defaultRelPath);
+
+  if (resolved === ':memory:' || resolved.startsWith('file:')) {
+    return new Database(resolved);
+  }
 
   try {
-    const preferredDir = path.dirname(preferredPath);
+    const preferredDir = path.dirname(resolved);
     if (!fs.existsSync(preferredDir)) {
       fs.mkdirSync(preferredDir, { recursive: true });
     }
-    if (!fs.existsSync(preferredPath)) {
+    if (!fs.existsSync(resolved)) {
       for (const suffix of ['-wal', '-shm']) {
-        const orphan = `${preferredPath}${suffix}`;
+        const orphan = `${resolved}${suffix}`;
         if (fs.existsSync(orphan)) {
           fs.unlinkSync(orphan);
         }
       }
     }
-    return new Database(preferredPath);
+    return new Database(resolved);
   } catch (err) {
     const fallbackDir = path.join(os.tmpdir(), 'database');
-    const fallbackPath = path.join(fallbackDir, 'identity.db');
+    const fallbackPath = path.join(fallbackDir, fallbackName);
     console.warn(
-      `[Database] Unable to open SQLite at "${preferredPath}" (${err instanceof Error ? err.message : String(err)}). Falling back to "${fallbackPath}".`
+      `[Database] Unable to open SQLite at "${resolved}" (${err instanceof Error ? err.message : String(err)}). Falling back to "${fallbackPath}".`
     );
     if (!fs.existsSync(fallbackDir)) {
       fs.mkdirSync(fallbackDir, { recursive: true });
@@ -200,15 +206,54 @@ function openDatabase(): Database.Database {
   }
 }
 
-export const db = openDatabase();
+function configurePragmas(targetDb: Database.Database): void {
+  // SQLite Read-Heavy / Low-Write Edge Optimization
+  targetDb.pragma('journal_mode = WAL');
+  targetDb.pragma('synchronous = NORMAL');
+  targetDb.pragma('cache_size = -64000'); // 64 MB page cache
+  targetDb.pragma('temp_store = MEMORY');
+  targetDb.pragma('mmap_size = 268435456'); // 256 MB mmap for ultra-fast reads
+  targetDb.pragma('foreign_keys = ON');
+}
 
-// SQLite Read-Heavy / Low-Write Edge Optimization
-db.pragma('journal_mode = WAL');
-db.pragma('synchronous = NORMAL');
-db.pragma('cache_size = -64000'); // 64 MB page cache
-db.pragma('temp_store = MEMORY');
-db.pragma('mmap_size = 268435456'); // 256 MB mmap for ultra-fast reads
-db.pragma('foreign_keys = ON');
+const mainPath = resolveSqliteFilePath(process.env.SQLITE_PATH, path.join('database', 'identity.db'));
+let rawTestEnvPath = process.env.SQLITE_TEST_PATH?.trim();
+const candidateTestPath = resolveSqliteFilePath(rawTestEnvPath, path.join('database', 'identity-test.db'));
+if (
+  mainPath !== ':memory:' &&
+  !mainPath.startsWith('file:') &&
+  candidateTestPath === mainPath
+) {
+  rawTestEnvPath = path.join(path.dirname(mainPath), 'identity-test.db');
+}
+
+export const mainDb = openDatabase(process.env.SQLITE_PATH, path.join('database', 'identity.db'), 'identity.db');
+export const testDb = openDatabase(rawTestEnvPath, path.join('database', 'identity-test.db'), 'identity-test.db');
+
+configurePragmas(mainDb);
+configurePragmas(testDb);
+
+const dbScopeStorage = new AsyncLocalStorage<DbScope>();
+
+export function runWithDbScope<T>(scope: DbScope, fn: () => T): T {
+  return dbScopeStorage.run(scope, fn);
+}
+
+export function getCurrentDbScope(): DbScope {
+  return dbScopeStorage.getStore() ?? 'main';
+}
+
+export function getActiveDb(): Database.Database {
+  return getCurrentDbScope() === 'test' ? testDb : mainDb;
+}
+
+export const db: Database.Database = new Proxy({} as Database.Database, {
+  get(_target, prop) {
+    const active = getActiveDb();
+    const val = Reflect.get(active, prop, active);
+    return typeof val === 'function' ? val.bind(active) : val;
+  },
+});
 
 export const dbStats = {
   totalReads: 0,
@@ -482,22 +527,23 @@ CREATE INDEX IF NOT EXISTS idx_health_events_created ON system_health_events(cre
 CREATE INDEX IF NOT EXISTS idx_error_logs_created ON system_error_logs(created_at DESC);
 `;
 
-db.exec(D1_SCHEMA_SQL);
+mainDb.exec(D1_SCHEMA_SQL);
+testDb.exec(D1_SCHEMA_SQL);
 
-function ensureUserColumnsAndBackfill(): void {
-  const cols = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
+function ensureUserColumnsAndBackfill(targetDb: Database.Database): void {
+  const cols = targetDb.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
   const colNames = new Set(cols.map((c) => c.name));
   if (!colNames.has('login_identifier')) {
-    db.exec('ALTER TABLE users ADD COLUMN login_identifier TEXT;');
+    targetDb.exec('ALTER TABLE users ADD COLUMN login_identifier TEXT;');
   }
   if (!colNames.has('phones_json')) {
-    db.exec("ALTER TABLE users ADD COLUMN phones_json TEXT NOT NULL DEFAULT '[]';");
+    targetDb.exec("ALTER TABLE users ADD COLUMN phones_json TEXT NOT NULL DEFAULT '[]';");
   }
-  db.exec(
+  targetDb.exec(
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_login_identifier ON users(login_identifier) WHERE login_identifier IS NOT NULL AND login_identifier != '';"
   );
 
-  const rows = db
+  const rows = targetDb
     .prepare('SELECT id, email, login_identifier, phone_number, phones_json FROM users')
     .all() as Array<{
     id: string;
@@ -544,7 +590,7 @@ function ensureUserColumnsAndBackfill(): void {
     }
 
     if (changedLogin || changedPhones) {
-      db.prepare('UPDATE users SET login_identifier = ?, phones_json = ? WHERE id = ?').run(
+      targetDb.prepare('UPDATE users SET login_identifier = ?, phones_json = ? WHERE id = ?').run(
         nextLogin,
         nextPhonesJson,
         r.id
@@ -553,7 +599,8 @@ function ensureUserColumnsAndBackfill(): void {
   }
 }
 
-ensureUserColumnsAndBackfill();
+ensureUserColumnsAndBackfill(mainDb);
+ensureUserColumnsAndBackfill(testDb);
 
 function hashPasswordSync(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -566,7 +613,7 @@ function sha256(val: string): string {
 }
 
 // Batched asynchronous audit log writer to avoid blocking read-heavy paths
-const auditQueue: AuditLogRow[] = [];
+const auditQueue: Array<{ scope: DbScope; row: AuditLogRow }> = [];
 let auditBatchSize = 20;
 
 export function setAuditBatchSize(size: number): void {
@@ -574,7 +621,7 @@ export function setAuditBatchSize(size: number): void {
   auditBatchSize = normalized;
 }
 
-const insertAuditStmt = db.prepare(`
+const AUDIT_INSERT_SQL = `
   INSERT INTO audit_logs (
     id, trace_id, actor_hash, actor_masked, system_id, system_slug,
     action, resource_type, resource_id, status, cache_status,
@@ -584,25 +631,48 @@ const insertAuditStmt = db.prepare(`
     @action, @resource_type, @resource_id, @status, @cache_status,
     @duration_ms, @ip_masked, @details_json, @created_at
   )
-`);
+`;
 
-const flushAuditTransaction = db.transaction((rows: AuditLogRow[]) => {
+const insertMainAuditStmt = mainDb.prepare(AUDIT_INSERT_SQL);
+const insertTestAuditStmt = testDb.prepare(AUDIT_INSERT_SQL);
+
+const flushMainAuditTransaction = mainDb.transaction((rows: AuditLogRow[]) => {
   for (const row of rows) {
-    insertAuditStmt.run(row);
+    insertMainAuditStmt.run(row);
+  }
+});
+
+const flushTestAuditTransaction = testDb.transaction((rows: AuditLogRow[]) => {
+  for (const row of rows) {
+    insertTestAuditStmt.run(row);
   }
 });
 
 export function flushAuditQueue(): void {
   if (auditQueue.length === 0) return;
   const batch = auditQueue.splice(0, auditQueue.length);
-  flushAuditTransaction(batch);
+  const mainRows: AuditLogRow[] = [];
+  const testRows: AuditLogRow[] = [];
+  for (const item of batch) {
+    if (item.scope === 'test') {
+      testRows.push(item.row);
+    } else {
+      mainRows.push(item.row);
+    }
+  }
+  if (mainRows.length > 0) {
+    flushMainAuditTransaction(mainRows);
+  }
+  if (testRows.length > 0) {
+    flushTestAuditTransaction(testRows);
+  }
   dbStats.totalWrites += batch.length;
   dbStats.batchedFlushes += 1;
   dbStats.queuedAuditLogs = 0;
 }
 
 export function queueAuditLog(entry: AuditLogRow): void {
-  auditQueue.push(entry);
+  auditQueue.push({ scope: getCurrentDbScope(), row: entry });
   dbStats.queuedAuditLogs = auditQueue.length;
   if (auditQueue.length >= auditBatchSize) {
     flushAuditQueue();
@@ -617,13 +687,13 @@ setInterval(() => {
   }
 }, 400).unref();
 
-export function seedInitialData(): void {
-  const countRow = db.prepare('SELECT COUNT(*) as cnt FROM systems').get() as { cnt: number };
+export function seedInitialData(targetDb: Database.Database = mainDb): void {
+  const countRow = targetDb.prepare('SELECT COUNT(*) as cnt FROM systems').get() as { cnt: number };
   if (countRow.cnt > 0) return;
 
   const now = new Date().toISOString();
 
-  const insertSystem = db.prepare(`
+  const insertSystem = targetDb.prepare(`
     INSERT INTO systems (
       id, name, slug, description, client_id, client_secret_hash, redirect_uris,
       allowed_grants, allowed_idps, jwt_ttl_seconds, signing_alg, hs256_secret,
@@ -708,7 +778,7 @@ export function seedInitialData(): void {
     now
   );
 
-  const insertIdp = db.prepare(`
+  const insertIdp = targetDb.prepare(`
     INSERT INTO identity_providers (
       id, name, provider_type, issuer_url, auth_url, token_url, userinfo_url,
       client_id, scopes, simulation_mode, enabled, metadata_json, updated_at
@@ -780,10 +850,10 @@ export function seedInitialData(): void {
   );
 
   // Roles & Permissions
-  const insertRole = db.prepare('INSERT INTO roles (id, system_id, name, description, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?)');
-  const insertPerm = db.prepare('INSERT INTO permissions (id, system_id, code, description, created_at) VALUES (?, ?, ?, ?, ?)');
-  const insertRolePerm = db.prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)');
-  const insertClaim = db.prepare('INSERT INTO custom_claims (id, role_id, claim_key, claim_value, value_type) VALUES (?, ?, ?, ?, ?)');
+  const insertRole = targetDb.prepare('INSERT INTO roles (id, system_id, name, description, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+  const insertPerm = targetDb.prepare('INSERT INTO permissions (id, system_id, code, description, created_at) VALUES (?, ?, ?, ?, ?)');
+  const insertRolePerm = targetDb.prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)');
+  const insertClaim = targetDb.prepare('INSERT INTO custom_claims (id, role_id, claim_key, claim_value, value_type) VALUES (?, ?, ?, ?, ?)');
 
   // Secure Identity Gate Core Roles
   insertRole.run('role-core-admin', sysCoreId, 'super_admin', 'Administrador global da plataforma IAM', 0, now);
@@ -844,7 +914,7 @@ export function seedInitialData(): void {
   insertClaim.run('clm-atlas-2', 'role-atlas-viewer', 'pii_redacted', 'true', 'boolean');
 
   // Users
-  const insertUser = db.prepare(`
+  const insertUser = targetDb.prepare(`
     INSERT INTO users (
       id, email, login_identifier, display_name, password_hash, phone_number, phones_json, phone_verified,
       mfa_preferred_method, totp_secret_enc, totp_enabled, backup_codes_hash,
@@ -920,7 +990,7 @@ export function seedInitialData(): void {
   );
 
   // Multi-system user bindings
-  const insertBinding = db.prepare('INSERT INTO user_system_bindings (id, user_id, system_id, role_id, created_at) VALUES (?, ?, ?, ?, ?)');
+  const insertBinding = targetDb.prepare('INSERT INTO user_system_bindings (id, user_id, system_id, role_id, created_at) VALUES (?, ?, ?, ?, ?)');
   insertBinding.run('bnd-1', adminId, sysCoreId, 'role-core-admin', now);
   insertBinding.run('bnd-2', adminId, sysPayId, 'role-pay-auditor', now);
   insertBinding.run('bnd-3', adminId, sysAtlasId, 'role-atlas-owner', now);
@@ -930,7 +1000,7 @@ export function seedInitialData(): void {
   insertBinding.run('bnd-7', rafaelId, sysPayId, 'role-pay-dev', now);
 
   // Initial LGPD/GDPR Consent Records
-  const insertConsent = db.prepare(`
+  const insertConsent = targetDb.prepare(`
     INSERT INTO consent_records (id, user_id, system_id, policy_version, purposes_json, granted, ip_masked, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
@@ -975,139 +1045,150 @@ export function seedInitialData(): void {
       created_at: now,
     },
   ];
-  flushAuditTransaction(seedAudit);
+  const insertSeedAuditTx = targetDb.transaction((rows: AuditLogRow[]) => {
+    const stmt = targetDb.prepare(AUDIT_INSERT_SQL);
+    for (const row of rows) {
+      stmt.run(row);
+    }
+  });
+  insertSeedAuditTx(seedAudit);
 }
 
-seedInitialData();
+function runIdempotentMigrations(targetDb: Database.Database): void {
+  // Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate', 'identity-provider', 'secure-identity-gate') to 'secure-identity'
+  for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-provider', 'secure-identity-gate']) {
+    const legacyCoreRow = targetDb.prepare('SELECT id FROM systems WHERE id = ?').get(legacyId);
+    const newCoreRow = targetDb.prepare("SELECT id FROM systems WHERE id = 'secure-identity'").get();
+    if (legacyCoreRow && !newCoreRow) {
+      targetDb.pragma('foreign_keys = OFF');
+      try {
+        targetDb.transaction(() => {
+          targetDb.prepare("UPDATE systems SET id = 'secure-identity' WHERE id = ?").run(legacyId);
+          targetDb.prepare("UPDATE roles SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE permissions SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE user_system_bindings SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE sessions SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE consent_records SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE oauth_codes SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE mfa_challenges SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE audit_logs SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE audit_logs SET resource_id = 'secure-identity' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
+          targetDb.prepare("UPDATE kv_store SET kv_key = 's_ver:secure-identity' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
+        })();
+      } finally {
+        targetDb.pragma('foreign_keys = ON');
+      }
+    }
+  }
 
-// Idempotent migration: rename primary system ID from legacy IDs ('sys-vektor-core', 'identity-secure-gate', 'identity-provider', 'secure-identity-gate') to 'secure-identity'
-for (const legacyId of ['sys-vektor-core', 'identity-secure-gate', 'identity-provider', 'secure-identity-gate']) {
-  const legacyCoreRow = db.prepare('SELECT id FROM systems WHERE id = ?').get(legacyId);
-  const newCoreRow = db.prepare("SELECT id FROM systems WHERE id = 'secure-identity'").get();
-  if (legacyCoreRow && !newCoreRow) {
-    db.pragma('foreign_keys = OFF');
+  targetDb.prepare("UPDATE systems SET name = 'Secure Identity' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate')").run();
+  targetDb.prepare("UPDATE systems SET slug = 'secure-identity' WHERE id = 'secure-identity' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
+  targetDb.prepare("UPDATE systems SET client_id = 'secure-identity' WHERE id = 'secure-identity' AND client_id IN ('cid_secure_gate', 'cid_identity_provider', 'cid_secure_identity_gate')").run();
+  targetDb.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
+  targetDb.prepare("UPDATE systems SET name = 'Atlas Analytics' WHERE id = 'sys-atlas-bi' AND name = 'Atlas Analytics Portal'").run();
+  targetDb.prepare("UPDATE systems SET slug = 'atlas-analytics' WHERE id = 'sys-atlas-bi' AND slug = 'atlas-bi'").run();
+  targetDb.prepare("UPDATE audit_logs SET system_slug = 'secure-identity' WHERE system_id = 'secure-identity' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
+  targetDb.prepare("UPDATE audit_logs SET system_slug = 'edgepay-gateway' WHERE system_id = 'sys-edgepay-gw' AND system_slug = 'edgepay-api'").run();
+  targetDb.prepare("UPDATE audit_logs SET system_slug = 'atlas-analytics' WHERE system_id = 'sys-atlas-bi' AND system_slug = 'atlas-bi'").run();
+  targetDb.prepare("UPDATE users SET email = 'administrator@smarttarget.com.br' WHERE id = 'usr-admin-01' AND email = 'admin@vektor.iam'").run();
+  targetDb.prepare("UPDATE users SET email = 'operator@smarttarget.com.br' WHERE id = 'usr-clara-02' AND email = 'clara.silva@vektor.iam'").run();
+  targetDb.prepare("UPDATE users SET email = 'rafael.costa@smarttarget.com.br' WHERE id = 'usr-rafael-03' AND email = 'rafael.costa@vektor.iam'").run();
+  targetDb.prepare("UPDATE audit_logs SET actor_masked = 'ad***@smarttarget.com.br' WHERE actor_masked = 'ad***@vektor.iam'").run();
+  targetDb.prepare("UPDATE audit_logs SET actor_masked = 'op***@smarttarget.com.br' WHERE actor_masked = 'cl***@vektor.iam'").run();
+
+  const existingSystemsForClientId = targetDb.prepare('SELECT id, slug, client_id FROM systems').all() as Array<{
+    id: string;
+    slug: string;
+    client_id: string;
+  }>;
+  for (const sys of existingSystemsForClientId) {
+    if (sys.id === 'secure-identity' || /^(cid|cli)_/.test(sys.client_id)) continue;
+    const expectedClientId = `cid_${sys.slug.trim().replace(/-/g, '_').replace(/[^a-z0-9_]/gi, '_')}`;
+    if (sys.client_id !== expectedClientId) {
+      const conflict = targetDb
+        .prepare('SELECT id FROM systems WHERE client_id = ? AND id != ?')
+        .get(expectedClientId, sys.id);
+      if (!conflict) {
+        targetDb.prepare('UPDATE systems SET client_id = ? WHERE id = ?').run(expectedClientId, sys.id);
+      }
+    }
+  }
+
+  // Idempotent migration: rename provider types oidc_generic -> enterprise and entra_saml -> microsoft
+  targetDb.prepare("UPDATE identity_providers SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
+  targetDb.prepare(
+    "UPDATE identity_providers SET provider_type = 'microsoft', metadata_json = REPLACE(metadata_json, '/api/auth/idp/entra_saml/callback', '/api/auth/idp/microsoft/callback') WHERE provider_type = 'entra_saml'"
+  ).run();
+  targetDb.prepare("UPDATE external_identities SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
+  targetDb.prepare("UPDATE external_identities SET provider_type = 'microsoft' WHERE provider_type = 'entra_saml'").run();
+
+  const systemsForIdpMigration = targetDb.prepare('SELECT id, allowed_idps FROM systems').all() as Array<{
+    id: string;
+    allowed_idps: string;
+  }>;
+  for (const sys of systemsForIdpMigration) {
     try {
-      db.transaction(() => {
-        db.prepare("UPDATE systems SET id = 'secure-identity' WHERE id = ?").run(legacyId);
-        db.prepare("UPDATE roles SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE permissions SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE user_system_bindings SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE sessions SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE consent_records SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE oauth_codes SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE mfa_challenges SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE audit_logs SET system_id = 'secure-identity' WHERE system_id = ?").run(legacyId);
-        db.prepare("UPDATE audit_logs SET resource_id = 'secure-identity' WHERE resource_type = 'system' AND resource_id = ?").run(legacyId);
-        db.prepare("UPDATE kv_store SET kv_key = 's_ver:secure-identity' WHERE kv_key = ?").run(`s_ver:${legacyId}`);
-      })();
-    } finally {
-      db.pragma('foreign_keys = ON');
+      const parsed = JSON.parse(sys.allowed_idps || '[]') as string[];
+      const mapped = Array.from(
+        new Set(
+          parsed.map((p) => (p === 'oidc_generic' ? 'enterprise' : p === 'entra_saml' ? 'microsoft' : p))
+        )
+      );
+      const nextJson = JSON.stringify(mapped);
+      if (nextJson !== sys.allowed_idps) {
+        targetDb.prepare('UPDATE systems SET allowed_idps = ? WHERE id = ?').run(nextJson, sys.id);
+      }
+    } catch {
+      // Ignore malformed JSON
     }
   }
-}
 
-db.prepare("UPDATE systems SET name = 'Secure Identity' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate')").run();
-db.prepare("UPDATE systems SET slug = 'secure-identity' WHERE id = 'secure-identity' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
-db.prepare("UPDATE systems SET client_id = 'secure-identity' WHERE id = 'secure-identity' AND client_id IN ('cid_secure_gate', 'cid_identity_provider', 'cid_secure_identity_gate')").run();
-db.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
-db.prepare("UPDATE systems SET name = 'Atlas Analytics' WHERE id = 'sys-atlas-bi' AND name = 'Atlas Analytics Portal'").run();
-db.prepare("UPDATE systems SET slug = 'atlas-analytics' WHERE id = 'sys-atlas-bi' AND slug = 'atlas-bi'").run();
-db.prepare("UPDATE audit_logs SET system_slug = 'secure-identity' WHERE system_id = 'secure-identity' AND system_slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
-db.prepare("UPDATE audit_logs SET system_slug = 'edgepay-gateway' WHERE system_id = 'sys-edgepay-gw' AND system_slug = 'edgepay-api'").run();
-db.prepare("UPDATE audit_logs SET system_slug = 'atlas-analytics' WHERE system_id = 'sys-atlas-bi' AND system_slug = 'atlas-bi'").run();
-db.prepare("UPDATE users SET email = 'administrator@smarttarget.com.br' WHERE id = 'usr-admin-01' AND email = 'admin@vektor.iam'").run();
-db.prepare("UPDATE users SET email = 'operator@smarttarget.com.br' WHERE id = 'usr-clara-02' AND email = 'clara.silva@vektor.iam'").run();
-db.prepare("UPDATE users SET email = 'rafael.costa@smarttarget.com.br' WHERE id = 'usr-rafael-03' AND email = 'rafael.costa@vektor.iam'").run();
-db.prepare("UPDATE audit_logs SET actor_masked = 'ad***@smarttarget.com.br' WHERE actor_masked = 'ad***@vektor.iam'").run();
-db.prepare("UPDATE audit_logs SET actor_masked = 'op***@smarttarget.com.br' WHERE actor_masked = 'cl***@vektor.iam'").run();
-
-const existingSystemsForClientId = db.prepare('SELECT id, slug, client_id FROM systems').all() as Array<{
-  id: string;
-  slug: string;
-  client_id: string;
-}>;
-for (const sys of existingSystemsForClientId) {
-  if (sys.id === 'secure-identity' || /^(cid|cli)_/.test(sys.client_id)) continue;
-  const expectedClientId = `cid_${sys.slug.trim().replace(/-/g, '_').replace(/[^a-z0-9_]/gi, '_')}`;
-  if (sys.client_id !== expectedClientId) {
-    const conflict = db
-      .prepare('SELECT id FROM systems WHERE client_id = ? AND id != ?')
-      .get(expectedClientId, sys.id);
-    if (!conflict) {
-      db.prepare('UPDATE systems SET client_id = ? WHERE id = ?').run(expectedClientId, sys.id);
-    }
-  }
-}
-
-// Idempotent migration: rename provider types oidc_generic -> enterprise and entra_saml -> microsoft
-db.prepare("UPDATE identity_providers SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
-db.prepare(
-  "UPDATE identity_providers SET provider_type = 'microsoft', metadata_json = REPLACE(metadata_json, '/api/auth/idp/entra_saml/callback', '/api/auth/idp/microsoft/callback') WHERE provider_type = 'entra_saml'"
-).run();
-db.prepare("UPDATE external_identities SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
-db.prepare("UPDATE external_identities SET provider_type = 'microsoft' WHERE provider_type = 'entra_saml'").run();
-
-const systemsForIdpMigration = db.prepare('SELECT id, allowed_idps FROM systems').all() as Array<{
-  id: string;
-  allowed_idps: string;
-}>;
-for (const sys of systemsForIdpMigration) {
-  try {
-    const parsed = JSON.parse(sys.allowed_idps || '[]') as string[];
-    const mapped = Array.from(
-      new Set(
-        parsed.map((p) => (p === 'oidc_generic' ? 'enterprise' : p === 'entra_saml' ? 'microsoft' : p))
-      )
+  if (process.env.GITHUB_OAUTH_CLIENT_ID) {
+    targetDb.prepare(`
+      UPDATE identity_providers
+      SET client_id = ?, simulation_mode = 0, updated_at = ?
+      WHERE id = 'idp-github' AND (client_id != ? OR simulation_mode != 0)
+    `).run(
+      process.env.GITHUB_OAUTH_CLIENT_ID,
+      new Date().toISOString(),
+      process.env.GITHUB_OAUTH_CLIENT_ID
     );
-    const nextJson = JSON.stringify(mapped);
-    if (nextJson !== sys.allowed_idps) {
-      db.prepare('UPDATE systems SET allowed_idps = ? WHERE id = ?').run(nextJson, sys.id);
-    }
-  } catch {
-    // Ignore malformed JSON
+  }
+
+  if (process.env.GOOGLE_OAUTH_CLIENT_ID) {
+    targetDb.prepare(`
+      UPDATE identity_providers
+      SET client_id = ?, simulation_mode = 0, updated_at = ?
+      WHERE id = 'idp-google' AND (client_id != ? OR simulation_mode != 0)
+    `).run(
+      process.env.GOOGLE_OAUTH_CLIENT_ID,
+      new Date().toISOString(),
+      process.env.GOOGLE_OAUTH_CLIENT_ID
+    );
+  }
+
+  const healthEventCount = targetDb.prepare('SELECT COUNT(*) as cnt FROM system_health_events').get() as { cnt: number };
+  if (healthEventCount.cnt === 0) {
+    targetDb.prepare(`
+      INSERT INTO system_health_events (
+        id, previous_status, new_status, avg_latency_ms, max_latency_ms,
+        sample_count, error_count, reason, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      'hlth-seed-baseline',
+      null,
+      'healthy',
+      1.03,
+      1.42,
+      2,
+      0,
+      'Inicialização da plataforma e monitoramento de latência ativo (< 100ms).',
+      new Date().toISOString()
+    );
   }
 }
 
-if (process.env.GITHUB_OAUTH_CLIENT_ID) {
-  db.prepare(`
-    UPDATE identity_providers
-    SET client_id = ?, simulation_mode = 0, updated_at = ?
-    WHERE id = 'idp-github' AND (client_id != ? OR simulation_mode != 0)
-  `).run(
-    process.env.GITHUB_OAUTH_CLIENT_ID,
-    new Date().toISOString(),
-    process.env.GITHUB_OAUTH_CLIENT_ID
-  );
-}
-
-if (process.env.GOOGLE_OAUTH_CLIENT_ID) {
-  db.prepare(`
-    UPDATE identity_providers
-    SET client_id = ?, simulation_mode = 0, updated_at = ?
-    WHERE id = 'idp-google' AND (client_id != ? OR simulation_mode != 0)
-  `).run(
-    process.env.GOOGLE_OAUTH_CLIENT_ID,
-    new Date().toISOString(),
-    process.env.GOOGLE_OAUTH_CLIENT_ID
-  );
-}
-
-const healthEventCount = db.prepare('SELECT COUNT(*) as cnt FROM system_health_events').get() as { cnt: number };
-if (healthEventCount.cnt === 0) {
-  db.prepare(`
-    INSERT INTO system_health_events (
-      id, previous_status, new_status, avg_latency_ms, max_latency_ms,
-      sample_count, error_count, reason, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    'hlth-seed-baseline',
-    null,
-    'healthy',
-    1.03,
-    1.42,
-    2,
-    0,
-    'Inicialização da plataforma e monitoramento de latência ativo (< 100ms).',
-    new Date().toISOString()
-  );
-}
+seedInitialData(mainDb);
+seedInitialData(testDb);
+runIdempotentMigrations(mainDb);
+runIdempotentMigrations(testDb);

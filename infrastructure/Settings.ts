@@ -9,7 +9,7 @@
  * Developer: Osvandir Júnior
  */
 
-import { db, dbStats, setAuditBatchSize } from './Database.ts';
+import { dbStats, mainDb, setAuditBatchSize, testDb } from './Database.ts';
 import {
   ExecutionEnvironment,
   EXECUTION_ENVIRONMENT_DESCRIPTIONS,
@@ -320,22 +320,24 @@ function normalizeSettings(raw: Partial<PlatformSettings>, updatedBy = 'system')
 }
 
 function syncPrimarySystemIdentity(name: string, description: string): void {
-  const existing = db
-    .prepare('SELECT name, description, policy_version FROM systems WHERE id = ?')
-    .get('secure-identity') as { name: string; description: string; policy_version: number } | undefined;
-  if (!existing) return;
-  if (existing.name === name && existing.description === description) return;
+  for (const targetDb of [mainDb, testDb]) {
+    const existing = targetDb
+      .prepare('SELECT name, description, policy_version FROM systems WHERE id = ?')
+      .get('secure-identity') as { name: string; description: string; policy_version: number } | undefined;
+    if (!existing) continue;
+    if (existing.name === name && existing.description === description) continue;
 
-  const now = new Date().toISOString();
-  const nextPolicyVersion = Number(existing.policy_version || 1) + 1;
-  db.prepare(
-    'UPDATE systems SET name = ?, description = ?, policy_version = ?, updated_at = ? WHERE id = ?'
-  ).run(name, description, nextPolicyVersion, now, 'secure-identity');
-  db.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:secure-identity', ?, ?)").run(
-    String(nextPolicyVersion),
-    now
-  );
-  dbStats.totalWrites += 2;
+    const now = new Date().toISOString();
+    const nextPolicyVersion = Number(existing.policy_version || 1) + 1;
+    targetDb.prepare(
+      'UPDATE systems SET name = ?, description = ?, policy_version = ?, updated_at = ? WHERE id = ?'
+    ).run(name, description, nextPolicyVersion, now, 'secure-identity');
+    targetDb.prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('s_ver:secure-identity', ?, ?)").run(
+      String(nextPolicyVersion),
+      now
+    );
+    dbStats.totalWrites += 2;
+  }
 }
 
 function overlayManifest(settings: PlatformSettings): PlatformSettings {
@@ -354,7 +356,7 @@ function overlayManifest(settings: PlatformSettings): PlatformSettings {
 }
 
 function ensureInitialSettingsSeeded(): PlatformSettings {
-  const row = db
+  const row = mainDb
     .prepare("SELECT setting_value, updated_by, updated_at FROM system_settings WHERE setting_key = 'platform_config'")
     .get() as { setting_value: string; updated_by: string; updated_at: string } | undefined;
 
@@ -416,7 +418,7 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
     );
     if (migrated) {
       const now = new Date().toISOString();
-      db.prepare(
+      mainDb.prepare(
         'UPDATE system_settings SET setting_value = ?, updated_at = ? WHERE setting_key = ?'
       ).run(JSON.stringify(normalized), now, 'platform_config');
       dbStats.totalWrites += 1;
@@ -429,7 +431,7 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
 
   const now = new Date().toISOString();
   const initial = overlayManifest(normalizeSettings({ ...DEFAULT_SETTINGS, updatedAt: now, updatedBy: 'system' }));
-  db.prepare(
+  mainDb.prepare(
     'INSERT INTO system_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, ?, ?)'
   ).run('platform_config', JSON.stringify(initial), 'system', now);
   dbStats.totalWrites += 1;
@@ -488,7 +490,7 @@ export function updatePlatformSettings(
     versionName: writtenManifest.version.name,
   };
 
-  db.prepare(
+  mainDb.prepare(
     'INSERT OR REPLACE INTO system_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, ?, ?)'
   ).run('platform_config', JSON.stringify(synced), updatedBy, now);
   dbStats.totalWrites += 1;
@@ -529,7 +531,7 @@ export function resetPlatformSettings(updatedBy: string): PlatformSettings {
     versionName: writtenManifest.version.name,
   };
 
-  db.prepare(
+  mainDb.prepare(
     'INSERT OR REPLACE INTO system_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, ?, ?)'
   ).run('platform_config', JSON.stringify(synced), updatedBy, now);
   dbStats.totalWrites += 1;

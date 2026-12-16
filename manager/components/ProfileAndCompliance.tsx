@@ -42,6 +42,7 @@ interface ProfileAndComplianceProps {
   mode: ProfileComplianceMode;
   onNotify: (msg: string) => void;
   onSessionInvalidated: () => void;
+  onProfileUpdated?: (displayName: string) => void;
 }
 
 const PROFILE_QUERY = `
@@ -116,6 +117,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
   mode,
   onNotify,
   onSessionInvalidated,
+  onProfileUpdated,
 }) => {
   const { locale, t } = useLocale();
   const [me, setMe] = useState<IamUser | null>(null);
@@ -236,6 +238,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
         variables: { displayName, phoneNumber: phoneNumber || null },
       });
       setEditProfileModal(false);
+      onProfileUpdated?.(displayName.trim());
       onNotify(t('profile.notifyProfileUpdated'));
       await loadProfile();
     } catch (err) {
@@ -443,7 +446,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sig-portabilidade-lgpd-${me?.id || 'titular'}.json`;
+      a.download = `SigPortabilidadeLgpd-${me?.id || 'Titular'}.json`;
       a.click();
       URL.revokeObjectURL(url);
       onNotify(t('profile.notifySarExported'));
