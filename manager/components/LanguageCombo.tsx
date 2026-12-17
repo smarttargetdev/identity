@@ -63,6 +63,7 @@ export const LANGUAGE_OPTIONS: ReadonlyArray<LanguageOption> = [
 export interface LanguageComboProps {
   value: AppLocale;
   onChange: (locale: AppLocale) => void;
+  disabledLocales?: AppLocale[];
   align?: 'left' | 'right';
   ariaLabel?: string;
   disabled?: boolean;
@@ -73,6 +74,7 @@ export interface LanguageComboProps {
 export const LanguageCombo: React.FC<LanguageComboProps> = ({
   value,
   onChange,
+  disabledLocales = [],
   align = 'left',
   ariaLabel = 'Language',
   disabled = false,
@@ -163,18 +165,23 @@ export const LanguageCombo: React.FC<LanguageComboProps> = ({
           >
             {LANGUAGE_OPTIONS.map((opt) => {
               const selected = opt.locale === value;
+              const isOptionDisabled = !selected && disabledLocales.includes(opt.locale);
               return (
-                <li key={opt.locale} role="option" aria-selected={selected}>
+                <li key={opt.locale} role="option" aria-selected={selected} aria-disabled={isOptionDisabled}>
                   <button
                     type="button"
+                    disabled={isOptionDisabled}
                     onClick={() => {
+                      if (isOptionDisabled) return;
                       onChange(opt.locale);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left whitespace-nowrap transition-colors cursor-pointer ${
-                      selected
-                        ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white font-semibold'
-                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70 font-medium'
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left whitespace-nowrap transition-colors ${
+                      isOptionDisabled
+                        ? 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-500'
+                        : selected
+                        ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-white font-semibold cursor-pointer'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70 font-medium cursor-pointer'
                     }`}
                   >
                     <img

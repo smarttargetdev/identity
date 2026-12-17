@@ -13,11 +13,12 @@
   "version.label": "Version",
   "header.openNav": "Open navigation menu",
   "header.closeNav": "Close navigation menu",
-  "header.expandSidebar": "Expand sidebar menu",
-  "header.collapseSidebar": "Collapse sidebar menu",
+  "header.expandSidebar": "Expand menu (press and hold to pin open)",
+  "header.collapseSidebar": "Collapse menu (press and hold to pin open)",
   "header.expandMenuShort": "Expand menu",
   "header.collapseMenuShort": "Collapse menu",
-  "header.keepMenuExpanded": "Keep menu expanded when selecting an item (click to auto-collapse)",
+  "header.pinnedMenuShort": "Menu pinned",
+  "header.keepMenuExpanded": "Menu pinned open (click to unpin and return to auto-collapse)",
   "header.autoCollapseMenu": "Collapse menu on each selection (click to keep expanded)",
   "header.breadcrumbAria": "Current location",
   "header.mainNavAria": "Main navigation",
@@ -1191,5 +1192,8 @@
   "translations.notifySaved": "Saved {count} translation updates to JSON files.",
   "translations.notifyNoChanges": "No translation changes to save.",
   "translations.errLoad": "Failed to load JSON translation files.",
-  "translations.errSave": "Failed to save JSON translation files."
+  "translations.errSave": "Failed to save JSON translation files.",
+  "translations.addLangBtn": "Add language",
+  "translations.removeLangRowAria": "Remove language row",
+  "translations.langCountBadge": "{count}/{total} languages"
 }

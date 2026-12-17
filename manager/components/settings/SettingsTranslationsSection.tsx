@@ -20,6 +20,7 @@ import {
   getAllRuntimeDictionaries,
 } from '../../libraries/I18n';
 import { LanguageCombo } from '../LanguageCombo';
+import { TranslationKeyGroup } from './TranslationKeyGroup';
 
 interface SettingsTranslationsSectionProps {
   token: string;
@@ -60,7 +61,7 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
   const [draftDicts, setDraftDicts] = useState<Record<AppLocale, Record<string, string>>>(() =>
     cloneDictionaries(getAllRuntimeDictionaries())
   );
-  const [rowLocales, setRowLocales] = useState<Record<string, AppLocale>>({});
+  const [keyRowLocales, setKeyRowLocales] = useState<Record<string, AppLocale[]>>({});
   const [bulkLocale, setBulkLocale] = useState<AppLocale>(PRIMARY_LOCALE);
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -135,16 +136,61 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
     return updates;
   }, [allKeys, draftDicts, savedDicts]);
 
+  const getRowsForKey = useCallback(
+    (key: string): AppLocale[] => {
+      const configured = keyRowLocales[key];
+      if (configured && configured.length > 0) {
+        return configured;
+      }
+      return [bulkLocale];
+    },
+    [bulkLocale, keyRowLocales]
+  );
+
   const handleBulkLocaleChange = (nextLocale: AppLocale) => {
     setBulkLocale(nextLocale);
-    setRowLocales({});
+    setKeyRowLocales({});
   };
 
-  const handleRowLocaleChange = (key: string, nextLocale: AppLocale) => {
-    setRowLocales((prev) => ({
-      ...prev,
-      [key]: nextLocale,
-    }));
+  const handleRowLocaleChange = (key: string, rowIndex: number, nextLocale: AppLocale) => {
+    setKeyRowLocales((prev) => {
+      const current = prev[key] && prev[key].length > 0 ? [...prev[key]] : [bulkLocale];
+      if (current.some((loc, idx) => idx !== rowIndex && loc === nextLocale)) {
+        return prev;
+      }
+      current[rowIndex] = nextLocale;
+      return {
+        ...prev,
+        [key]: current,
+      };
+    });
+  };
+
+  const handleAddLanguageRow = (key: string) => {
+    setKeyRowLocales((prev) => {
+      const current = prev[key] && prev[key].length > 0 ? [...prev[key]] : [bulkLocale];
+      const nextAvailable = SUPPORTED_LOCALES.find((loc) => !current.includes(loc));
+      if (!nextAvailable) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [key]: [...current, nextAvailable],
+      };
+    });
+  };
+
+  const handleRemoveLanguageRow = (key: string, rowIndex: number) => {
+    setKeyRowLocales((prev) => {
+      const current = prev[key] && prev[key].length > 0 ? [...prev[key]] : [bulkLocale];
+      if (current.length <= 1) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [key]: current.filter((_, idx) => idx !== rowIndex),
+      };
+    });
   };
 
   const handlePhraseChange = (key: string, loc: AppLocale, value: string) => {
@@ -302,61 +348,20 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {visibleKeys.map((key) => {
-                  const rowLocale = rowLocales[key] ?? bulkLocale;
-                  const draftValue = draftDicts[rowLocale]?.[key] ?? '';
-                  const savedValue = savedDicts[rowLocale]?.[key] ?? '';
-                  const primaryNeutralPhrase = draftDicts[PRIMARY_LOCALE]?.[key] ?? '';
-                  const isRowDirty = draftValue !== savedValue;
-
-                  return (
-                    <tr
-                      key={key}
-                      className="hover:bg-slate-800/20 transition-colors align-top"
-                    >
-                      <td className="py-2.5 px-4">
-                        <div className="space-y-1">
-                          <input
-                            type="text"
-                            readOnly
-                            value={key}
-                            aria-label={key}
-                            className="w-full bg-[#090D16]/70 border border-slate-800/90 rounded-md px-3 py-2 text-xs font-mono text-slate-300 cursor-default select-all focus:outline-none"
-                          />
-                          {rowLocale !== PRIMARY_LOCALE && primaryNeutralPhrase && (
-                            <p className="text-[11px] text-slate-500 px-1 truncate" title={primaryNeutralPhrase}>
-                              <span className="font-mono text-slate-400">{t('translations.neutralRefLabel')}:</span>{' '}
-                              {primaryNeutralPhrase}
-                            </p>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-4">
-                        <div className="flex items-center gap-2.5">
-                          <LanguageCombo
-                            value={rowLocale}
-                            onChange={(nextLoc) => handleRowLocaleChange(key, nextLoc)}
-                            align="left"
-                            ariaLabel={t('translations.rowLanguageAria', { key })}
-                          />
-                          <input
-                            type="text"
-                            value={draftValue}
-                            onChange={(e) => handlePhraseChange(key, rowLocale, e.target.value)}
-                            placeholder={t('translations.phrasePlaceholder')}
-                            className={`flex-1 min-w-0 bg-[#090D16] border rounded-md px-3 py-2 text-xs text-white focus:outline-none transition-colors ${
-                              isRowDirty
-                                ? 'border-amber-500/80 focus:border-amber-400'
-                                : 'border-slate-700/80 focus:border-[#F6821F]'
-                            }`}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+              <tbody className="divide-y divide-slate-800/80">
+                {visibleKeys.map((key) => (
+                  <TranslationKeyGroup
+                    key={key}
+                    translationKey={key}
+                    rowLocales={getRowsForKey(key)}
+                    draftDicts={draftDicts}
+                    savedDicts={savedDicts}
+                    onChangeRowLocale={handleRowLocaleChange}
+                    onChangePhrase={handlePhraseChange}
+                    onAddLanguageRow={handleAddLanguageRow}
+                    onRemoveLanguageRow={handleRemoveLanguageRow}
+                  />
+                ))}
               </tbody>
             </table>
           </div>

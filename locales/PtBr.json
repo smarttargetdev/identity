@@ -13,11 +13,12 @@
   "version.label": "Versão",
   "header.openNav": "Abrir menu de navegação",
   "header.closeNav": "Fechar menu de navegação",
-  "header.expandSidebar": "Expandir menu lateral",
-  "header.collapseSidebar": "Recolher menu lateral",
+  "header.expandSidebar": "Expandir menu (pressione e segure para fixar aberto)",
+  "header.collapseSidebar": "Recolher menu (pressione e segure para fixar aberto)",
   "header.expandMenuShort": "Expandir menu",
   "header.collapseMenuShort": "Recolher menu",
-  "header.keepMenuExpanded": "Manter menu expandido ao selecionar item (clique para colapsar a cada seleção)",
+  "header.pinnedMenuShort": "Menu fixado",
+  "header.keepMenuExpanded": "Menu fixado aberto (clique para desativar e retornar ao recolhimento)",
   "header.autoCollapseMenu": "Colapsar menu a cada seleção (clique para manter expandido)",
   "header.breadcrumbAria": "Localização atual",
   "header.mainNavAria": "Navegação principal",
@@ -1191,5 +1192,8 @@
   "translations.notifySaved": "{count} alteração(ões) de tradução salva(s) nos arquivos JSON.",
   "translations.notifyNoChanges": "Nenhuma alteração de tradução para salvar.",
   "translations.errLoad": "Falha ao carregar os arquivos JSON de tradução.",
-  "translations.errSave": "Falha ao salvar os arquivos JSON de tradução."
+  "translations.errSave": "Falha ao salvar os arquivos JSON de tradução.",
+  "translations.addLangBtn": "Adicionar idioma",
+  "translations.removeLangRowAria": "Remover linha de idioma",
+  "translations.langCountBadge": "{count}/{total} idiomas"
 }

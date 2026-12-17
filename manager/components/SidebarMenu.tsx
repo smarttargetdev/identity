@@ -9,7 +9,7 @@
  * Developer: Osvandir Júnior
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AppWindow,
@@ -37,7 +37,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Pin,
-  PinOff,
   CalendarDays,
   Mail,
   ClipboardList,
@@ -180,6 +179,10 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
   onExpandSettingsMenu,
 }) => {
   const { t } = useLocale();
+  const LONG_PRESS_MS = 500;
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
+
   const [keepMenuExpanded, setKeepMenuExpanded] = useState(() => {
     const defaultPin = typeof window !== 'undefined' ? window.innerWidth >= 768 : true;
     if (typeof window === 'undefined') return defaultPin;
@@ -194,17 +197,48 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
 
   const effectiveSidebarCollapsed = keepMenuExpanded ? false : isSidebarCollapsed;
 
-  const toggleKeepMenuExpanded = () => {
-    const next = !keepMenuExpanded;
-    setKeepMenuExpanded(next);
-    if (next) {
-      setIsSidebarCollapsed(false);
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
     }
+  };
+
+  useEffect(() => clearLongPressTimer, []);
+
+  const persistPinPreference = (next: boolean) => {
     try {
       localStorage.setItem('idp_sidebar_keep_expanded_v1', String(next));
     } catch {
       // ignore storage errors
     }
+  };
+
+  const handleHeaderButtonPointerDown = (ev: React.PointerEvent<HTMLButtonElement>) => {
+    if (keepMenuExpanded) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    longPressTriggeredRef.current = false;
+    clearLongPressTimer();
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressTriggeredRef.current = true;
+      setKeepMenuExpanded(true);
+      setIsSidebarCollapsed(false);
+      persistPinPreference(true);
+    }, LONG_PRESS_MS);
+  };
+
+  const handleHeaderButtonClick = () => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    if (keepMenuExpanded) {
+      setKeepMenuExpanded(false);
+      persistPinPreference(false);
+      return;
+    }
+    setIsSidebarCollapsed((prev) => !prev);
   };
 
   const selectMenuTab = (tab: NavTab) => {
@@ -658,25 +692,33 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
         } shrink-0 bg-white dark:bg-[#0D131F] border-r border-slate-200 dark:border-slate-800/80 flex flex-col justify-between transition-all duration-200 shadow-lg md:shadow-none`}
       >
         <div
-          className={`border-b border-slate-200 dark:border-slate-800/80 shrink-0 flex items-center ${
-            effectiveSidebarCollapsed ? 'px-1.5 py-2 justify-center gap-1' : 'px-3 py-2 gap-1.5'
+          className={`border-b border-slate-200 dark:border-slate-800/80 shrink-0 ${
+            effectiveSidebarCollapsed ? 'p-2' : 'px-3 py-2'
           }`}
         >
           <SidebarCollapsedTooltip
-            label={effectiveSidebarCollapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
+            label={t('header.expandSidebar')}
             enabled={effectiveSidebarCollapsed}
-            fullWidth={false}
           >
             <button
               type="button"
-              disabled={keepMenuExpanded}
-              onClick={() => {
-                if (!keepMenuExpanded) {
-                  setIsSidebarCollapsed((prev) => !prev);
-                }
+              onPointerDown={handleHeaderButtonPointerDown}
+              onPointerUp={clearLongPressTimer}
+              onPointerLeave={clearLongPressTimer}
+              onPointerCancel={clearLongPressTimer}
+              onContextMenu={(ev) => {
+                if (longPressTriggeredRef.current) ev.preventDefault();
               }}
+              onClick={handleHeaderButtonClick}
               aria-expanded={!effectiveSidebarCollapsed}
-              aria-label={effectiveSidebarCollapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
+              aria-pressed={keepMenuExpanded}
+              aria-label={
+                keepMenuExpanded
+                  ? t('header.keepMenuExpanded')
+                  : effectiveSidebarCollapsed
+                    ? t('header.expandSidebar')
+                    : t('header.collapseSidebar')
+              }
               title={
                 effectiveSidebarCollapsed
                   ? undefined
@@ -684,52 +726,27 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
                     ? t('header.keepMenuExpanded')
                     : t('header.collapseSidebar')
               }
-              className={`flex items-center ${
+              className={`w-full flex items-center cursor-pointer select-none ${
                 effectiveSidebarCollapsed
-                  ? 'justify-center p-1.5'
-                  : 'flex-1 min-w-0 justify-between gap-2 px-2.5 py-1.5'
-              } rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
+                  ? 'justify-center px-2 py-2'
+                  : 'justify-between gap-2 px-2.5 py-1.5'
+              } rounded-md text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
                 keepMenuExpanded
-                  ? 'text-slate-400 dark:text-slate-600 opacity-60 cursor-not-allowed'
-                  : 'cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40'
+                  ? 'bg-[#F6821F]/15 text-[#B45309] dark:text-[#F6821F] border-[#F6821F]/40 hover:bg-[#F6821F]/25'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40'
               }`}
             >
-              {!effectiveSidebarCollapsed && <span className="truncate">{t('header.collapseMenuShort')}</span>}
-              {effectiveSidebarCollapsed ? (
-                <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" />
+              {!effectiveSidebarCollapsed && (
+                <span className="truncate">
+                  {keepMenuExpanded ? t('header.pinnedMenuShort') : t('header.collapseMenuShort')}
+                </span>
+              )}
+              {keepMenuExpanded ? (
+                <Pin className="w-4 h-4 shrink-0" />
+              ) : effectiveSidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4 shrink-0" />
               ) : (
                 <PanelLeftClose className="w-4 h-4 shrink-0" />
-              )}
-            </button>
-          </SidebarCollapsedTooltip>
-
-          <SidebarCollapsedTooltip
-            label={keepMenuExpanded ? t('header.keepMenuExpanded') : t('header.autoCollapseMenu')}
-            enabled={effectiveSidebarCollapsed}
-            fullWidth={false}
-          >
-            <button
-              type="button"
-              onClick={toggleKeepMenuExpanded}
-              aria-pressed={keepMenuExpanded}
-              aria-label={keepMenuExpanded ? t('header.keepMenuExpanded') : t('header.autoCollapseMenu')}
-              title={
-                effectiveSidebarCollapsed
-                  ? undefined
-                  : keepMenuExpanded
-                    ? t('header.keepMenuExpanded')
-                    : t('header.autoCollapseMenu')
-              }
-              className={`shrink-0 flex items-center justify-center p-1.5 rounded-md border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6821F]/60 ${
-                keepMenuExpanded
-                  ? 'bg-[#F6821F]/15 text-[#F6821F] border-[#F6821F]/40 hover:bg-[#F6821F]/25'
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/40'
-              }`}
-            >
-              {keepMenuExpanded ? (
-                <Pin className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <PinOff className="w-3.5 h-3.5 shrink-0" />
               )}
             </button>
           </SidebarCollapsedTooltip>
