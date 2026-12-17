@@ -181,7 +181,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
   otpauthUri: string;
   qrSvg: string;
 }> {
-  const issuerName = getPlatformSettings().platformName || 'Secure Identity';
+  const issuerName = getPlatformSettings().platformName || 'Secure Identity Platform';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     label: email,
@@ -206,7 +206,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
 export function verifyTotpToken(secretBase32: string, code: string): boolean {
   const cleanCode = code.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return false;
-  const issuerName = getPlatformSettings().platformName || 'Secure Identity';
+  const issuerName = getPlatformSettings().platformName || 'Secure Identity Platform';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     algorithm: 'SHA1',
