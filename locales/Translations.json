@@ -5711,45 +5711,21 @@
     "es-ES": "Revocar",
     "de-DE": "Widerrufen"
   },
-  "profile.firebaseTitle": {
-    "en-US": "Firebase Account & Cloud Preferences",
-    "pt-BR": "Conta Firebase e Preferências em Nuvem",
-    "fr-FR": "Compte Firebase et préférences cloud",
-    "it-IT": "Account Firebase e preferenze cloud",
-    "es-ES": "Cuenta Firebase y preferencias en la nube",
-    "de-DE": "Firebase-Konto & Cloud-Einstellungen"
+  "profile.consolePrefsTitle": {
+    "en-US": "Console Preferences",
+    "pt-BR": "Preferências do Console",
+    "fr-FR": "Préférences de la console",
+    "it-IT": "Preferenze della console",
+    "es-ES": "Preferencias de la consola",
+    "de-DE": "Konsoleneinstellungen"
   },
-  "profile.disconnectGoogle": {
-    "en-US": "Disconnect Google",
-    "pt-BR": "Desconectar Google",
-    "fr-FR": "Déconnecter Google",
-    "it-IT": "Disconnetti Google",
-    "es-ES": "Desconectar Google",
-    "de-DE": "Google trennen"
-  },
-  "profile.connecting": {
-    "en-US": "Connecting...",
-    "pt-BR": "Conectando...",
-    "fr-FR": "Connexion...",
-    "it-IT": "Connessione...",
-    "es-ES": "Conectando...",
-    "de-DE": "Verbinde..."
-  },
-  "profile.connectGoogle": {
-    "en-US": "Connect with Google",
-    "pt-BR": "Conectar com Google",
-    "fr-FR": "Se connecter avec Google",
-    "it-IT": "Connetti con Google",
-    "es-ES": "Conectar con Google",
-    "de-DE": "Mit Google verbinden"
-  },
-  "profile.googleAccountFallback": {
-    "en-US": "Google Account",
-    "pt-BR": "Conta Google",
-    "fr-FR": "Compte Google",
-    "it-IT": "Account Google",
-    "es-ES": "Cuenta de Google",
-    "de-DE": "Google-Konto"
+  "profile.consolePrefsDesc": {
+    "en-US": "Customize theme, startup section, and sidebar layout stored locally in this browser.",
+    "pt-BR": "Personalize tema, seção inicial e layout lateral armazenados localmente neste navegador.",
+    "fr-FR": "Personnalisez le thème, la section initiale et la disposition latérale enregistrés localement dans ce navigateur.",
+    "it-IT": "Personalizza tema, sezione iniziale e layout laterale salvati localmente in questo browser.",
+    "es-ES": "Personalice el tema, la sección inicial y el diseño lateral guardados localmente en este navegador.",
+    "de-DE": "Passen Sie Design, Startbereich und Seitenleistenlayout lokal in diesem Browser an."
   },
   "profile.consoleTheme": {
     "en-US": "Console theme",
@@ -5760,20 +5736,28 @@
     "de-DE": "Konsolendesign"
   },
   "profile.themeDarkDefault": {
-    "en-US": "Standard dark",
-    "pt-BR": "Escuro padrão",
-    "fr-FR": "Sombre standard",
-    "it-IT": "Scuro standard",
-    "es-ES": "Oscuro estándar",
-    "de-DE": "Standard Dunkel"
+    "en-US": "Dark",
+    "pt-BR": "Escuro",
+    "fr-FR": "Sombre",
+    "it-IT": "Scuro",
+    "es-ES": "Oscuro",
+    "de-DE": "Dunkel"
   },
-  "profile.themeHighContrast": {
-    "en-US": "High contrast",
-    "pt-BR": "Alto contraste",
-    "fr-FR": "Contraste élevé",
-    "it-IT": "Alto contrasto",
-    "es-ES": "Alto contraste",
-    "de-DE": "Hoher Kontrast"
+  "profile.themeLight": {
+    "en-US": "Light",
+    "pt-BR": "Claro",
+    "fr-FR": "Clair",
+    "it-IT": "Chiaro",
+    "es-ES": "Claro",
+    "de-DE": "Hell"
+  },
+  "profile.themeSystemAuto": {
+    "en-US": "System",
+    "pt-BR": "Sistema",
+    "fr-FR": "Système",
+    "it-IT": "Sistema",
+    "es-ES": "Sistema",
+    "de-DE": "System"
   },
   "profile.initialSection": {
     "en-US": "Startup section",
@@ -5791,29 +5775,21 @@
     "es-ES": "Iniciar con menú lateral contraído",
     "de-DE": "Mit eingeklappter Seitenleiste starten"
   },
-  "profile.saving": {
-    "en-US": "Saving...",
-    "pt-BR": "Salvando...",
-    "fr-FR": "Enregistrement...",
-    "it-IT": "Salvataggio...",
-    "es-ES": "Guardando...",
-    "de-DE": "Speichert..."
+  "profile.savePrefs": {
+    "en-US": "Save Preferences",
+    "pt-BR": "Salvar Preferências",
+    "fr-FR": "Enregistrer les préférences",
+    "it-IT": "Salva preferenze",
+    "es-ES": "Guardar preferencias",
+    "de-DE": "Einstellungen speichern"
   },
-  "profile.saveFirestore": {
-    "en-US": "Save to Firestore",
-    "pt-BR": "Salvar no Firestore",
-    "fr-FR": "Enregistrer dans Firestore",
-    "it-IT": "Salva su Firestore",
-    "es-ES": "Guardar en Firestore",
-    "de-DE": "In Firestore speichern"
-  },
-  "profile.connectGoogleHint": {
-    "en-US": "Connect your Google account to sync theme, startup section, and console layout in Cloud Firestore.",
-    "pt-BR": "Conecte sua conta Google para sincronizar tema, seção inicial e layout do console no Cloud Firestore.",
-    "fr-FR": "Connectez votre compte Google pour synchroniser thème, section initiale et disposition de la console dans Cloud Firestore.",
-    "it-IT": "Connetti il tuo account Google per sincronizzare tema, sezione iniziale e layout della console su Cloud Firestore.",
-    "es-ES": "Conecte su cuenta de Google para sincronizar tema, sección inicial y diseño de la consola en Cloud Firestore.",
-    "de-DE": "Verbinden Sie Ihr Google-Konto, um Design, Startbereich und Konsolenlayout in Cloud Firestore zu synchronisieren."
+  "profile.resetPrefs": {
+    "en-US": "Reset Defaults",
+    "pt-BR": "Restaurar Padrão",
+    "fr-FR": "Réinitialiser",
+    "it-IT": "Ripristina predefiniti",
+    "es-ES": "Restablecer",
+    "de-DE": "Zurücksetzen"
   },
   "profile.loading": {
     "en-US": "Loading centralized profile...",
@@ -6015,21 +5991,21 @@
     "es-ES": "Cancelar",
     "de-DE": "Abbrechen"
   },
-  "profile.notifyFirestoreSaved": {
-    "en-US": "Preferences synced to Cloud Firestore.",
-    "pt-BR": "Preferências sincronizadas no Cloud Firestore.",
-    "fr-FR": "Préférences enregistrées et synchronisées dans Cloud Firestore.",
-    "it-IT": "Preferenze salvate e sincronizzate su Cloud Firestore.",
-    "es-ES": "Preferencias guardadas y sincronizadas en Cloud Firestore.",
-    "de-DE": "Einstellungen gespeichert und mit Cloud Firestore synchronisiert."
+  "profile.notifyPrefsSaved": {
+    "en-US": "Console preferences saved locally.",
+    "pt-BR": "Preferências do console salvas localmente.",
+    "fr-FR": "Préférences de la console enregistrées localement.",
+    "it-IT": "Preferenze della console salvate localmente.",
+    "es-ES": "Preferencias de la consola guardadas localmente.",
+    "de-DE": "Konsoleneinstellungen lokal gespeichert."
   },
-  "profile.notifyGoogleConnected": {
-    "en-US": "Google account connected to Firebase.",
-    "pt-BR": "Conta Google conectada ao Firebase.",
-    "fr-FR": "Compte Google connecté à Firebase.",
-    "it-IT": "Account Google connesso a Firebase.",
-    "es-ES": "Cuenta de Google conectada a Firebase.",
-    "de-DE": "Google-Konto mit Firebase verbunden."
+  "profile.notifyPrefsReset": {
+    "en-US": "Console preferences restored to defaults.",
+    "pt-BR": "Preferências do console restauradas para o padrão.",
+    "fr-FR": "Préférences de la console réinitialisées par défaut.",
+    "it-IT": "Preferenze della console ripristinate ai valori predefiniti.",
+    "es-ES": "Preferencias de la consola restablecidas a los valores predeterminados.",
+    "de-DE": "Konsoleneinstellungen auf Standard zurückgesetzt."
   },
   "profile.notifyProfileUpdated": {
     "en-US": "Profile details updated via GraphQL.",
@@ -6127,13 +6103,13 @@
     "es-ES": "Cuenta anonimizada según LGPD/GDPR. Cerrando sesión...",
     "de-DE": "Konto gemäß LGPD/DSGVO anonymisiert. Sitzung wird beendet..."
   },
-  "profile.errFirestoreSave": {
-    "en-US": "Error saving to Firestore.",
-    "pt-BR": "Erro ao salvar no Firestore.",
-    "fr-FR": "Erreur lors de l'enregistrement dans Firestore.",
-    "it-IT": "Errore nel salvataggio su Firestore.",
-    "es-ES": "Error al guardar en Firestore.",
-    "de-DE": "Fehler beim Speichern in Firestore."
+  "profile.errPrefsSave": {
+    "en-US": "Error saving console preferences.",
+    "pt-BR": "Erro ao salvar preferências do console.",
+    "fr-FR": "Erreur lors de l'enregistrement des préférences.",
+    "it-IT": "Errore nel salvataggio delle preferenze.",
+    "es-ES": "Error al guardar preferencias de la consola.",
+    "de-DE": "Fehler beim Speichern der Konsoleneinstellungen."
   },
   "profile.errLoad": {
     "en-US": "Error loading profile.",
@@ -7934,6 +7910,14 @@
     "it-IT": "Esecuzione dell'operazione Google Workspace non riuscita.",
     "es-ES": "Error al ejecutar operación de Google Workspace.",
     "de-DE": "Google Workspace-Vorgang konnte nicht ausgeführt werden."
+  },
+  "workspace.errClientIdMissing": {
+    "en-US": "Google OAuth Client ID is not configured. Set GOOGLE_OAUTH_CLIENT_ID or configure an active Google IdP Client ID.",
+    "pt-BR": "O Client ID OAuth do Google não está configurado. Defina GOOGLE_OAUTH_CLIENT_ID ou configure um Google IdP ativo.",
+    "fr-FR": "L'ID client OAuth Google n'est pas configuré. Définissez GOOGLE_OAUTH_CLIENT_ID ou configurez un IdP Google actif.",
+    "it-IT": "L'ID client OAuth Google non è configurato. Imposta GOOGLE_OAUTH_CLIENT_ID o configura un Google IdP attivo.",
+    "es-ES": "El ID de cliente OAuth de Google no está configurado. Defina GOOGLE_OAUTH_CLIENT_ID o configure un IdP de Google activo.",
+    "de-DE": "Die Google OAuth-Client-ID ist nicht konfiguriert. Setzen Sie GOOGLE_OAUTH_CLIENT_ID oder konfigurieren Sie einen aktiven Google-IdP."
   },
   "calendar.selectCalendar": {
     "en-US": "Select calendar",

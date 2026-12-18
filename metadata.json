@@ -1,7 +1,9 @@
 {
   "name": "Secure Identity Gate",
   "namespace": "br.com.smarttarget.identity.gate",
-  "description": "Plataforma de gerenciamento de identidade, OAuth 2.0, RBAC, 2FA e governanca na borda com GraphQL, SQLite/D1 e conformidade LGPD/GDPR.",
+  "description": "Complete IAM platform for hybrid and multi-cloud environments, supporting OAuth 2.0, OIDC, SAML 2.0, and SCIM. It centralizes identity lifecycle management with RBAC/ABAC, SSO, Adaptive MFA, PAM, and real-time audit logs for GDPR, LGPD, and ISO 27001 compliance.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

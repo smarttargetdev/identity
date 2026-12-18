@@ -574,6 +574,7 @@ export interface PublicPlatformConfig {
   normalizeIdentifiers: boolean;
   systemIdSeparator: IdentifierSeparator;
   clientIdSeparator: IdentifierSeparator;
+  googleOAuthClientId?: string;
 }
 
 export interface PlatformSystemSettings {

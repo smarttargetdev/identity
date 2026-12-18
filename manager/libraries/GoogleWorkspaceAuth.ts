@@ -2,23 +2,18 @@
  * File: GoogleWorkspaceAuth.ts
  * Kind: TypeScript
  * Container: /manager/libraries
- * Summary: Gerenciador unificado de autenticação OAuth 2.0 Google Workspace (Calendar, Gmail, Drive e Forms) via Firebase Auth popup com token exclusivamente em memória.
- * Version: 1.0.0
+ * Summary: Gerenciador unificado de autenticação OAuth 2.0 Google Workspace via Google Identity Services (GIS) com token exclusivamente em memória.
+ * Version: 2.0.0
  * Created: 2026-12-01
- * Modified: 2026-12-01
+ * Modified: 2026-12-17
  * Developer: Osvandir Júnior
  */
 
-import {
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import { auth } from './Firebase';
-
 export const WORKSPACE_SCOPES = [
+  // OpenID profile/email for display label
+  'openid',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
   // Google Calendar
   'https://www.googleapis.com/auth/calendar',
   'https://www.googleapis.com/auth/calendar.acls',
@@ -100,22 +95,59 @@ export const WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/chat.users.spacesettings',
 ] as const;
 
-// In-memory only OAuth access token cache (NEVER persisted to localStorage or sessionStorage)
+export interface GoogleWorkspaceUser {
+  email?: string;
+  displayName?: string;
+  picture?: string;
+}
+
+interface GisTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GisTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+}
+
+interface GoogleIdentityGlobal {
+  accounts?: {
+    oauth2?: {
+      initTokenClient: (config: {
+        client_id: string;
+        scope: string;
+        callback: (response: GisTokenResponse) => void;
+        error_callback?: (error: { type?: string; message?: string }) => void;
+      }) => GisTokenClient;
+      revoke?: (accessToken: string, done?: () => void) => void;
+    };
+  };
+}
+
+declare global {
+  interface Window {
+    google?: GoogleIdentityGlobal;
+  }
+}
+
+const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+
+// In-memory only OAuth access token & user profile cache (NEVER persisted to localStorage or sessionStorage)
 let cachedWorkspaceToken: string | null = null;
+let cachedWorkspaceUser: GoogleWorkspaceUser | null = null;
+let gisLoadPromise: Promise<void> | null = null;
 const tokenListeners = new Set<(token: string | null) => void>();
 
 function notifyTokenChange(token: string | null): void {
   cachedWorkspaceToken = token;
+  if (!token) {
+    cachedWorkspaceUser = null;
+  }
   for (const listener of tokenListeners) {
     listener(token);
   }
 }
-
-onAuthStateChanged(auth, (user) => {
-  if (!user) {
-    notifyTokenChange(null);
-  }
-});
 
 export function subscribeWorkspaceToken(listener: (token: string | null) => void): () => void {
   tokenListeners.add(listener);
@@ -128,39 +160,154 @@ export function getWorkspaceAccessToken(): string | null {
   return cachedWorkspaceToken;
 }
 
+export function getWorkspaceUser(): GoogleWorkspaceUser | null {
+  return cachedWorkspaceUser;
+}
+
 export function clearWorkspaceAccessToken(): void {
   notifyTokenChange(null);
 }
 
-function createWorkspaceProvider(): GoogleAuthProvider {
-  const provider = new GoogleAuthProvider();
-  for (const scope of WORKSPACE_SCOPES) {
-    provider.addScope(scope);
+function loadGoogleIdentityServices(): Promise<void> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.reject(new Error('GIS_UNAVAILABLE_IN_ENV'));
   }
-  provider.setCustomParameters({
-    prompt: 'select_account',
+  if (window.google?.accounts?.oauth2) {
+    return Promise.resolve();
+  }
+  if (gisLoadPromise) {
+    return gisLoadPromise;
+  }
+
+  gisLoadPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_URL}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('GIS_SCRIPT_LOAD_FAILED')), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = GIS_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      gisLoadPromise = null;
+      reject(new Error('GIS_SCRIPT_LOAD_FAILED'));
+    };
+    document.head.appendChild(script);
   });
-  return provider;
+
+  return gisLoadPromise;
+}
+
+function isValidGoogleOAuthClientId(candidate?: string | null): candidate is string {
+  const trimmed = candidate?.trim();
+  if (!trimmed) return false;
+  const upper = trimmed.toUpperCase();
+  if (
+    upper === 'GOOGLE_OAUTH_CLIENT_ID' ||
+    upper === 'VITE_GOOGLE_OAUTH_CLIENT_ID' ||
+    upper === 'YOUR_GOOGLE_OAUTH_CLIENT_ID' ||
+    trimmed === 'google-sandbox-client-id' ||
+    trimmed === 'undefined' ||
+    trimmed === 'null'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+async function resolveGoogleOAuthClientId(): Promise<string> {
+  const envClientId =
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_OAUTH_CLIENT_ID || '';
+  if (isValidGoogleOAuthClientId(envClientId)) return envClientId.trim();
+
+  try {
+    const res = await fetch('/api/public/config');
+    if (res.ok) {
+      const cfg = (await res.json()) as { googleOAuthClientId?: string };
+      if (isValidGoogleOAuthClientId(cfg.googleOAuthClientId)) {
+        return cfg.googleOAuthClientId.trim();
+      }
+    }
+  } catch {
+    // Ignore config fetch failure and fall through to missing client ID error
+  }
+
+  throw new Error('GOOGLE_OAUTH_CLIENT_ID_MISSING');
+}
+
+async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleWorkspaceUser> {
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return {};
+    const profile = (await res.json()) as {
+      email?: string;
+      name?: string;
+      picture?: string;
+    };
+    return {
+      email: profile.email,
+      displayName: profile.name,
+      picture: profile.picture,
+    };
+  } catch {
+    return {};
+  }
 }
 
 export async function signInWithGoogleWorkspace(): Promise<{
-  user: User;
+  user: GoogleWorkspaceUser;
   accessToken: string;
 }> {
-  const provider = createWorkspaceProvider();
-  const result = await signInWithPopup(auth, provider);
-  const credential = GoogleAuthProvider.credentialFromResult(result);
-  const accessToken = credential?.accessToken ?? null;
-  if (!accessToken) {
-    throw new Error('GOOGLE_WORKSPACE_TOKEN_MISSING');
+  const clientId = await resolveGoogleOAuthClientId();
+  await loadGoogleIdentityServices();
+
+  const oauth2 = window.google?.accounts?.oauth2;
+  if (!oauth2) {
+    throw new Error('GIS_SCRIPT_LOAD_FAILED');
   }
+
+  const accessToken = await new Promise<string>((resolve, reject) => {
+    const tokenClient = oauth2.initTokenClient({
+      client_id: clientId,
+      scope: WORKSPACE_SCOPES.join(' '),
+      callback: (response: GisTokenResponse) => {
+        if (response.error) {
+          reject(new Error(response.error_description || response.error));
+          return;
+        }
+        if (!response.access_token) {
+          reject(new Error('GOOGLE_WORKSPACE_TOKEN_MISSING'));
+          return;
+        }
+        resolve(response.access_token);
+      },
+      error_callback: (err) => {
+        reject(new Error(err.message || err.type || 'GOOGLE_WORKSPACE_AUTH_CANCELLED'));
+      },
+    });
+    tokenClient.requestAccessToken({ prompt: 'select_account' });
+  });
+
+  const user = await fetchGoogleUserInfo(accessToken);
+  cachedWorkspaceUser = user;
   notifyTokenChange(accessToken);
-  return { user: result.user, accessToken };
+  return { user, accessToken };
 }
 
 export async function signOutGoogleWorkspace(): Promise<void> {
+  const tokenToRevoke = cachedWorkspaceToken;
   notifyTokenChange(null);
-  await signOut(auth);
+  if (tokenToRevoke && typeof window !== 'undefined' && window.google?.accounts?.oauth2?.revoke) {
+    await new Promise<void>((resolve) => {
+      window.google?.accounts?.oauth2?.revoke?.(tokenToRevoke, () => resolve());
+    });
+  }
 }
 
 export class GoogleWorkspaceAuthError extends Error {

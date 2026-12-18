@@ -334,7 +334,6 @@ async function startServer() {
     'components/GoogleChatView.tsx': 'chat',
     'components/GoogleKeepView.tsx': 'keep',
     'components/ProfileAndCompliance.tsx': 'profile_compliance',
-    'components/FirebaseProvider.tsx': 'profile_compliance',
   };
 
   function computeTranslationKeyContexts(keys: string[]): Record<string, string> {

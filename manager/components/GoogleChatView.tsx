@@ -21,7 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import { useLocale } from '../hooks/UseLocale';
-import { FIREBASE_PROJECT_ID } from '../libraries/Firebase';
 import {
   createGoogleChatSpace,
   deleteGoogleChatMessage,
@@ -55,7 +54,7 @@ export const GoogleChatView: React.FC<GoogleChatViewProps> = ({
   const [newSpaceName, setNewSpaceName] = useState<string | null>(null);
   const [messageDraft, setMessageDraft] = useState('');
 
-  const chatConfigUrl = `https://console.cloud.google.com/apis/api/chat.googleapis.com/hangouts-chat?project=${FIREBASE_PROJECT_ID}`;
+  const chatConfigUrl = 'https://console.cloud.google.com/apis/api/chat.googleapis.com/hangouts-chat';
 
   const loadSpaces = useCallback(async () => {
     setLoadingSpaces(true);

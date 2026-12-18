@@ -22,13 +22,17 @@ import {
   Edit3,
   X,
   SlidersHorizontal,
-  Cloud,
+  Monitor,
 } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
 import { useLocale } from '../hooks/UseLocale';
+import { ThemeMode, useTheme } from '../hooks/UseTheme';
 import { InfoTooltip } from './InfoTooltip';
-import { useFirebase } from './FirebaseProvider';
-import { ConsoleTheme } from '../libraries/Firebase';
+import {
+  loadConsolePreferences,
+  resetConsolePreferences,
+  saveConsolePreferences,
+} from '../libraries/ConsolePreferences';
 import { MfaPreferredMethod, UserStatus, type ComplianceSummary, type IamSystem, type IamUser } from '../domains/Identity';
 import { NavTab } from './DashboardLayout';
 
@@ -157,41 +161,41 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
   // Anonymize Confirmation
   const [confirmAnonModal, setConfirmAnonModal] = useState(false);
 
-  // Firebase Auth & Firestore Console Preferences
-  const {
-    authReady,
-    firebaseUser,
-    consolePref,
-    firebaseBusy,
-    firebaseError,
-    signInWithGoogle,
-    signOutFirebase,
-    saveConsolePreference,
-  } = useFirebase();
-  const [cloudTheme, setCloudTheme] = useState<ConsoleTheme>(ConsoleTheme.DARK);
-  const [cloudDefaultTab, setCloudDefaultTab] = useState<string>(NavTab.OVERVIEW);
-  const [cloudSidebarCollapsed, setCloudSidebarCollapsed] = useState(false);
+  // Local Console Preferences (Theme + Startup Section + Sidebar Layout)
+  const { theme: activeTheme, setTheme: setActiveTheme } = useTheme();
+  const [prefTheme, setPrefTheme] = useState<ThemeMode>(activeTheme);
+  const [prefDefaultTab, setPrefDefaultTab] = useState<NavTab>(() => loadConsolePreferences().defaultTab);
+  const [prefSidebarCollapsed, setPrefSidebarCollapsed] = useState<boolean>(
+    () => loadConsolePreferences().sidebarCollapsed
+  );
 
   useEffect(() => {
-    if (consolePref) {
-      setCloudTheme(consolePref.theme);
-      setCloudDefaultTab(consolePref.defaultTab);
-      setCloudSidebarCollapsed(consolePref.sidebarCollapsed);
-    }
-  }, [consolePref]);
+    setPrefTheme(activeTheme);
+  }, [activeTheme]);
 
-  const handleSaveCloudPreference = async (e: React.FormEvent) => {
+  const handleSaveConsolePreferences = (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await saveConsolePreference({
-        theme: cloudTheme,
-        defaultTab: cloudDefaultTab,
-        sidebarCollapsed: cloudSidebarCollapsed,
+      setActiveTheme(prefTheme);
+      const saved = saveConsolePreferences({
+        defaultTab: prefDefaultTab,
+        sidebarCollapsed: prefSidebarCollapsed,
       });
-      onNotify(t('profile.notifyFirestoreSaved'));
+      setPrefDefaultTab(saved.defaultTab);
+      setPrefSidebarCollapsed(saved.sidebarCollapsed);
+      onNotify(t('profile.notifyPrefsSaved'));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : t('profile.errFirestoreSave'));
+      onNotify(err instanceof Error ? err.message : t('profile.errPrefsSave'));
     }
+  };
+
+  const handleResetConsolePreferences = () => {
+    setActiveTheme(ThemeMode.DARK);
+    const defaults = resetConsolePreferences();
+    setPrefTheme(ThemeMode.DARK);
+    setPrefDefaultTab(defaults.defaultTab);
+    setPrefSidebarCollapsed(defaults.sidebarCollapsed);
+    onNotify(t('profile.notifyPrefsReset'));
   };
 
   const loadProfile = async () => {
@@ -707,112 +711,93 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                 </div>
               </div>
 
-              {/* Firebase Auth & Firestore Console Preferences */}
+              {/* Local Console Preferences */}
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div className="border-b border-slate-800 pb-3 space-y-1">
                   <div className="flex items-center gap-2">
-                    <Cloud className="w-4 h-4 text-[#F6821F]" />
-                    <h2 className="text-sm font-semibold text-white">{t('profile.firebaseTitle')}</h2>
+                    <Monitor className="w-4 h-4 text-[#F6821F]" />
+                    <h2 className="text-sm font-semibold text-white">{t('profile.consolePrefsTitle')}</h2>
                   </div>
-                  {authReady && firebaseUser ? (
-                    <button
-                      type="button"
-                      disabled={firebaseBusy}
-                      onClick={() => void signOutFirebase()}
-                      className="px-2.5 py-1 text-xs border border-slate-700 hover:border-red-500 text-slate-300 hover:text-red-300 rounded disabled:opacity-50"
-                    >
-                      {t('profile.disconnectGoogle')}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!authReady || firebaseBusy}
-                      onClick={() => {
-                        void signInWithGoogle()
-                          .then(() => {
-                            onNotify(t('profile.notifyGoogleConnected'));
-                          })
-                          .catch(() => {});
-                      }}
-                      className="px-3 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded disabled:opacity-50"
-                    >
-                      {firebaseBusy ? t('profile.connecting') : t('profile.connectGoogle')}
-                    </button>
-                  )}
+                  <p className="text-xs text-slate-400">{t('profile.consolePrefsDesc')}</p>
                 </div>
 
-                {firebaseError && (
-                  <div className="p-3 rounded bg-red-950/40 border border-red-800/60 text-xs text-red-200">
-                    {firebaseError}
-                  </div>
-                )}
-
-                {firebaseUser ? (
-                  <form onSubmit={handleSaveCloudPreference} className="space-y-4">
-                    <div className="text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#090D16] border border-slate-800 rounded">
-                      <span>{firebaseUser.displayName || t('profile.googleAccountFallback')}</span>
-                      <span className="font-mono text-slate-400">{firebaseUser.email}</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-slate-300 mb-1">{t('profile.consoleTheme')}</label>
-                        <select
-                          value={cloudTheme}
-                          onChange={(e) =>
-                            setCloudTheme(
-                              e.target.value === ConsoleTheme.CONTRAST ? ConsoleTheme.CONTRAST : ConsoleTheme.DARK
-                            )
-                          }
-                          className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
-                        >
-                          <option value={ConsoleTheme.DARK}>{t('profile.themeDarkDefault')}</option>
-                          <option value={ConsoleTheme.CONTRAST}>{t('profile.themeHighContrast')}</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs text-slate-300 mb-1">{t('profile.initialSection')}</label>
-                        <select
-                          value={cloudDefaultTab}
-                          onChange={(e) => setCloudDefaultTab(e.target.value)}
-                          className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
-                        >
-                          <option value={NavTab.OVERVIEW}>{t('nav.overview')}</option>
-                          <option value={NavTab.SYSTEMS}>{t('nav.sub.systems')}</option>
-                          <option value={NavTab.USERS}>{t('nav.sub.users')}</option>
-                          <option value={NavTab.DEVICES}>{t('nav.sub.devices')}</option>
-                          <option value={NavTab.SERVICES}>{t('nav.sub.services')}</option>
-                          <option value={NavTab.RBAC}>{t('nav.rbac')}</option>
-                          <option value={NavTab.PKI}>{t('nav.pki')}</option>
-                          <option value={NavTab.AUDIT_LOGS}>{t('nav.auditLogs')}</option>
-                          <option value={NavTab.PROFILE}>{t('nav.profile')}</option>
-                          <option value={NavTab.COMPLIANCE}>{t('nav.compliance')}</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={cloudSidebarCollapsed}
-                          onChange={(e) => setCloudSidebarCollapsed(e.target.checked)}
-                          className="rounded border-slate-600 bg-[#090D16] text-[#F6821F] focus:ring-[#F6821F]"
-                        />
-                        <span>{t('profile.startCollapsed')}</span>
+                <form onSubmit={handleSaveConsolePreferences} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="pref-theme" className="block text-xs text-slate-300 mb-1">
+                        {t('profile.consoleTheme')}
                       </label>
+                      <select
+                        id="pref-theme"
+                        value={prefTheme}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPrefTheme(
+                            val === ThemeMode.LIGHT
+                              ? ThemeMode.LIGHT
+                              : val === ThemeMode.SYSTEM
+                                ? ThemeMode.SYSTEM
+                                : ThemeMode.DARK
+                          );
+                        }}
+                        className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
+                      >
+                        <option value={ThemeMode.DARK}>{t('profile.themeDarkDefault')}</option>
+                        <option value={ThemeMode.LIGHT}>{t('profile.themeLight')}</option>
+                        <option value={ThemeMode.SYSTEM}>{t('profile.themeSystemAuto')}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="pref-default-tab" className="block text-xs text-slate-300 mb-1">
+                        {t('profile.initialSection')}
+                      </label>
+                      <select
+                        id="pref-default-tab"
+                        value={prefDefaultTab}
+                        onChange={(e) => setPrefDefaultTab(e.target.value as NavTab)}
+                        className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
+                      >
+                        <option value={NavTab.OVERVIEW}>{t('nav.overview')}</option>
+                        <option value={NavTab.SYSTEMS}>{t('nav.sub.systems')}</option>
+                        <option value={NavTab.USERS}>{t('nav.sub.users')}</option>
+                        <option value={NavTab.DEVICES}>{t('nav.sub.devices')}</option>
+                        <option value={NavTab.SERVICES}>{t('nav.sub.services')}</option>
+                        <option value={NavTab.RBAC}>{t('nav.rbac')}</option>
+                        <option value={NavTab.PKI}>{t('nav.pki')}</option>
+                        <option value={NavTab.AUDIT_LOGS}>{t('nav.auditLogs')}</option>
+                        <option value={NavTab.PROFILE}>{t('nav.profile')}</option>
+                        <option value={NavTab.COMPLIANCE}>{t('nav.compliance')}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={prefSidebarCollapsed}
+                        onChange={(e) => setPrefSidebarCollapsed(e.target.checked)}
+                        className="rounded border-slate-600 bg-[#090D16] text-[#F6821F] focus:ring-[#F6821F]"
+                      />
+                      <span>{t('profile.startCollapsed')}</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetConsolePreferences}
+                        className="px-3 py-1.5 text-xs border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white rounded"
+                      >
+                        {t('profile.resetPrefs')}
+                      </button>
                       <button
                         type="submit"
-                        disabled={firebaseBusy}
-                        className="px-3.5 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded disabled:opacity-50"
+                        className="px-3.5 py-1.5 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] text-slate-950 rounded"
                       >
-                        {firebaseBusy ? t('profile.saving') : t('profile.saveFirestore')}
+                        {t('profile.savePrefs')}
                       </button>
                     </div>
-                  </form>
-                ) : (
-                  <p className="text-xs text-slate-400">{t('profile.connectGoogleHint')}</p>
-                )}
+                  </div>
+                </form>
               </div>
             </div>
           </div>

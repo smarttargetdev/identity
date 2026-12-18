@@ -33,6 +33,7 @@ import {
   ToastVariant,
 } from './components/DashboardLayout';
 import { subscribeDiagnostics } from './libraries/GraphqlClient';
+import { loadConsolePreferences } from './libraries/ConsolePreferences';
 import { HealthAlertLevel, playHealthAlertSound, unlockHealthAlertAudio } from './libraries/HealthAlertAudio';
 import { useLocale } from './hooks/UseLocale';
 import { useSessionExpiration } from './hooks/UseSessionExpiration';
@@ -183,7 +184,7 @@ export default function Application() {
     }
   });
 
-  const [activeTab, setActiveTab] = useState<NavTab>(NavTab.OVERVIEW);
+  const [activeTab, setActiveTab] = useState<NavTab>(() => loadConsolePreferences().defaultTab);
   const [overviewMenuExpanded, setOverviewMenuExpanded] = useState(true);
   const [identitiesMenuExpanded, setIdentitiesMenuExpanded] = useState(true);
   const [settingsMenuExpanded, setSettingsMenuExpanded] = useState(true);
@@ -296,7 +297,12 @@ export default function Application() {
       nextSession.user.roles.includes('super_admin') ||
       nextSession.user.permissions.includes('iam:users:read') ||
       nextSession.user.permissions.includes('iam:audit:read');
-    setActiveTab(hasAdmin ? NavTab.OVERVIEW : NavTab.PROFILE);
+    const preferredTab = loadConsolePreferences().defaultTab;
+    if (hasAdmin) {
+      setActiveTab(preferredTab);
+    } else {
+      setActiveTab(preferredTab === NavTab.COMPLIANCE ? NavTab.COMPLIANCE : NavTab.PROFILE);
+    }
   };
 
   const isTokenPortalRoute =

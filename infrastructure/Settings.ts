@@ -543,6 +543,41 @@ export function resetPlatformSettings(updatedBy: string): PlatformSettings {
   return synced;
 }
 
+function isValidGoogleOAuthClientId(candidate?: string | null): candidate is string {
+  const trimmed = candidate?.trim();
+  if (!trimmed) return false;
+  const upper = trimmed.toUpperCase();
+  if (
+    upper === 'GOOGLE_OAUTH_CLIENT_ID' ||
+    upper === 'VITE_GOOGLE_OAUTH_CLIENT_ID' ||
+    upper === 'YOUR_GOOGLE_OAUTH_CLIENT_ID' ||
+    trimmed === 'google-sandbox-client-id' ||
+    trimmed === 'undefined' ||
+    trimmed === 'null'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function resolveGoogleOAuthClientId(): string {
+  const fromEnv = process.env.GOOGLE_OAUTH_CLIENT_ID;
+  if (isValidGoogleOAuthClientId(fromEnv)) return fromEnv.trim();
+  try {
+    const row = mainDb
+      .prepare(
+        "SELECT client_id, simulation_mode, enabled FROM identity_providers WHERE provider_type = 'google' LIMIT 1"
+      )
+      .get() as { client_id?: string; simulation_mode?: number; enabled?: number } | undefined;
+    if (row && row.enabled === 1 && row.simulation_mode === 0 && isValidGoogleOAuthClientId(row.client_id)) {
+      return row.client_id.trim();
+    }
+  } catch {
+    // Ignore DB lookup errors before schema init
+  }
+  return '';
+}
+
 export function getPublicPlatformConfig() {
   const s = getPlatformSettings();
   return {
@@ -574,6 +609,7 @@ export function getPublicPlatformConfig() {
     normalizeIdentifiers: s.normalizeIdentifiers,
     systemIdSeparator: s.systemIdSeparator,
     clientIdSeparator: s.clientIdSeparator,
+    googleOAuthClientId: resolveGoogleOAuthClientId(),
   };
 }
 

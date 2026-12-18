@@ -11,7 +11,6 @@
 
 import {createRoot} from 'react-dom/client';
 import Application from './Application.tsx';
-import {FirebaseErrorBoundary, FirebaseProvider} from './components/FirebaseProvider.tsx';
 import {initLocale} from './hooks/UseLocale.ts';
 import {initTheme} from './hooks/UseTheme.ts';
 import './Index.css';
@@ -19,10 +18,4 @@ import './Index.css';
 initTheme();
 initLocale();
 
-createRoot(document.getElementById('root')!).render(
-  <FirebaseErrorBoundary>
-    <FirebaseProvider>
-      <Application />
-    </FirebaseProvider>
-  </FirebaseErrorBoundary>
-);
+createRoot(document.getElementById('root')!).render(<Application />);

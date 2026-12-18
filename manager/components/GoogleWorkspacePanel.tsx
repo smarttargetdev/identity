@@ -28,11 +28,12 @@ import { useLocale } from '../hooks/UseLocale';
 import {
   clearWorkspaceAccessToken,
   getWorkspaceAccessToken,
+  getWorkspaceUser,
   signInWithGoogleWorkspace,
   signOutGoogleWorkspace,
   subscribeWorkspaceToken,
+  type GoogleWorkspaceUser,
 } from '../libraries/GoogleWorkspaceAuth';
-import { useFirebase } from './FirebaseProvider';
 import { GoogleCalendarView } from './GoogleCalendarView';
 import { GoogleChatView } from './GoogleChatView';
 import { GoogleContactsView } from './GoogleContactsView';
@@ -69,8 +70,10 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
   onNotify,
 }) => {
   const { t } = useLocale();
-  const { firebaseUser } = useFirebase();
   const [accessToken, setAccessToken] = useState<string | null>(() => getWorkspaceAccessToken());
+  const [workspaceUser, setWorkspaceUser] = useState<GoogleWorkspaceUser | null>(() =>
+    getWorkspaceUser()
+  );
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [confirmRequest, setConfirmRequest] = useState<WorkspaceConfirmRequest | null>(null);
@@ -78,8 +81,10 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
 
   useEffect(() => {
     setAccessToken(getWorkspaceAccessToken());
+    setWorkspaceUser(getWorkspaceUser());
     return subscribeWorkspaceToken((nextToken) => {
       setAccessToken(nextToken);
+      setWorkspaceUser(nextToken ? getWorkspaceUser() : null);
     });
   }, []);
 
@@ -88,6 +93,7 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
     setAuthError(null);
     try {
       const result = await signInWithGoogleWorkspace();
+      setWorkspaceUser(result.user);
       setAccessToken(result.accessToken);
       onNotify(
         t('workspace.notifySignedIn', {
@@ -95,12 +101,15 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
         })
       );
     } catch (err) {
+      const code = err instanceof Error ? err.message : '';
       const msg =
-        err instanceof Error && err.message === 'GOOGLE_WORKSPACE_TOKEN_MISSING'
+        code === 'GOOGLE_WORKSPACE_TOKEN_MISSING'
           ? t('workspace.errTokenMissing')
-          : err instanceof Error
-            ? err.message
-            : t('workspace.errSignIn');
+          : code === 'GOOGLE_OAUTH_CLIENT_ID_MISSING'
+            ? t('workspace.errClientIdMissing')
+            : err instanceof Error
+              ? err.message
+              : t('workspace.errSignIn');
       setAuthError(msg);
     } finally {
       setAuthBusy(false);
@@ -169,7 +178,7 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-950/50 border border-emerald-800/60 text-xs text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate max-w-[220px]">
-                    {firebaseUser?.email || firebaseUser?.displayName || t('workspace.connected')}
+                    {workspaceUser?.email || workspaceUser?.displayName || t('workspace.connected')}
                   </span>
                 </div>
                 <button
@@ -253,7 +262,7 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
               {t('workspace.authGateTitle')}
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              {firebaseUser ? t('workspace.authGateReauthBody') : t('workspace.authGateBody')}
+              {t('workspace.authGateBody')}
             </p>
           </div>
           <GoogleSignInButton onClick={() => void handleSignIn()} loading={authBusy} />

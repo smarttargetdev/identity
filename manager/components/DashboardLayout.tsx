@@ -9,7 +9,7 @@
  * Developer: Osvandir Júnior
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -28,6 +28,7 @@ import {
 } from './SidebarMenu';
 import { VersionBadge } from './VersionBadge';
 import { useLocale } from '../hooks/UseLocale';
+import { loadConsolePreferences, subscribeConsolePreferences } from '../libraries/ConsolePreferences';
 import type { SystemHealthState } from '../hooks/UseSystemHealth';
 import {
   IdentitySubTab,
@@ -112,7 +113,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   children,
 }) => {
   const { t } = useLocale();
-  const [isExpandedView, setIsExpandedView] = useState(false);
+  const [isExpandedView, setIsExpandedView] = useState<boolean>(
+    () => loadConsolePreferences().sidebarCollapsed
+  );
+
+  useEffect(() => {
+    return subscribeConsolePreferences((prefs) => {
+      setIsExpandedView(prefs.sidebarCollapsed);
+    });
+  }, []);
 
   const breadcrumb = useMemo(() => {
     const overviewSub = OVERVIEW_SUBMENUS.find((s) => s.navTab === activeTab);
