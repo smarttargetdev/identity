@@ -123,6 +123,18 @@ function toWorkspaceServiceTab(tab: NavTab): WorkspaceServiceTab {
       return WorkspaceServiceTab.GMAIL;
     case NavTab.FORMS:
       return WorkspaceServiceTab.FORMS;
+    case NavTab.CONTACTS:
+      return WorkspaceServiceTab.CONTACTS;
+    case NavTab.PICKER:
+      return WorkspaceServiceTab.PICKER;
+    case NavTab.SHEETS:
+      return WorkspaceServiceTab.SHEETS;
+    case NavTab.TASKS:
+      return WorkspaceServiceTab.TASKS;
+    case NavTab.CHAT:
+      return WorkspaceServiceTab.CHAT;
+    case NavTab.KEEP:
+      return WorkspaceServiceTab.KEEP;
     default:
       return WorkspaceServiceTab.CALENDAR;
   }
@@ -134,6 +146,18 @@ function fromWorkspaceServiceTab(svc: WorkspaceServiceTab): NavTab {
       return NavTab.GMAIL;
     case WorkspaceServiceTab.FORMS:
       return NavTab.FORMS;
+    case WorkspaceServiceTab.CONTACTS:
+      return NavTab.CONTACTS;
+    case WorkspaceServiceTab.PICKER:
+      return NavTab.PICKER;
+    case WorkspaceServiceTab.SHEETS:
+      return NavTab.SHEETS;
+    case WorkspaceServiceTab.TASKS:
+      return NavTab.TASKS;
+    case WorkspaceServiceTab.CHAT:
+      return NavTab.CHAT;
+    case WorkspaceServiceTab.KEEP:
+      return NavTab.KEEP;
     default:
       return NavTab.CALENDAR;
   }
@@ -485,7 +509,13 @@ export default function Application() {
           {resolvedActiveTab === NavTab.GET_TOKEN && <TokenGate standalone={false} onNotify={notify} />}
           {(resolvedActiveTab === NavTab.CALENDAR ||
             resolvedActiveTab === NavTab.GMAIL ||
-            resolvedActiveTab === NavTab.FORMS) && (
+            resolvedActiveTab === NavTab.FORMS ||
+            resolvedActiveTab === NavTab.CONTACTS ||
+            resolvedActiveTab === NavTab.PICKER ||
+            resolvedActiveTab === NavTab.SHEETS ||
+            resolvedActiveTab === NavTab.TASKS ||
+            resolvedActiveTab === NavTab.CHAT ||
+            resolvedActiveTab === NavTab.KEEP) && (
             <GoogleWorkspacePanel
               activeService={toWorkspaceServiceTab(resolvedActiveTab)}
               onSelectService={(svc) => setActiveTab(fromWorkspaceServiceTab(svc))}

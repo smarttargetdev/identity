@@ -307,8 +307,13 @@ async function startServer() {
     'components/settings/CloudflareStorageBindingsConfig.tsx': 'settings_infra',
     'components/settings/DeployBundleConfig.tsx': 'settings_infra',
     'components/settings/SettingsAuthSection.tsx': 'settings_auth',
+    'components/settings/TokensSessionConfig.tsx': 'settings_auth',
+    'components/settings/SecurityPoliciesConfig.tsx': 'settings_auth',
     'components/settings/SettingsEdgeSection.tsx': 'settings_edge',
+    'components/settings/EdgeAuditConfig.tsx': 'settings_edge',
+    'components/settings/HealthAlertSoundConfig.tsx': 'settings_edge',
     'components/settings/SettingsComplianceSection.tsx': 'settings_compliance',
+    'components/settings/ComplianceLgpdConfig.tsx': 'settings_compliance',
     'components/settings/SettingsErrorsSection.tsx': 'settings_errors',
     'components/DetailedErrorLog.tsx': 'settings_errors',
     'components/settings/SettingsTranslationsSection.tsx': 'settings_translations',
@@ -322,6 +327,12 @@ async function startServer() {
     'components/GoogleCalendarView.tsx': 'calendar',
     'components/GoogleGmailView.tsx': 'gmail',
     'components/GoogleFormsView.tsx': 'forms',
+    'components/GoogleContactsView.tsx': 'contacts',
+    'components/GooglePickerView.tsx': 'picker',
+    'components/GoogleSheetsView.tsx': 'sheets',
+    'components/GoogleTasksView.tsx': 'tasks',
+    'components/GoogleChatView.tsx': 'chat',
+    'components/GoogleKeepView.tsx': 'keep',
     'components/ProfileAndCompliance.tsx': 'profile_compliance',
     'components/FirebaseProvider.tsx': 'profile_compliance',
   };
@@ -395,6 +406,7 @@ async function startServer() {
     return runWithDbScope(jwt.dbScope, () => {
       const body = (req.body || {}) as {
         updates?: Array<{ key?: unknown; locale?: unknown; value?: unknown }>;
+        removals?: Array<{ key?: unknown; locale?: unknown }>;
         entries?: Record<string, Record<string, unknown>>;
         translations?: Record<string, Record<string, unknown>>;
       };
@@ -405,18 +417,39 @@ async function startServer() {
       const touchedLocales = new Set<string>();
       let updatedCount = 0;
 
-      if (Array.isArray(body.updates)) {
-        for (const item of body.updates) {
-          const key = typeof item?.key === 'string' ? item.key.trim() : '';
-          const locale = typeof item?.locale === 'string' ? item.locale.trim() : '';
-          const value = typeof item?.value === 'string' ? item.value : null;
-          if (!key || !validKeySet.has(key) || !validLocaleSet.has(locale) || value === null) {
-            continue;
+      if (Array.isArray(body.updates) || Array.isArray(body.removals)) {
+        if (Array.isArray(body.updates)) {
+          for (const item of body.updates) {
+            const key = typeof item?.key === 'string' ? item.key.trim() : '';
+            const locale = typeof item?.locale === 'string' ? item.locale.trim() : '';
+            const value = typeof item?.value === 'string' ? item.value : null;
+            if (!key || !validKeySet.has(key) || !validLocaleSet.has(locale) || value === null) {
+              continue;
+            }
+            if (entries[key][locale] !== value) {
+              entries[key][locale] = value;
+              touchedLocales.add(locale);
+              updatedCount += 1;
+            }
           }
-          if (entries[key][locale] !== value) {
-            entries[key][locale] = value;
-            touchedLocales.add(locale);
-            updatedCount += 1;
+        }
+        if (Array.isArray(body.removals)) {
+          for (const item of body.removals) {
+            const key = typeof item?.key === 'string' ? item.key.trim() : '';
+            const locale = typeof item?.locale === 'string' ? item.locale.trim() : '';
+            if (
+              !key ||
+              !validKeySet.has(key) ||
+              !validLocaleSet.has(locale) ||
+              locale === PRIMARY_I18N_LOCALE
+            ) {
+              continue;
+            }
+            if (Object.prototype.hasOwnProperty.call(entries[key], locale) && Object.keys(entries[key]).length > 1) {
+              delete entries[key][locale];
+              touchedLocales.add(locale);
+              updatedCount += 1;
+            }
           }
         }
       } else if (body.entries && typeof body.entries === 'object') {

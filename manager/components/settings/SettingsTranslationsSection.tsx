@@ -36,6 +36,12 @@ import {
   isValidLocale,
   type I18nKey,
 } from '../../libraries/I18n';
+import {
+  addLanguageRowToKey,
+  changeLanguageRowLocale,
+  computeTranslationDiff,
+  removeLanguageRowFromKey,
+} from '../../libraries/TranslationsEditorLogic';
 import { TranslationKeyGroup } from './TranslationKeyGroup';
 
 interface SettingsTranslationsSectionProps {
@@ -82,6 +88,12 @@ const CONTEXT_ORDER: readonly string[] = [
   'calendar',
   'gmail',
   'forms',
+  'contacts',
+  'picker',
+  'sheets',
+  'tasks',
+  'chat',
+  'keep',
   'profile_compliance',
 ];
 
@@ -114,6 +126,12 @@ const CONTEXT_LABEL_KEYS: Record<string, I18nKey> = {
   calendar: 'translations.ctx.calendar',
   gmail: 'translations.ctx.gmail',
   forms: 'translations.ctx.forms',
+  contacts: 'translations.ctx.contacts',
+  picker: 'translations.ctx.picker',
+  sheets: 'translations.ctx.sheets',
+  tasks: 'translations.ctx.tasks',
+  chat: 'translations.ctx.chat',
+  keep: 'translations.ctx.keep',
   profile_compliance: 'translations.ctx.profileCompliance',
 };
 
@@ -175,7 +193,10 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
   const [draftDicts, setDraftDicts] = useState<Record<AppLocale, Record<string, string>>>(() =>
     cloneDictionaries(getAllRuntimeDictionaries())
   );
-  const [keyLocales, setKeyLocales] = useState<Record<string, AppLocale[]>>(() =>
+  const [savedKeyLocales, setSavedKeyLocales] = useState<Record<string, AppLocale[]>>(() =>
+    getAllRuntimeKeyLocales()
+  );
+  const [draftKeyLocales, setDraftKeyLocales] = useState<Record<string, AppLocale[]>>(() =>
     getAllRuntimeKeyLocales()
   );
   const [orderedKeys, setOrderedKeys] = useState<string[]>(() =>
@@ -205,7 +226,8 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         const parsed = entriesToDictionaries(data.entries);
         setSavedDicts(parsed.dicts);
         setDraftDicts(cloneDictionaries(parsed.dicts));
-        setKeyLocales(parsed.keyLocales);
+        setSavedKeyLocales(parsed.keyLocales);
+        setDraftKeyLocales(parsed.keyLocales);
         setOrderedKeys(parsed.orderedKeys);
         applyRuntimeEntries(data.entries);
       } else {
@@ -220,7 +242,8 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         }
         setSavedDicts(nextSaved);
         setDraftDicts(cloneDictionaries(nextSaved));
-        setKeyLocales(nextKeyLocales);
+        setSavedKeyLocales(nextKeyLocales);
+        setDraftKeyLocales(nextKeyLocales);
         setOrderedKeys(keys);
         applyRuntimeTranslations(nextSaved);
       }
@@ -284,14 +307,14 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
       if (!q) return true;
       if (key.toLowerCase().includes(q)) return true;
       if (getContextLabel(resolveContextId(key)).toLowerCase().includes(q)) return true;
-      const locs = keyLocales[key] || SUPPORTED_LOCALES;
+      const locs = draftKeyLocales[key] || SUPPORTED_LOCALES;
       for (const loc of locs) {
         const val = draftDicts[loc]?.[key] ?? '';
         if (val.toLowerCase().includes(q)) return true;
       }
       return false;
     });
-  }, [allKeys, draftDicts, getContextLabel, keyLocales, resolveContextId, searchQuery, selectedContext]);
+  }, [allKeys, draftDicts, draftKeyLocales, getContextLabel, resolveContextId, searchQuery, selectedContext]);
 
   const groupedSections = useMemo(() => {
     const groups = new Map<string, string[]>();
@@ -318,9 +341,15 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
       const keys = groups.get(contextId) || [];
       let dirtyCount = 0;
       for (const key of keys) {
-        const locs = keyLocales[key] || SUPPORTED_LOCALES;
-        for (const loc of locs) {
-          if ((draftDicts[loc]?.[key] ?? '') !== (savedDicts[loc]?.[key] ?? '')) {
+        const sLocs = savedKeyLocales[key] || [...SUPPORTED_LOCALES];
+        const dLocs = draftKeyLocales[key] || sLocs;
+        for (const loc of dLocs) {
+          if (!sLocs.includes(loc) || (draftDicts[loc]?.[key] ?? '') !== (savedDicts[loc]?.[key] ?? '')) {
+            dirtyCount += 1;
+          }
+        }
+        for (const loc of sLocs) {
+          if (loc !== PRIMARY_LOCALE && !dLocs.includes(loc)) {
             dirtyCount += 1;
           }
         }
@@ -332,24 +361,23 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         dirtyCount,
       };
     });
-  }, [draftDicts, filteredKeys, getContextLabel, keyLocales, resolveContextId, savedDicts]);
+  }, [draftDicts, draftKeyLocales, filteredKeys, getContextLabel, resolveContextId, savedDicts, savedKeyLocales]);
 
   const isAutoExpanded = Boolean(searchQuery.trim()) || selectedContext !== 'all';
 
-  const dirtyUpdates = useMemo(() => {
-    const updates: Array<{ key: string; locale: AppLocale; value: string }> = [];
-    for (const key of allKeys) {
-      const locs = keyLocales[key] || SUPPORTED_LOCALES;
-      for (const loc of locs) {
-        const savedVal = savedDicts[loc]?.[key] ?? '';
-        const draftVal = draftDicts[loc]?.[key] ?? '';
-        if (draftVal !== savedVal) {
-          updates.push({ key, locale: loc, value: draftVal });
-        }
-      }
-    }
-    return updates;
-  }, [allKeys, draftDicts, keyLocales, savedDicts]);
+  const diffPayload = useMemo(
+    () =>
+      computeTranslationDiff({
+        allKeys,
+        savedKeyLocales,
+        draftKeyLocales,
+        savedDicts,
+        draftDicts,
+      }),
+    [allKeys, draftDicts, draftKeyLocales, savedDicts, savedKeyLocales]
+  );
+
+  const totalDirtyChanges = diffPayload.updates.length + diffPayload.removals.length;
 
   const handlePhraseChange = (key: string, loc: AppLocale, value: string) => {
     setDraftDicts((prev) => ({
@@ -361,8 +389,41 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
     }));
   };
 
+  const handleAddLanguageRow = (key: string) => {
+    const current = draftKeyLocales[key] || savedKeyLocales[key] || [...SUPPORTED_LOCALES];
+    const { nextRowLocales, nextDraftDicts } = addLanguageRowToKey(current, key, draftDicts);
+    setDraftKeyLocales((prev) => ({ ...prev, [key]: nextRowLocales }));
+    setDraftDicts(nextDraftDicts);
+  };
+
+  const handleChangeRowLocale = (key: string, oldLoc: AppLocale, newLoc: AppLocale) => {
+    const current = draftKeyLocales[key] || savedKeyLocales[key] || [...SUPPORTED_LOCALES];
+    const { nextRowLocales, nextDraftDicts } = changeLanguageRowLocale(
+      current,
+      key,
+      oldLoc,
+      newLoc,
+      draftDicts
+    );
+    setDraftKeyLocales((prev) => ({ ...prev, [key]: nextRowLocales }));
+    setDraftDicts(nextDraftDicts);
+  };
+
+  const handleRemoveLanguageRow = (key: string, loc: AppLocale) => {
+    const current = draftKeyLocales[key] || savedKeyLocales[key] || [...SUPPORTED_LOCALES];
+    const { nextRowLocales, nextDraftDicts } = removeLanguageRowFromKey(
+      current,
+      key,
+      loc,
+      draftDicts
+    );
+    setDraftKeyLocales((prev) => ({ ...prev, [key]: nextRowLocales }));
+    setDraftDicts(nextDraftDicts);
+  };
+
   const handleDiscard = () => {
     setDraftDicts(cloneDictionaries(savedDicts));
+    setDraftKeyLocales(savedKeyLocales);
   };
 
   const toggleGroup = (contextId: string) => {
@@ -386,7 +447,7 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
   };
 
   const handleSave = async () => {
-    if (dirtyUpdates.length === 0) {
+    if (totalDirtyChanges === 0) {
       onNotify(t('translations.notifyNoChanges'));
       return;
     }
@@ -398,7 +459,10 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ updates: dirtyUpdates }),
+        body: JSON.stringify({
+          updates: diffPayload.updates,
+          removals: diffPayload.removals,
+        }),
       });
       const data = (await res.json()) as I18nApiResponse;
       if (!res.ok || (!data.entries && !data.translations)) {
@@ -411,7 +475,8 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         const parsed = entriesToDictionaries(data.entries);
         setSavedDicts(parsed.dicts);
         setDraftDicts(cloneDictionaries(parsed.dicts));
-        setKeyLocales(parsed.keyLocales);
+        setSavedKeyLocales(parsed.keyLocales);
+        setDraftKeyLocales(parsed.keyLocales);
         setOrderedKeys(parsed.orderedKeys);
         applyRuntimeEntries(data.entries);
       } else {
@@ -420,7 +485,7 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         setDraftDicts(cloneDictionaries(nextSaved));
         applyRuntimeTranslations(nextSaved);
       }
-      onNotify(t('translations.notifySaved', { count: data.updatedCount ?? dirtyUpdates.length }));
+      onNotify(t('translations.notifySaved', { count: data.updatedCount ?? totalDirtyChanges }));
     } catch (err) {
       onNotify(err instanceof Error ? err.message : t('translations.errSave'));
     } finally {
@@ -448,10 +513,10 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {dirtyUpdates.length > 0 && (
+            {totalDirtyChanges > 0 && (
               <>
                 <span className="px-2.5 py-1 text-[11px] font-mono tabular-nums rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  {t('translations.modifiedCount', { count: dirtyUpdates.length })}
+                  {t('translations.modifiedCount', { count: totalDirtyChanges })}
                 </span>
                 <button
                   type="button"
@@ -478,7 +543,7 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
             <button
               type="button"
               onClick={() => void handleSave()}
-              disabled={loading || saving || dirtyUpdates.length === 0}
+              disabled={loading || saving || totalDirtyChanges === 0}
               className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 rounded-md transition-colors cursor-pointer"
             >
               <Save className={`w-3.5 h-3.5 ${saving ? 'animate-pulse' : ''}`} />
@@ -624,10 +689,14 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
                           <TranslationKeyGroup
                             key={key}
                             translationKey={key}
-                            rowLocales={keyLocales[key] || [...SUPPORTED_LOCALES]}
+                            rowLocales={draftKeyLocales[key] || savedKeyLocales[key] || [...SUPPORTED_LOCALES]}
+                            savedRowLocales={savedKeyLocales[key] || [...SUPPORTED_LOCALES]}
                             draftDicts={draftDicts}
                             savedDicts={savedDicts}
                             onChangePhrase={handlePhraseChange}
+                            onAddLanguageRow={handleAddLanguageRow}
+                            onChangeRowLocale={handleChangeRowLocale}
+                            onRemoveLanguageRow={handleRemoveLanguageRow}
                           />
                         ))}
                       </tbody>

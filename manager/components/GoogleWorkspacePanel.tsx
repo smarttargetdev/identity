@@ -10,7 +10,20 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, CheckCircle2, ClipboardList, Lock, LogOut, Mail } from 'lucide-react';
+import {
+  CalendarDays,
+  CheckCircle2,
+  ClipboardList,
+  Contact,
+  FileSpreadsheet,
+  FolderOpen,
+  ListTodo,
+  Lock,
+  LogOut,
+  Mail,
+  MessageSquare,
+  StickyNote,
+} from 'lucide-react';
 import { useLocale } from '../hooks/UseLocale';
 import {
   clearWorkspaceAccessToken,
@@ -21,15 +34,27 @@ import {
 } from '../libraries/GoogleWorkspaceAuth';
 import { useFirebase } from './FirebaseProvider';
 import { GoogleCalendarView } from './GoogleCalendarView';
+import { GoogleChatView } from './GoogleChatView';
+import { GoogleContactsView } from './GoogleContactsView';
 import { GoogleFormsView } from './GoogleFormsView';
 import { GoogleGmailView } from './GoogleGmailView';
+import { GoogleKeepView } from './GoogleKeepView';
+import { GooglePickerView } from './GooglePickerView';
+import { GoogleSheetsView } from './GoogleSheetsView';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { GoogleTasksView } from './GoogleTasksView';
 import { WorkspaceConfirmModal, type WorkspaceConfirmRequest } from './WorkspaceConfirmModal';
 
 export enum WorkspaceServiceTab {
   CALENDAR = 'calendar',
   GMAIL = 'gmail',
   FORMS = 'forms',
+  CONTACTS = 'contacts',
+  PICKER = 'picker',
+  SHEETS = 'sheets',
+  TASKS = 'tasks',
+  CHAT = 'chat',
+  KEEP = 'keep',
 }
 
 interface GoogleWorkspacePanelProps {
@@ -118,6 +143,12 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
     { id: WorkspaceServiceTab.CALENDAR, label: t('workspace.tabCalendar'), icon: CalendarDays },
     { id: WorkspaceServiceTab.GMAIL, label: t('workspace.tabGmail'), icon: Mail },
     { id: WorkspaceServiceTab.FORMS, label: t('workspace.tabForms'), icon: ClipboardList },
+    { id: WorkspaceServiceTab.CONTACTS, label: t('workspace.tabContacts'), icon: Contact },
+    { id: WorkspaceServiceTab.PICKER, label: t('workspace.tabPicker'), icon: FolderOpen },
+    { id: WorkspaceServiceTab.SHEETS, label: t('workspace.tabSheets'), icon: FileSpreadsheet },
+    { id: WorkspaceServiceTab.TASKS, label: t('workspace.tabTasks'), icon: ListTodo },
+    { id: WorkspaceServiceTab.CHAT, label: t('workspace.tabChat'), icon: MessageSquare },
+    { id: WorkspaceServiceTab.KEEP, label: t('workspace.tabKeep'), icon: StickyNote },
   ];
 
   return (
@@ -201,6 +232,18 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
               <CalendarDays className="w-6 h-6" />
             ) : activeService === WorkspaceServiceTab.GMAIL ? (
               <Mail className="w-6 h-6" />
+            ) : activeService === WorkspaceServiceTab.CONTACTS ? (
+              <Contact className="w-6 h-6" />
+            ) : activeService === WorkspaceServiceTab.PICKER ? (
+              <FolderOpen className="w-6 h-6" />
+            ) : activeService === WorkspaceServiceTab.SHEETS ? (
+              <FileSpreadsheet className="w-6 h-6" />
+            ) : activeService === WorkspaceServiceTab.TASKS ? (
+              <ListTodo className="w-6 h-6" />
+            ) : activeService === WorkspaceServiceTab.CHAT ? (
+              <MessageSquare className="w-6 h-6" />
+            ) : activeService === WorkspaceServiceTab.KEEP ? (
+              <StickyNote className="w-6 h-6" />
             ) : (
               <ClipboardList className="w-6 h-6" />
             )}
@@ -223,6 +266,42 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
         />
       ) : activeService === WorkspaceServiceTab.GMAIL ? (
         <GoogleGmailView
+          onNotify={onNotify}
+          onAuthRequired={() => clearWorkspaceAccessToken()}
+          onRequestConfirm={setConfirmRequest}
+        />
+      ) : activeService === WorkspaceServiceTab.CONTACTS ? (
+        <GoogleContactsView
+          onNotify={onNotify}
+          onAuthRequired={() => clearWorkspaceAccessToken()}
+          onRequestConfirm={setConfirmRequest}
+        />
+      ) : activeService === WorkspaceServiceTab.PICKER ? (
+        <GooglePickerView
+          onNotify={onNotify}
+          onAuthRequired={() => clearWorkspaceAccessToken()}
+          onRequestConfirm={setConfirmRequest}
+        />
+      ) : activeService === WorkspaceServiceTab.SHEETS ? (
+        <GoogleSheetsView
+          onNotify={onNotify}
+          onAuthRequired={() => clearWorkspaceAccessToken()}
+          onRequestConfirm={setConfirmRequest}
+        />
+      ) : activeService === WorkspaceServiceTab.TASKS ? (
+        <GoogleTasksView
+          onNotify={onNotify}
+          onAuthRequired={() => clearWorkspaceAccessToken()}
+          onRequestConfirm={setConfirmRequest}
+        />
+      ) : activeService === WorkspaceServiceTab.CHAT ? (
+        <GoogleChatView
+          onNotify={onNotify}
+          onAuthRequired={() => clearWorkspaceAccessToken()}
+          onRequestConfirm={setConfirmRequest}
+        />
+      ) : activeService === WorkspaceServiceTab.KEEP ? (
+        <GoogleKeepView
           onNotify={onNotify}
           onAuthRequired={() => clearWorkspaceAccessToken()}
           onRequestConfirm={setConfirmRequest}

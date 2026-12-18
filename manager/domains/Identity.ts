@@ -105,6 +105,12 @@ export enum NavTab {
   CALENDAR = 'calendar',
   GMAIL = 'gmail',
   FORMS = 'forms',
+  CONTACTS = 'contacts',
+  PICKER = 'picker',
+  SHEETS = 'sheets',
+  TASKS = 'tasks',
+  CHAT = 'chat',
+  KEEP = 'keep',
   COMPLIANCE = 'compliance',
   PROFILE = 'profile',
 }

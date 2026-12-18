@@ -7768,12 +7768,12 @@
     "de-DE": "Google Workspace"
   },
   "workspace.subtitle": {
-    "en-US": "Direct integration with Google Calendar, Gmail, and Google Forms via OAuth 2.0.",
-    "pt-BR": "Integração direta com Google Calendar, Gmail e Google Forms via OAuth 2.0.",
-    "fr-FR": "Intégration directe avec Google Calendar, Gmail et Google Forms via OAuth 2.0.",
-    "it-IT": "Integrazione diretta con Google Calendar, Gmail e Google Forms tramite OAuth 2.0.",
-    "es-ES": "Integración directa con Google Calendar, Gmail y Google Forms mediante OAuth 2.0.",
-    "de-DE": "Direkte Integration mit Google Calendar, Gmail und Google Forms über OAuth 2.0."
+    "en-US": "Direct OAuth 2.0 integration with Google Calendar, Gmail, Forms, Contacts, Picker, Sheets, Tasks, Chat, and Keep.",
+    "pt-BR": "Integração direta via OAuth 2.0 com Google Calendar, Gmail, Forms, Contatos, Picker, Planilhas, Tarefas, Chat e Keep.",
+    "fr-FR": "Intégration OAuth 2.0 directe avec Google Calendar, Gmail, Forms, Contacts, Picker, Sheets, Tasks, Chat et Keep.",
+    "it-IT": "Integrazione OAuth 2.0 diretta con Google Calendar, Gmail, Forms, Contatti, Picker, Fogli, Attività, Chat e Keep.",
+    "es-ES": "Integración OAuth 2.0 directa con Google Calendar, Gmail, Forms, Contactos, Picker, Hojas, Tareas, Chat y Keep.",
+    "de-DE": "Direkte OAuth-2.0-Integration mit Google Calendar, Gmail, Forms, Kontakten, Picker, Tabellen, Aufgaben, Chat und Keep."
   },
   "workspace.signInWithGoogle": {
     "en-US": "Sign in with Google",
@@ -7872,12 +7872,12 @@
     "de-DE": "Google Workspace-Konto verbinden"
   },
   "workspace.authGateBody": {
-    "en-US": "Sign in with Google to browse calendars, manage events, read or send Gmail messages, and inspect Google Forms.",
-    "pt-BR": "Autentique-se com o Google para listar agendas, gerenciar eventos, ler ou enviar e-mails no Gmail e inspecionar formulários no Google Forms.",
-    "fr-FR": "Connectez-vous avec Google pour consulter vos agendas, gérer des événements, lire ou envoyer des messages Gmail et gérer Google Forms.",
-    "it-IT": "Accedi con Google per consultare i calendari, gestire eventi, leggere o inviare messaggi Gmail e gestire Google Forms.",
-    "es-ES": "Inicie sesión con Google para consultar calendarios, gestionar eventos, leer o enviar mensajes de Gmail y administrar Google Forms.",
-    "de-DE": "Melden Sie sich mit Google an, um Kalender anzuzeigen, Termine zu verwalten, Gmail-Nachrichten zu lesen oder zu senden und Google Forms einzusehen."
+    "en-US": "Sign in with Google to manage Calendar, Gmail, Forms, Contacts, Drive Picker, Sheets, Tasks, Chat, and Keep.",
+    "pt-BR": "Autentique-se com o Google para gerenciar Agenda, Gmail, Forms, Contatos, Drive Picker, Planilhas, Tarefas, Chat e Keep.",
+    "fr-FR": "Connectez-vous avec Google pour gérer Agenda, Gmail, Forms, Contacts, Drive Picker, Sheets, Tasks, Chat et Keep.",
+    "it-IT": "Accedi con Google per gestire Calendar, Gmail, Forms, Contatti, Drive Picker, Fogli, Attività, Chat e Keep.",
+    "es-ES": "Inicie sesión con Google para administrar Calendar, Gmail, Forms, Contactos, Drive Picker, Hojas, Tareas, Chat y Keep.",
+    "de-DE": "Melden Sie sich mit Google an, um Kalender, Gmail, Forms, Kontakte, Drive Picker, Tabellen, Aufgaben, Chat und Keep zu verwalten."
   },
   "workspace.authGateReauthBody": {
     "en-US": "For security, the OAuth access token is kept in memory only. Click below to authorize this session.",
@@ -11574,5 +11574,1557 @@
     "it-IT": "Impossibile verificare il certificato.",
     "es-ES": "Error al verificar el certificado.",
     "de-DE": "Zertifikatsprüfung fehlgeschlagen."
+  },
+  "nav.contacts": {
+    "en-US": "Contacts",
+    "pt-BR": "Contatos",
+    "fr-FR": "Contacts",
+    "it-IT": "Contatti",
+    "es-ES": "Contactos",
+    "de-DE": "Kontakte"
+  },
+  "nav.picker": {
+    "en-US": "Google Picker",
+    "pt-BR": "Google Picker",
+    "fr-FR": "Google Picker",
+    "it-IT": "Google Picker",
+    "es-ES": "Google Picker",
+    "de-DE": "Google Picker"
+  },
+  "nav.sheets": {
+    "en-US": "Google Sheets",
+    "pt-BR": "Planilhas Google",
+    "fr-FR": "Google Sheets",
+    "it-IT": "Fogli Google",
+    "es-ES": "Hojas de cálculo",
+    "de-DE": "Google Tabellen"
+  },
+  "nav.tasks": {
+    "en-US": "Google Tasks",
+    "pt-BR": "Google Tarefas",
+    "fr-FR": "Google Tasks",
+    "it-IT": "Google Tasks",
+    "es-ES": "Google Tareas",
+    "de-DE": "Google Aufgaben"
+  },
+  "nav.chat": {
+    "en-US": "Google Chat",
+    "pt-BR": "Google Chat",
+    "fr-FR": "Google Chat",
+    "it-IT": "Google Chat",
+    "es-ES": "Google Chat",
+    "de-DE": "Google Chat"
+  },
+  "nav.keep": {
+    "en-US": "Google Keep",
+    "pt-BR": "Google Keep",
+    "fr-FR": "Google Keep",
+    "it-IT": "Google Keep",
+    "es-ES": "Google Keep",
+    "de-DE": "Google Keep"
+  },
+  "workspace.tabContacts": {
+    "en-US": "Contacts",
+    "pt-BR": "Contatos",
+    "fr-FR": "Contacts",
+    "it-IT": "Contatti",
+    "es-ES": "Contactos",
+    "de-DE": "Kontakte"
+  },
+  "workspace.tabPicker": {
+    "en-US": "Picker",
+    "pt-BR": "Picker",
+    "fr-FR": "Picker",
+    "it-IT": "Picker",
+    "es-ES": "Picker",
+    "de-DE": "Picker"
+  },
+  "workspace.tabSheets": {
+    "en-US": "Sheets",
+    "pt-BR": "Planilhas",
+    "fr-FR": "Sheets",
+    "it-IT": "Fogli",
+    "es-ES": "Hojas",
+    "de-DE": "Tabellen"
+  },
+  "workspace.tabTasks": {
+    "en-US": "Tasks",
+    "pt-BR": "Tarefas",
+    "fr-FR": "Tâches",
+    "it-IT": "Attività",
+    "es-ES": "Tareas",
+    "de-DE": "Aufgaben"
+  },
+  "workspace.tabChat": {
+    "en-US": "Chat",
+    "pt-BR": "Chat",
+    "fr-FR": "Chat",
+    "it-IT": "Chat",
+    "es-ES": "Chat",
+    "de-DE": "Chat"
+  },
+  "workspace.tabKeep": {
+    "en-US": "Keep",
+    "pt-BR": "Keep",
+    "fr-FR": "Keep",
+    "it-IT": "Keep",
+    "es-ES": "Keep",
+    "de-DE": "Keep"
+  },
+  "translations.addLangBtn": {
+    "en-US": "Add language",
+    "pt-BR": "Adicionar idioma",
+    "fr-FR": "Ajouter une langue",
+    "it-IT": "Aggiungi lingua",
+    "es-ES": "Agregar idioma",
+    "de-DE": "Sprache hinzufügen"
+  },
+  "translations.neutralRefLabel": {
+    "en-US": "Reference (en-US):",
+    "pt-BR": "Referência (en-US):",
+    "fr-FR": "Référence (en-US) :",
+    "it-IT": "Riferimento (en-US):",
+    "es-ES": "Referencia (en-US):",
+    "de-DE": "Referenz (en-US):"
+  },
+  "translations.removeLangRowAria": {
+    "en-US": "Remove language row",
+    "pt-BR": "Remover linha de idioma",
+    "fr-FR": "Supprimer la ligne de langue",
+    "it-IT": "Rimuovi riga lingua",
+    "es-ES": "Eliminar fila de idioma",
+    "de-DE": "Sprachzeile entfernen"
+  },
+  "translations.rowLanguageAria": {
+    "en-US": "Select row language",
+    "pt-BR": "Selecionar idioma da linha",
+    "fr-FR": "Sélectionner la langue de la ligne",
+    "it-IT": "Seleziona lingua della riga",
+    "es-ES": "Seleccionar idioma de la fila",
+    "de-DE": "Zeilensprache auswählen"
+  },
+  "translations.ctx.contacts": {
+    "en-US": "Google Contacts",
+    "pt-BR": "Contatos do Google",
+    "fr-FR": "Google Contacts",
+    "it-IT": "Contatti Google",
+    "es-ES": "Contactos de Google",
+    "de-DE": "Google Kontakte"
+  },
+  "translations.ctx.picker": {
+    "en-US": "Google Picker",
+    "pt-BR": "Google Picker",
+    "fr-FR": "Google Picker",
+    "it-IT": "Google Picker",
+    "es-ES": "Google Picker",
+    "de-DE": "Google Picker"
+  },
+  "translations.ctx.sheets": {
+    "en-US": "Google Sheets",
+    "pt-BR": "Planilhas Google",
+    "fr-FR": "Google Sheets",
+    "it-IT": "Fogli Google",
+    "es-ES": "Hojas de cálculo de Google",
+    "de-DE": "Google Tabellen"
+  },
+  "translations.ctx.tasks": {
+    "en-US": "Google Tasks",
+    "pt-BR": "Google Tarefas",
+    "fr-FR": "Google Tasks",
+    "it-IT": "Google Tasks",
+    "es-ES": "Google Tareas",
+    "de-DE": "Google Aufgaben"
+  },
+  "translations.ctx.chat": {
+    "en-US": "Google Chat",
+    "pt-BR": "Google Chat",
+    "fr-FR": "Google Chat",
+    "it-IT": "Google Chat",
+    "es-ES": "Google Chat",
+    "de-DE": "Google Chat"
+  },
+  "translations.ctx.keep": {
+    "en-US": "Google Keep",
+    "pt-BR": "Google Keep",
+    "fr-FR": "Google Keep",
+    "it-IT": "Google Keep",
+    "es-ES": "Google Keep",
+    "de-DE": "Google Keep"
+  },
+  "contacts.tabMyContacts": {
+    "en-US": "My Contacts",
+    "pt-BR": "Meus Contatos",
+    "fr-FR": "Mes contacts",
+    "it-IT": "I miei contatti",
+    "es-ES": "Mis contactos",
+    "de-DE": "Meine Kontakte"
+  },
+  "contacts.tabOtherContacts": {
+    "en-US": "Other Contacts",
+    "pt-BR": "Outros Contatos",
+    "fr-FR": "Autres contacts",
+    "it-IT": "Altri contatti",
+    "es-ES": "Otros contactos",
+    "de-DE": "Weitere Kontakte"
+  },
+  "contacts.tabDirectory": {
+    "en-US": "Directory",
+    "pt-BR": "Diretório",
+    "fr-FR": "Annuaire",
+    "it-IT": "Directory",
+    "es-ES": "Directorio",
+    "de-DE": "Verzeichnis"
+  },
+  "contacts.newContact": {
+    "en-US": "New Contact",
+    "pt-BR": "Novo Contato",
+    "fr-FR": "Nouveau contact",
+    "it-IT": "Nuovo contatto",
+    "es-ES": "Nuevo contacto",
+    "de-DE": "Neuer Kontakt"
+  },
+  "contacts.searchPlaceholder": {
+    "en-US": "Search contacts by name, email, or organization...",
+    "pt-BR": "Buscar contatos por nome, e-mail ou organização...",
+    "fr-FR": "Rechercher des contacts par nom, e-mail ou organisation...",
+    "it-IT": "Cerca contatti per nome, email o organizzazione...",
+    "es-ES": "Buscar contactos por nombre, correo u organización...",
+    "de-DE": "Kontakte nach Name, E-Mail oder Organisation suchen..."
+  },
+  "contacts.countLabel": {
+    "en-US": "{count} contacts",
+    "pt-BR": "{count} contatos",
+    "fr-FR": "{count} contacts",
+    "it-IT": "{count} contatti",
+    "es-ES": "{count} contactos",
+    "de-DE": "{count} Kontakte"
+  },
+  "contacts.loading": {
+    "en-US": "Loading Google Contacts...",
+    "pt-BR": "Carregando Contatos do Google...",
+    "fr-FR": "Chargement de Google Contacts...",
+    "it-IT": "Caricamento Contatti Google...",
+    "es-ES": "Cargando Contactos de Google...",
+    "de-DE": "Google Kontakte werden geladen..."
+  },
+  "contacts.empty": {
+    "en-US": "No contacts found in this view.",
+    "pt-BR": "Nenhum contato encontrado nesta visualização.",
+    "fr-FR": "Aucun contact trouvé dans cette vue.",
+    "it-IT": "Nessun contatto trovato in questa vista.",
+    "es-ES": "No se encontraron contactos en esta vista.",
+    "de-DE": "Keine Kontakte in dieser Ansicht gefunden."
+  },
+  "contacts.errLoad": {
+    "en-US": "Failed to load Google Contacts.",
+    "pt-BR": "Falha ao carregar os Contatos do Google.",
+    "fr-FR": "Échec du chargement de Google Contacts.",
+    "it-IT": "Impossibile caricare i Contatti Google.",
+    "es-ES": "No se pudieron cargar los Contactos de Google.",
+    "de-DE": "Google Kontakte konnten nicht geladen werden."
+  },
+  "contacts.errNameRequired": {
+    "en-US": "Given name or family name is required.",
+    "pt-BR": "Nome ou sobrenome é obrigatório.",
+    "fr-FR": "Le prénom ou le nom est requis.",
+    "it-IT": "È richiesto il nome o il cognome.",
+    "es-ES": "El nombre o el apellido es obligatorio.",
+    "de-DE": "Vorname oder Nachname ist erforderlich."
+  },
+  "contacts.editContact": {
+    "en-US": "Edit Contact",
+    "pt-BR": "Editar Contato",
+    "fr-FR": "Modifier le contact",
+    "it-IT": "Modifica contatto",
+    "es-ES": "Editar contacto",
+    "de-DE": "Kontakt bearbeiten"
+  },
+  "contacts.deleteContact": {
+    "en-US": "Delete Contact",
+    "pt-BR": "Excluir Contato",
+    "fr-FR": "Supprimer le contact",
+    "it-IT": "Elimina contatto",
+    "es-ES": "Eliminar contacto",
+    "de-DE": "Kontakt löschen"
+  },
+  "contacts.modalCreateTitle": {
+    "en-US": "Create Google Contact",
+    "pt-BR": "Criar Contato do Google",
+    "fr-FR": "Créer un contact Google",
+    "it-IT": "Crea contatto Google",
+    "es-ES": "Crear contacto de Google",
+    "de-DE": "Google Kontakt erstellen"
+  },
+  "contacts.modalEditTitle": {
+    "en-US": "Edit Google Contact",
+    "pt-BR": "Editar Contato do Google",
+    "fr-FR": "Modifier le contact Google",
+    "it-IT": "Modifica contatto Google",
+    "es-ES": "Editar contacto de Google",
+    "de-DE": "Google Kontakt bearbeiten"
+  },
+  "contacts.nameLabel": {
+    "en-US": "Contact Name",
+    "pt-BR": "Nome do Contato",
+    "fr-FR": "Nom du contact",
+    "it-IT": "Nome contatto",
+    "es-ES": "Nombre del contacto",
+    "de-DE": "Kontaktname"
+  },
+  "contacts.givenNameLabel": {
+    "en-US": "First Name",
+    "pt-BR": "Nome",
+    "fr-FR": "Prénom",
+    "it-IT": "Nome",
+    "es-ES": "Nombre",
+    "de-DE": "Vorname"
+  },
+  "contacts.familyNameLabel": {
+    "en-US": "Last Name",
+    "pt-BR": "Sobrenome",
+    "fr-FR": "Nom",
+    "it-IT": "Cognome",
+    "es-ES": "Apellido",
+    "de-DE": "Nachname"
+  },
+  "contacts.emailLabel": {
+    "en-US": "Email Address",
+    "pt-BR": "Endereço de E-mail",
+    "fr-FR": "Adresse e-mail",
+    "it-IT": "Indirizzo email",
+    "es-ES": "Correo electrónico",
+    "de-DE": "E-Mail-Adresse"
+  },
+  "contacts.phoneLabel": {
+    "en-US": "Phone Number",
+    "pt-BR": "Telefone",
+    "fr-FR": "Numéro de téléphone",
+    "it-IT": "Numero di telefono",
+    "es-ES": "Teléfono",
+    "de-DE": "Telefonnummer"
+  },
+  "contacts.orgLabel": {
+    "en-US": "Organization",
+    "pt-BR": "Organização",
+    "fr-FR": "Organisation",
+    "it-IT": "Organizzazione",
+    "es-ES": "Organización",
+    "de-DE": "Organisation"
+  },
+  "contacts.jobTitleLabel": {
+    "en-US": "Job Title",
+    "pt-BR": "Cargo",
+    "fr-FR": "Poste",
+    "it-IT": "Ruolo",
+    "es-ES": "Cargo",
+    "de-DE": "Position"
+  },
+  "contacts.notesLabel": {
+    "en-US": "Notes",
+    "pt-BR": "Notas",
+    "fr-FR": "Notes",
+    "it-IT": "Note",
+    "es-ES": "Notas",
+    "de-DE": "Notizen"
+  },
+  "contacts.reviewCreate": {
+    "en-US": "Review & Create",
+    "pt-BR": "Revisar e Criar",
+    "fr-FR": "Vérifier et créer",
+    "it-IT": "Verifica e crea",
+    "es-ES": "Revisar y crear",
+    "de-DE": "Prüfen & Erstellen"
+  },
+  "contacts.reviewUpdate": {
+    "en-US": "Review & Update",
+    "pt-BR": "Revisar e Atualizar",
+    "fr-FR": "Vérifier et mettre à jour",
+    "it-IT": "Verifica e aggiorna",
+    "es-ES": "Revisar y actualizar",
+    "de-DE": "Prüfen & Aktualisieren"
+  },
+  "contacts.createContact": {
+    "en-US": "Create Contact",
+    "pt-BR": "Criar Contato",
+    "fr-FR": "Créer le contact",
+    "it-IT": "Crea contatto",
+    "es-ES": "Crear contacto",
+    "de-DE": "Kontakt erstellen"
+  },
+  "contacts.saveChanges": {
+    "en-US": "Save Changes",
+    "pt-BR": "Salvar Alterações",
+    "fr-FR": "Enregistrer les modifications",
+    "it-IT": "Salva modifiche",
+    "es-ES": "Guardar cambios",
+    "de-DE": "Änderungen speichern"
+  },
+  "contacts.confirmCreateTitle": {
+    "en-US": "Create Google Contact?",
+    "pt-BR": "Criar Contato do Google?",
+    "fr-FR": "Créer le contact Google ?",
+    "it-IT": "Creare contatto Google?",
+    "es-ES": "¿Crear contacto de Google?",
+    "de-DE": "Google Kontakt erstellen?"
+  },
+  "contacts.confirmCreateDesc": {
+    "en-US": "This will add the new contact directly to your Google Contacts.",
+    "pt-BR": "Isso adicionará o novo contato diretamente aos seus Contatos do Google.",
+    "fr-FR": "Cela ajoutera le nouveau contact directement à votre compte Google Contacts.",
+    "it-IT": "Questo aggiungerà il nuovo contatto direttamente ai tuoi Contatti Google.",
+    "es-ES": "Esto agregará el nuevo contacto directamente a tus Contactos de Google.",
+    "de-DE": "Dadurch wird der neue Kontakt direkt zu Ihren Google Kontakten hinzugefügt."
+  },
+  "contacts.confirmUpdateTitle": {
+    "en-US": "Update Google Contact?",
+    "pt-BR": "Atualizar Contato do Google?",
+    "fr-FR": "Mettre à jour le contact Google ?",
+    "it-IT": "Aggiornare contatto Google?",
+    "es-ES": "¿Actualizar contacto de Google?",
+    "de-DE": "Google Kontakt aktualisieren?"
+  },
+  "contacts.confirmUpdateDesc": {
+    "en-US": "This will overwrite the existing contact details in Google Contacts.",
+    "pt-BR": "Isso atualizará os detalhes existentes do contato nos Contatos do Google.",
+    "fr-FR": "Cela remplacera les informations actuelles du contact dans Google Contacts.",
+    "it-IT": "Questo aggiornerà i dettagli esistenti del contatto in Contatti Google.",
+    "es-ES": "Esto sobrescribirá los detalles existentes del contacto en Contactos de Google.",
+    "de-DE": "Dadurch werden die bestehenden Kontaktdaten in Google Kontakte überschrieben."
+  },
+  "contacts.confirmDeleteTitle": {
+    "en-US": "Delete Google Contact?",
+    "pt-BR": "Excluir Contato do Google?",
+    "fr-FR": "Supprimer le contact Google ?",
+    "it-IT": "Eliminare contatto Google?",
+    "es-ES": "¿Eliminar contacto de Google?",
+    "de-DE": "Google Kontakt löschen?"
+  },
+  "contacts.confirmDeleteDesc": {
+    "en-US": "This permanently deletes the contact from your Google account.",
+    "pt-BR": "Isso exclui permanentemente o contato da sua conta do Google.",
+    "fr-FR": "Cela supprime définitivement le contact de votre compte Google.",
+    "it-IT": "Questo elimina definitivamente il contatto dal tuo account Google.",
+    "es-ES": "Esto elimina permanentemente el contacto de tu cuenta de Google.",
+    "de-DE": "Dadurch wird der Kontakt dauerhaft aus Ihrem Google-Konto gelöscht."
+  },
+  "contacts.notifyCreated": {
+    "en-US": "Contact created: {name}",
+    "pt-BR": "Contato criado: {name}",
+    "fr-FR": "Contact créé : {name}",
+    "it-IT": "Contatto creato: {name}",
+    "es-ES": "Contacto creado: {name}",
+    "de-DE": "Kontakt erstellt: {name}"
+  },
+  "contacts.notifyUpdated": {
+    "en-US": "Contact updated: {name}",
+    "pt-BR": "Contato atualizado: {name}",
+    "fr-FR": "Contact mis à jour : {name}",
+    "it-IT": "Contatto aggiornato: {name}",
+    "es-ES": "Contacto actualizado: {name}",
+    "de-DE": "Kontakt aktualisiert: {name}"
+  },
+  "contacts.notifyDeleted": {
+    "en-US": "Contact deleted: {name}",
+    "pt-BR": "Contato excluído: {name}",
+    "fr-FR": "Contact supprimé : {name}",
+    "it-IT": "Contatto eliminato: {name}",
+    "es-ES": "Contacto eliminado: {name}",
+    "de-DE": "Kontakt gelöscht: {name}"
+  },
+  "picker.openPicker": {
+    "en-US": "Open Google Picker",
+    "pt-BR": "Abrir Google Picker",
+    "fr-FR": "Ouvrir Google Picker",
+    "it-IT": "Apri Google Picker",
+    "es-ES": "Abrir Google Picker",
+    "de-DE": "Google Picker öffnen"
+  },
+  "picker.opening": {
+    "en-US": "Opening Picker...",
+    "pt-BR": "Abrindo Picker...",
+    "fr-FR": "Ouverture du Picker...",
+    "it-IT": "Apertura Picker...",
+    "es-ES": "Abriendo Picker...",
+    "de-DE": "Picker wird geöffnet..."
+  },
+  "picker.presetLabel": {
+    "en-US": "View preset:",
+    "pt-BR": "Predefinição:",
+    "fr-FR": "Vue prédéfinie :",
+    "it-IT": "Vista predefinita:",
+    "es-ES": "Vista:",
+    "de-DE": "Ansichtsvorlage:"
+  },
+  "picker.presetDocs": {
+    "en-US": "All Documents",
+    "pt-BR": "Todos os Documentos",
+    "fr-FR": "Tous les documents",
+    "it-IT": "Tutti i documenti",
+    "es-ES": "Todos los documentos",
+    "de-DE": "Alle Dokumente"
+  },
+  "picker.presetFolders": {
+    "en-US": "Folders",
+    "pt-BR": "Pastas",
+    "fr-FR": "Dossiers",
+    "it-IT": "Cartelle",
+    "es-ES": "Carpetas",
+    "de-DE": "Ordner"
+  },
+  "picker.presetSheets": {
+    "en-US": "Spreadsheets",
+    "pt-BR": "Planilhas",
+    "fr-FR": "Feuilles de calcul",
+    "it-IT": "Fogli di calcolo",
+    "es-ES": "Hojas de cálculo",
+    "de-DE": "Tabellen"
+  },
+  "picker.presetForms": {
+    "en-US": "Forms",
+    "pt-BR": "Formulários",
+    "fr-FR": "Formulaires",
+    "it-IT": "Moduli",
+    "es-ES": "Formularios",
+    "de-DE": "Formulare"
+  },
+  "picker.presetSlides": {
+    "en-US": "Presentations",
+    "pt-BR": "Apresentações",
+    "fr-FR": "Présentations",
+    "it-IT": "Presentazioni",
+    "es-ES": "Presentaciones",
+    "de-DE": "Präsentationen"
+  },
+  "picker.presetUpload": {
+    "en-US": "Upload File",
+    "pt-BR": "Enviar Arquivo",
+    "fr-FR": "Importer un fichier",
+    "it-IT": "Carica file",
+    "es-ES": "Subir archivo",
+    "de-DE": "Datei hochladen"
+  },
+  "picker.multiSelect": {
+    "en-US": "Multi-select",
+    "pt-BR": "Seleção múltipla",
+    "fr-FR": "Sélection multiple",
+    "it-IT": "Selezione multipla",
+    "es-ES": "Selección múltiple",
+    "de-DE": "Mehrfachauswahl"
+  },
+  "picker.searchPlaceholder": {
+    "en-US": "Filter recent Google Drive files...",
+    "pt-BR": "Filtrar arquivos recentes do Google Drive...",
+    "fr-FR": "Filtrer les fichiers récents Google Drive...",
+    "it-IT": "Filtra file recenti di Google Drive...",
+    "es-ES": "Filtrar archivos recientes de Google Drive...",
+    "de-DE": "Aktuelle Google Drive-Dateien filtern..."
+  },
+  "picker.pickedTitle": {
+    "en-US": "Selected via Google Picker",
+    "pt-BR": "Selecionados via Google Picker",
+    "fr-FR": "Sélectionnés via Google Picker",
+    "it-IT": "Selezionati tramite Google Picker",
+    "es-ES": "Seleccionados mediante Google Picker",
+    "de-DE": "Über Google Picker ausgewählt"
+  },
+  "picker.recentTitle": {
+    "en-US": "Recent Accessible Drive Items",
+    "pt-BR": "Itens Recentes Acessíveis no Drive",
+    "fr-FR": "Éléments Drive récents accessibles",
+    "it-IT": "Elementi Drive recenti accessibili",
+    "es-ES": "Elementos recientes accesibles en Drive",
+    "de-DE": "Zuletzt aufgerufene Drive-Elemente"
+  },
+  "picker.loading": {
+    "en-US": "Loading Drive items...",
+    "pt-BR": "Carregando itens do Drive...",
+    "fr-FR": "Chargement des éléments Drive...",
+    "it-IT": "Caricamento elementi Drive...",
+    "es-ES": "Cargando elementos de Drive...",
+    "de-DE": "Drive-Elemente werden geladen..."
+  },
+  "picker.empty": {
+    "en-US": "No accessible Drive items found.",
+    "pt-BR": "Nenhum item acessível do Drive encontrado.",
+    "fr-FR": "Aucun élément Drive accessible trouvé.",
+    "it-IT": "Nessun elemento Drive accessibile trovato.",
+    "es-ES": "No se encontraron elementos accesibles de Drive.",
+    "de-DE": "Keine zugänglichen Drive-Elemente gefunden."
+  },
+  "picker.inspectMeta": {
+    "en-US": "Inspect Metadata",
+    "pt-BR": "Inspecionar Metadados",
+    "fr-FR": "Inspecter les métadonnées",
+    "it-IT": "Ispeziona metadati",
+    "es-ES": "Inspeccionar metadatos",
+    "de-DE": "Metadaten prüfen"
+  },
+  "picker.openInDrive": {
+    "en-US": "Open in Google Drive",
+    "pt-BR": "Abrir no Google Drive",
+    "fr-FR": "Ouvrir dans Google Drive",
+    "it-IT": "Apri in Google Drive",
+    "es-ES": "Abrir en Google Drive",
+    "de-DE": "In Google Drive öffnen"
+  },
+  "picker.deleteFile": {
+    "en-US": "Delete File",
+    "pt-BR": "Excluir Arquivo",
+    "fr-FR": "Supprimer le fichier",
+    "it-IT": "Elimina file",
+    "es-ES": "Eliminar archivo",
+    "de-DE": "Datei löschen"
+  },
+  "picker.metaTitle": {
+    "en-US": "File Metadata",
+    "pt-BR": "Metadados do Arquivo",
+    "fr-FR": "Métadonnées du fichier",
+    "it-IT": "Metadati file",
+    "es-ES": "Metadatos del archivo",
+    "de-DE": "Dateimetadaten"
+  },
+  "picker.fileNameLabel": {
+    "en-US": "File Name",
+    "pt-BR": "Nome do Arquivo",
+    "fr-FR": "Nom du fichier",
+    "it-IT": "Nome file",
+    "es-ES": "Nombre del archivo",
+    "de-DE": "Dateiname"
+  },
+  "picker.mimeTypeLabel": {
+    "en-US": "MIME Type",
+    "pt-BR": "Tipo MIME",
+    "fr-FR": "Type MIME",
+    "it-IT": "Tipo MIME",
+    "es-ES": "Tipo MIME",
+    "de-DE": "MIME-Typ"
+  },
+  "picker.modifiedLabel": {
+    "en-US": "Modified",
+    "pt-BR": "Modificado em",
+    "fr-FR": "Modifié le",
+    "it-IT": "Modificato il",
+    "es-ES": "Modificado",
+    "de-DE": "Geändert"
+  },
+  "picker.ownerLabel": {
+    "en-US": "Owner",
+    "pt-BR": "Proprietário",
+    "fr-FR": "Propriétaire",
+    "it-IT": "Proprietario",
+    "es-ES": "Propietario",
+    "de-DE": "Eigentümer"
+  },
+  "picker.errOpenPicker": {
+    "en-US": "Failed to open Google Picker.",
+    "pt-BR": "Falha ao abrir o Google Picker.",
+    "fr-FR": "Échec de l'ouverture de Google Picker.",
+    "it-IT": "Impossibile aprire Google Picker.",
+    "es-ES": "No se pudo abrir Google Picker.",
+    "de-DE": "Google Picker konnte nicht geöffnet werden."
+  },
+  "picker.errLoadRecent": {
+    "en-US": "Failed to load recent Drive files.",
+    "pt-BR": "Falha ao carregar arquivos recentes do Drive.",
+    "fr-FR": "Échec du chargement des fichiers Drive récents.",
+    "it-IT": "Impossibile caricare i file recenti di Drive.",
+    "es-ES": "Error al cargar archivos recientes de Drive.",
+    "de-DE": "Aktuelle Drive-Dateien konnten nicht geladen werden."
+  },
+  "picker.errMetadata": {
+    "en-US": "Failed to fetch file metadata.",
+    "pt-BR": "Falha ao buscar metadados do arquivo.",
+    "fr-FR": "Échec de récupération des métadonnées du fichier.",
+    "it-IT": "Impossibile recuperare i metadati del file.",
+    "es-ES": "Error al obtener los metadatos del archivo.",
+    "de-DE": "Dateimetadaten konnten nicht abgerufen werden."
+  },
+  "picker.confirmDeleteTitle": {
+    "en-US": "Delete Drive File?",
+    "pt-BR": "Excluir Arquivo do Drive?",
+    "fr-FR": "Supprimer le fichier Drive ?",
+    "it-IT": "Eliminare il file Drive?",
+    "es-ES": "¿Eliminar archivo de Drive?",
+    "de-DE": "Drive-Datei löschen?"
+  },
+  "picker.confirmDeleteDesc": {
+    "en-US": "This permanently removes the selected file from Google Drive.",
+    "pt-BR": "Isso remove permanentemente o arquivo selecionado do Google Drive.",
+    "fr-FR": "Cela supprime définitivement le fichier sélectionné de Google Drive.",
+    "it-IT": "Questo rimuove definitivamente il file selezionato da Google Drive.",
+    "es-ES": "Esto elimina permanentemente el archivo seleccionado de Google Drive.",
+    "de-DE": "Dadurch wird die ausgewählte Datei dauerhaft aus Google Drive entfernt."
+  },
+  "picker.notifySelected": {
+    "en-US": "Selected {count} file(s) via Google Picker.",
+    "pt-BR": "{count} arquivo(s) selecionado(s) via Google Picker.",
+    "fr-FR": "{count} fichier(s) sélectionné(s) via Google Picker.",
+    "it-IT": "{count} file selezionato/i tramite Google Picker.",
+    "es-ES": "{count} archivo(s) seleccionado(s) con Google Picker.",
+    "de-DE": "{count} Datei(en) über Google Picker ausgewählt."
+  },
+  "picker.notifyDeleted": {
+    "en-US": "File deleted: {name}",
+    "pt-BR": "Arquivo excluído: {name}",
+    "fr-FR": "Fichier supprimé : {name}",
+    "it-IT": "File eliminato: {name}",
+    "es-ES": "Archivo eliminado: {name}",
+    "de-DE": "Datei gelöscht: {name}"
+  },
+  "sheets.listTitle": {
+    "en-US": "Spreadsheets",
+    "pt-BR": "Planilhas",
+    "fr-FR": "Feuilles de calcul",
+    "it-IT": "Fogli di calcolo",
+    "es-ES": "Hojas de cálculo",
+    "de-DE": "Tabellen"
+  },
+  "sheets.newSpreadsheet": {
+    "en-US": "New Spreadsheet",
+    "pt-BR": "Nova Planilha",
+    "fr-FR": "Nouvelle feuille de calcul",
+    "it-IT": "Nuovo foglio di calcolo",
+    "es-ES": "Nueva hoja de cálculo",
+    "de-DE": "Neue Tabelle"
+  },
+  "sheets.searchPlaceholder": {
+    "en-US": "Search spreadsheets by title...",
+    "pt-BR": "Buscar planilhas por título...",
+    "fr-FR": "Rechercher des feuilles par titre...",
+    "it-IT": "Cerca fogli per titolo...",
+    "es-ES": "Buscar hojas por título...",
+    "de-DE": "Tabellen nach Titel suchen..."
+  },
+  "sheets.loading": {
+    "en-US": "Loading spreadsheets...",
+    "pt-BR": "Carregando planilhas...",
+    "fr-FR": "Chargement des feuilles...",
+    "it-IT": "Caricamento fogli...",
+    "es-ES": "Cargando hojas de cálculo...",
+    "de-DE": "Tabellen werden geladen..."
+  },
+  "sheets.empty": {
+    "en-US": "No spreadsheets found.",
+    "pt-BR": "Nenhuma planilha encontrada.",
+    "fr-FR": "Aucune feuille de calcul trouvée.",
+    "it-IT": "Nessun foglio di calcolo trovato.",
+    "es-ES": "No se encontraron hojas de cálculo.",
+    "de-DE": "Keine Tabellen gefunden."
+  },
+  "sheets.selectPrompt": {
+    "en-US": "Select a spreadsheet on the left to inspect tabs and append rows.",
+    "pt-BR": "Selecione uma planilha à esquerda para inspecionar guias e adicionar linhas.",
+    "fr-FR": "Sélectionnez une feuille à gauche pour consulter les onglets et ajouter des lignes.",
+    "it-IT": "Seleziona un foglio a sinistra per ispezionare le schede e aggiungere righe.",
+    "es-ES": "Selecciona una hoja a la izquierda para ver pestañas y agregar filas.",
+    "de-DE": "Wählen Sie links eine Tabelle aus, um Tabellenblätter anzusehen und Zeilen anzufügen."
+  },
+  "sheets.loadingDetail": {
+    "en-US": "Loading sheet data...",
+    "pt-BR": "Carregando dados da planilha...",
+    "fr-FR": "Chargement des données de la feuille...",
+    "it-IT": "Caricamento dati del foglio...",
+    "es-ES": "Cargando datos de la hoja...",
+    "de-DE": "Tabellendaten werden geladen..."
+  },
+  "sheets.emptyTab": {
+    "en-US": "This sheet tab currently has no rows.",
+    "pt-BR": "Esta guia da planilha ainda não possui linhas.",
+    "fr-FR": "Cet onglet ne contient aucune ligne pour le moment.",
+    "it-IT": "Questa scheda non contiene ancora righe.",
+    "es-ES": "Esta pestaña aún no tiene filas.",
+    "de-DE": "Dieses Tabellenblatt enthält noch keine Zeilen."
+  },
+  "sheets.openInGoogle": {
+    "en-US": "Open in Google Sheets",
+    "pt-BR": "Abrir no Planilhas Google",
+    "fr-FR": "Ouvrir dans Google Sheets",
+    "it-IT": "Apri in Fogli Google",
+    "es-ES": "Abrir en Hojas de cálculo",
+    "de-DE": "In Google Tabellen öffnen"
+  },
+  "sheets.appendPlaceholder": {
+    "en-US": "Comma-separated cell values (e.g. Alice, Admin, Active)",
+    "pt-BR": "Valores separados por vírgula (ex.: Alice, Admin, Ativo)",
+    "fr-FR": "Valeurs séparées par des virgules (ex. Alice, Admin, Actif)",
+    "it-IT": "Valori separati da virgola (es. Alice, Admin, Attivo)",
+    "es-ES": "Valores separados por comas (ej. Alice, Admin, Activo)",
+    "de-DE": "Kommagetrennte Zellwerte (z. B. Alice, Admin, Aktiv)"
+  },
+  "sheets.appendBtn": {
+    "en-US": "Append Row",
+    "pt-BR": "Adicionar Linha",
+    "fr-FR": "Ajouter une ligne",
+    "it-IT": "Aggiungi riga",
+    "es-ES": "Agregar fila",
+    "de-DE": "Zeile anfügen"
+  },
+  "sheets.modalCreateTitle": {
+    "en-US": "Create Google Spreadsheet",
+    "pt-BR": "Criar Planilha Google",
+    "fr-FR": "Créer une feuille Google",
+    "it-IT": "Crea foglio Google",
+    "es-ES": "Crear hoja de cálculo de Google",
+    "de-DE": "Google Tabelle erstellen"
+  },
+  "sheets.titleLabel": {
+    "en-US": "Spreadsheet Title",
+    "pt-BR": "Título da Planilha",
+    "fr-FR": "Titre de la feuille",
+    "it-IT": "Titolo del foglio",
+    "es-ES": "Título de la hoja",
+    "de-DE": "Tabellentitel"
+  },
+  "sheets.titlePlaceholder": {
+    "en-US": "e.g. IAM Audit Export Q4",
+    "pt-BR": "ex.: Exportação Auditoria IAM Q4",
+    "fr-FR": "ex. Export Audit IAM T4",
+    "it-IT": "es. Esportazione Audit IAM Q4",
+    "es-ES": "ej. Exportación Auditoría IAM T4",
+    "de-DE": "z. B. IAM-Audit-Export Q4"
+  },
+  "sheets.createBtn": {
+    "en-US": "Create Spreadsheet",
+    "pt-BR": "Criar Planilha",
+    "fr-FR": "Créer la feuille",
+    "it-IT": "Crea foglio",
+    "es-ES": "Crear hoja",
+    "de-DE": "Tabelle erstellen"
+  },
+  "sheets.spreadsheetLabel": {
+    "en-US": "Spreadsheet",
+    "pt-BR": "Planilha",
+    "fr-FR": "Feuille",
+    "it-IT": "Foglio",
+    "es-ES": "Hoja",
+    "de-DE": "Tabelle"
+  },
+  "sheets.tabLabel": {
+    "en-US": "Tab",
+    "pt-BR": "Guia",
+    "fr-FR": "Onglet",
+    "it-IT": "Scheda",
+    "es-ES": "Pestaña",
+    "de-DE": "Tabellenblatt"
+  },
+  "sheets.valuesLabel": {
+    "en-US": "Row Values",
+    "pt-BR": "Valores da Linha",
+    "fr-FR": "Valeurs de la ligne",
+    "it-IT": "Valori riga",
+    "es-ES": "Valores de fila",
+    "de-DE": "Zeilenwerte"
+  },
+  "sheets.confirmCreateTitle": {
+    "en-US": "Create Spreadsheet?",
+    "pt-BR": "Criar Planilha?",
+    "fr-FR": "Créer la feuille de calcul ?",
+    "it-IT": "Creare il foglio di calcolo?",
+    "es-ES": "¿Crear hoja de cálculo?",
+    "de-DE": "Tabelle erstellen?"
+  },
+  "sheets.confirmCreateDesc": {
+    "en-US": "A new spreadsheet will be created in your Google Drive.",
+    "pt-BR": "Uma nova planilha será criada no seu Google Drive.",
+    "fr-FR": "Une nouvelle feuille de calcul sera créée dans votre Google Drive.",
+    "it-IT": "Un nuovo foglio di calcolo verrà creato nel tuo Google Drive.",
+    "es-ES": "Se creará una nueva hoja de cálculo en tu Google Drive.",
+    "de-DE": "Eine neue Tabelle wird in Ihrem Google Drive erstellt."
+  },
+  "sheets.confirmAppendTitle": {
+    "en-US": "Append Row to Sheet?",
+    "pt-BR": "Adicionar Linha à Planilha?",
+    "fr-FR": "Ajouter la ligne à la feuille ?",
+    "it-IT": "Aggiungere riga al foglio?",
+    "es-ES": "¿Agregar fila a la hoja?",
+    "de-DE": "Zeile zur Tabelle hinzufügen?"
+  },
+  "sheets.confirmAppendDesc": {
+    "en-US": "This appends a new row of values to the selected spreadsheet tab.",
+    "pt-BR": "Isso adiciona uma nova linha de valores na guia selecionada.",
+    "fr-FR": "Cela ajoute une nouvelle ligne de valeurs dans l'onglet sélectionné.",
+    "it-IT": "Questo aggiunge una nuova riga di valori alla scheda selezionata.",
+    "es-ES": "Esto agrega una nueva fila de valores a la pestaña seleccionada.",
+    "de-DE": "Dadurch wird eine neue Wertezeile an das ausgewählte Tabellenblatt angehängt."
+  },
+  "sheets.notifyCreated": {
+    "en-US": "Spreadsheet created: {title}",
+    "pt-BR": "Planilha criada: {title}",
+    "fr-FR": "Feuille créée : {title}",
+    "it-IT": "Foglio creato: {title}",
+    "es-ES": "Hoja creada: {title}",
+    "de-DE": "Tabelle erstellt: {title}"
+  },
+  "sheets.notifyAppended": {
+    "en-US": "Row appended to tab \"{tab}\"",
+    "pt-BR": "Linha adicionada à guia \"{tab}\"",
+    "fr-FR": "Ligne ajoutée à l'onglet \"{tab}\"",
+    "it-IT": "Riga aggiunta alla scheda \"{tab}\"",
+    "es-ES": "Fila agregada a la pestaña \"{tab}\"",
+    "de-DE": "Zeile an Tabellenblatt \"{tab}\" angefügt"
+  },
+  "sheets.errLoadList": {
+    "en-US": "Failed to load spreadsheets.",
+    "pt-BR": "Falha ao carregar planilhas.",
+    "fr-FR": "Échec du chargement des feuilles de calcul.",
+    "it-IT": "Impossibile caricare i fogli di calcolo.",
+    "es-ES": "Error al cargar las hojas de cálculo.",
+    "de-DE": "Tabellen konnten nicht geladen werden."
+  },
+  "sheets.errLoadDetail": {
+    "en-US": "Failed to load spreadsheet details.",
+    "pt-BR": "Falha ao carregar detalhes da planilha.",
+    "fr-FR": "Échec du chargement des détails de la feuille.",
+    "it-IT": "Impossibile caricare i dettagli del foglio.",
+    "es-ES": "Error al cargar los detalles de la hoja.",
+    "de-DE": "Tabellendetails konnten nicht geladen werden."
+  },
+  "tasks.selectList": {
+    "en-US": "Task list",
+    "pt-BR": "Lista de tarefas",
+    "fr-FR": "Liste de tâches",
+    "it-IT": "Elenco attività",
+    "es-ES": "Lista de tareas",
+    "de-DE": "Aufgabenliste"
+  },
+  "tasks.defaultListTitle": {
+    "en-US": "Default List",
+    "pt-BR": "Lista Padrão",
+    "fr-FR": "Liste par défaut",
+    "it-IT": "Elenco predefinito",
+    "es-ES": "Lista predeterminada",
+    "de-DE": "Standardliste"
+  },
+  "tasks.newList": {
+    "en-US": "New List",
+    "pt-BR": "Nova Lista",
+    "fr-FR": "Nouvelle liste",
+    "it-IT": "Nuovo elenco",
+    "es-ES": "Nueva lista",
+    "de-DE": "Neue Liste"
+  },
+  "tasks.newTask": {
+    "en-US": "New Task",
+    "pt-BR": "Nova Tarefa",
+    "fr-FR": "Nouvelle tâche",
+    "it-IT": "Nuova attività",
+    "es-ES": "Nueva tarea",
+    "de-DE": "Neue Aufgabe"
+  },
+  "tasks.countLabel": {
+    "en-US": "{count} tasks",
+    "pt-BR": "{count} tarefas",
+    "fr-FR": "{count} tâches",
+    "it-IT": "{count} attività",
+    "es-ES": "{count} tareas",
+    "de-DE": "{count} Aufgaben"
+  },
+  "tasks.loading": {
+    "en-US": "Loading Google Tasks...",
+    "pt-BR": "Carregando Google Tarefas...",
+    "fr-FR": "Chargement de Google Tasks...",
+    "it-IT": "Caricamento Google Tasks...",
+    "es-ES": "Cargando Google Tareas...",
+    "de-DE": "Google Aufgaben werden geladen..."
+  },
+  "tasks.empty": {
+    "en-US": "No tasks in this list.",
+    "pt-BR": "Nenhuma tarefa nesta lista.",
+    "fr-FR": "Aucune tâche dans cette liste.",
+    "it-IT": "Nessuna attività in questo elenco.",
+    "es-ES": "No hay tareas en esta lista.",
+    "de-DE": "Keine Aufgaben in dieser Liste."
+  },
+  "tasks.errLoad": {
+    "en-US": "Failed to load Google Tasks.",
+    "pt-BR": "Falha ao carregar Google Tarefas.",
+    "fr-FR": "Échec du chargement de Google Tasks.",
+    "it-IT": "Impossibile caricare Google Tasks.",
+    "es-ES": "Error al cargar Google Tareas.",
+    "de-DE": "Google Aufgaben konnten nicht geladen werden."
+  },
+  "tasks.markDone": {
+    "en-US": "Mark completed",
+    "pt-BR": "Marcar como concluída",
+    "fr-FR": "Marquer comme terminée",
+    "it-IT": "Segna come completata",
+    "es-ES": "Marcar como completada",
+    "de-DE": "Als erledigt markieren"
+  },
+  "tasks.markPending": {
+    "en-US": "Reopen task",
+    "pt-BR": "Reabrir tarefa",
+    "fr-FR": "Rouvrir la tâche",
+    "it-IT": "Riapri attività",
+    "es-ES": "Reabrir tarea",
+    "de-DE": "Aufgabe wieder öffnen"
+  },
+  "tasks.editTask": {
+    "en-US": "Edit Task",
+    "pt-BR": "Editar Tarefa",
+    "fr-FR": "Modifier la tâche",
+    "it-IT": "Modifica attività",
+    "es-ES": "Editar tarea",
+    "de-DE": "Aufgabe bearbeiten"
+  },
+  "tasks.deleteTask": {
+    "en-US": "Delete Task",
+    "pt-BR": "Excluir Tarefa",
+    "fr-FR": "Supprimer la tâche",
+    "it-IT": "Elimina attività",
+    "es-ES": "Eliminar tarea",
+    "de-DE": "Aufgabe löschen"
+  },
+  "tasks.modalCreateTitle": {
+    "en-US": "Create Google Task",
+    "pt-BR": "Criar Tarefa do Google",
+    "fr-FR": "Créer une tâche Google",
+    "it-IT": "Crea attività Google",
+    "es-ES": "Crear tarea de Google",
+    "de-DE": "Google Aufgabe erstellen"
+  },
+  "tasks.modalEditTitle": {
+    "en-US": "Edit Google Task",
+    "pt-BR": "Editar Tarefa do Google",
+    "fr-FR": "Modifier la tâche Google",
+    "it-IT": "Modifica attività Google",
+    "es-ES": "Editar tarea de Google",
+    "de-DE": "Google Aufgabe bearbeiten"
+  },
+  "tasks.modalListTitle": {
+    "en-US": "Create Task List",
+    "pt-BR": "Criar Lista de Tarefas",
+    "fr-FR": "Créer une liste de tâches",
+    "it-IT": "Crea elenco attività",
+    "es-ES": "Crear lista de tareas",
+    "de-DE": "Aufgabenliste erstellen"
+  },
+  "tasks.taskTitleLabel": {
+    "en-US": "Task Title",
+    "pt-BR": "Título da Tarefa",
+    "fr-FR": "Titre de la tâche",
+    "it-IT": "Titolo attività",
+    "es-ES": "Título de la tarea",
+    "de-DE": "Aufgabentitel"
+  },
+  "tasks.notesLabel": {
+    "en-US": "Notes",
+    "pt-BR": "Notas",
+    "fr-FR": "Notes",
+    "it-IT": "Note",
+    "es-ES": "Notas",
+    "de-DE": "Notizen"
+  },
+  "tasks.dueLabel": {
+    "en-US": "Due Date",
+    "pt-BR": "Data de Vencimento",
+    "fr-FR": "Date d'échéance",
+    "it-IT": "Data di scadenza",
+    "es-ES": "Fecha de vencimiento",
+    "de-DE": "Fälligkeitsdatum"
+  },
+  "tasks.listNameLabel": {
+    "en-US": "List Name",
+    "pt-BR": "Nome da Lista",
+    "fr-FR": "Nom de la liste",
+    "it-IT": "Nome elenco",
+    "es-ES": "Nombre de la lista",
+    "de-DE": "Listenname"
+  },
+  "tasks.createTask": {
+    "en-US": "Create Task",
+    "pt-BR": "Criar Tarefa",
+    "fr-FR": "Créer la tâche",
+    "it-IT": "Crea attività",
+    "es-ES": "Crear tarea",
+    "de-DE": "Aufgabe erstellen"
+  },
+  "tasks.saveChanges": {
+    "en-US": "Save Changes",
+    "pt-BR": "Salvar Alterações",
+    "fr-FR": "Enregistrer",
+    "it-IT": "Salva modifiche",
+    "es-ES": "Guardar cambios",
+    "de-DE": "Änderungen speichern"
+  },
+  "tasks.createListBtn": {
+    "en-US": "Create List",
+    "pt-BR": "Criar Lista",
+    "fr-FR": "Créer la liste",
+    "it-IT": "Crea elenco",
+    "es-ES": "Crear lista",
+    "de-DE": "Liste erstellen"
+  },
+  "tasks.confirmCreateTitle": {
+    "en-US": "Create Task?",
+    "pt-BR": "Criar Tarefa?",
+    "fr-FR": "Créer la tâche ?",
+    "it-IT": "Creare attività?",
+    "es-ES": "¿Crear tarea?",
+    "de-DE": "Aufgabe erstellen?"
+  },
+  "tasks.confirmCreateDesc": {
+    "en-US": "This adds the new task to your selected Google Tasks list.",
+    "pt-BR": "Isso adiciona a nova tarefa à sua lista selecionada do Google Tarefas.",
+    "fr-FR": "Cela ajoute la nouvelle tâche à votre liste Google Tasks sélectionnée.",
+    "it-IT": "Questo aggiunge la nuova attività all'elenco Google Tasks selezionato.",
+    "es-ES": "Esto agrega la nueva tarea a tu lista seleccionada de Google Tareas.",
+    "de-DE": "Dadurch wird die neue Aufgabe Ihrer ausgewählten Google Aufgabenliste hinzugefügt."
+  },
+  "tasks.confirmUpdateTitle": {
+    "en-US": "Update Task?",
+    "pt-BR": "Atualizar Tarefa?",
+    "fr-FR": "Mettre à jour la tâche ?",
+    "it-IT": "Aggiornare attività?",
+    "es-ES": "¿Actualizar tarea?",
+    "de-DE": "Aufgabe aktualisieren?"
+  },
+  "tasks.confirmUpdateDesc": {
+    "en-US": "This updates the task details in Google Tasks.",
+    "pt-BR": "Isso atualiza os detalhes da tarefa no Google Tarefas.",
+    "fr-FR": "Cela met à jour les détails de la tâche dans Google Tasks.",
+    "it-IT": "Questo aggiorna i dettagli dell'attività in Google Tasks.",
+    "es-ES": "Esto actualiza los detalles de la tarea en Google Tareas.",
+    "de-DE": "Dadurch werden die Aufgabendetails in Google Aufgaben aktualisiert."
+  },
+  "tasks.confirmStatusTitle": {
+    "en-US": "Change Task Status?",
+    "pt-BR": "Alterar Status da Tarefa?",
+    "fr-FR": "Changer le statut de la tâche ?",
+    "it-IT": "Cambiare stato dell'attività?",
+    "es-ES": "¿Cambiar estado de la tarea?",
+    "de-DE": "Aufgabenstatus ändern?"
+  },
+  "tasks.confirmStatusDesc": {
+    "en-US": "This toggles the completion status in Google Tasks.",
+    "pt-BR": "Isso alterna o status de conclusão no Google Tarefas.",
+    "fr-FR": "Cela modifie le statut d'achèvement dans Google Tasks.",
+    "it-IT": "Questo cambia lo stato di completamento in Google Tasks.",
+    "es-ES": "Esto cambia el estado de finalización en Google Tareas.",
+    "de-DE": "Dadurch wird der Erledigungsstatus in Google Aufgaben umgeschaltet."
+  },
+  "tasks.confirmDeleteTitle": {
+    "en-US": "Delete Task?",
+    "pt-BR": "Excluir Tarefa?",
+    "fr-FR": "Supprimer la tâche ?",
+    "it-IT": "Eliminare attività?",
+    "es-ES": "¿Eliminar tarea?",
+    "de-DE": "Aufgabe löschen?"
+  },
+  "tasks.confirmDeleteDesc": {
+    "en-US": "This permanently removes the task from Google Tasks.",
+    "pt-BR": "Isso remove permanentemente a tarefa do Google Tarefas.",
+    "fr-FR": "Cela supprime définitivement la tâche de Google Tasks.",
+    "it-IT": "Questo rimuove definitivamente l'attività da Google Tasks.",
+    "es-ES": "Esto elimina permanentemente la tarea de Google Tareas.",
+    "de-DE": "Dadurch wird die Aufgabe dauerhaft aus Google Aufgaben gelöscht."
+  },
+  "tasks.confirmCreateListTitle": {
+    "en-US": "Create Task List?",
+    "pt-BR": "Criar Lista de Tarefas?",
+    "fr-FR": "Créer la liste de tâches ?",
+    "it-IT": "Creare elenco attività?",
+    "es-ES": "¿Crear lista de tareas?",
+    "de-DE": "Aufgabenliste erstellen?"
+  },
+  "tasks.confirmCreateListDesc": {
+    "en-US": "This creates a new list in Google Tasks.",
+    "pt-BR": "Isso cria uma nova lista no Google Tarefas.",
+    "fr-FR": "Cela crée une nouvelle liste dans Google Tasks.",
+    "it-IT": "Questo crea un nuovo elenco in Google Tasks.",
+    "es-ES": "Esto crea una nueva lista en Google Tareas.",
+    "de-DE": "Dadurch wird eine neue Liste in Google Aufgaben erstellt."
+  },
+  "tasks.notifyCreated": {
+    "en-US": "Task created: {title}",
+    "pt-BR": "Tarefa criada: {title}",
+    "fr-FR": "Tâche créée : {title}",
+    "it-IT": "Attività creata: {title}",
+    "es-ES": "Tarea creada: {title}",
+    "de-DE": "Aufgabe erstellt: {title}"
+  },
+  "tasks.notifyUpdated": {
+    "en-US": "Task updated: {title}",
+    "pt-BR": "Tarefa atualizada: {title}",
+    "fr-FR": "Tâche mise à jour : {title}",
+    "it-IT": "Attività aggiornata: {title}",
+    "es-ES": "Tarea actualizada: {title}",
+    "de-DE": "Aufgabe aktualisiert: {title}"
+  },
+  "tasks.notifyDeleted": {
+    "en-US": "Task deleted: {title}",
+    "pt-BR": "Tarefa excluída: {title}",
+    "fr-FR": "Tâche supprimée : {title}",
+    "it-IT": "Attività eliminata: {title}",
+    "es-ES": "Tarea eliminada: {title}",
+    "de-DE": "Aufgabe gelöscht: {title}"
+  },
+  "tasks.notifyListCreated": {
+    "en-US": "Task list created: {title}",
+    "pt-BR": "Lista de tarefas criada: {title}",
+    "fr-FR": "Liste de tâches créée : {title}",
+    "it-IT": "Elenco attività creato: {title}",
+    "es-ES": "Lista de tareas creada: {title}",
+    "de-DE": "Aufgabenliste erstellt: {title}"
+  },
+  "chat.prerequisiteNotice": {
+    "en-US": "Google Chat API requires a Google Workspace Business/Enterprise account and a configured Chat App in Google Cloud Console.",
+    "pt-BR": "A API do Google Chat requer uma conta Google Workspace Business/Enterprise e um Chat App configurado no Google Cloud Console.",
+    "fr-FR": "L'API Google Chat nécessite un compte Google Workspace Business/Enterprise et une application Chat configurée dans Google Cloud Console.",
+    "it-IT": "L'API Google Chat richiede un account Google Workspace Business/Enterprise e una Chat App configurata in Google Cloud Console.",
+    "es-ES": "La API de Google Chat requiere una cuenta Google Workspace Business/Enterprise y una Chat App configurada en Google Cloud Console.",
+    "de-DE": "Die Google Chat-API erfordert ein Google Workspace Business/Enterprise-Konto und eine konfigurierte Chat-App in der Google Cloud Console."
+  },
+  "chat.configureAppLink": {
+    "en-US": "Configure Chat App in Cloud Console",
+    "pt-BR": "Configurar Chat App no Cloud Console",
+    "fr-FR": "Configurer Chat App dans Cloud Console",
+    "it-IT": "Configura Chat App in Cloud Console",
+    "es-ES": "Configurar Chat App en Cloud Console",
+    "de-DE": "Chat-App in Cloud Console konfigurieren"
+  },
+  "chat.spacesTitle": {
+    "en-US": "Chat Spaces",
+    "pt-BR": "Espaços do Chat",
+    "fr-FR": "Espaces Chat",
+    "it-IT": "Spazi Chat",
+    "es-ES": "Espacios de Chat",
+    "de-DE": "Chat-Bereiche"
+  },
+  "chat.newSpace": {
+    "en-US": "New Space",
+    "pt-BR": "Novo Espaço",
+    "fr-FR": "Nouvel espace",
+    "it-IT": "Nuovo spazio",
+    "es-ES": "Nuevo espacio",
+    "de-DE": "Neuer Bereich"
+  },
+  "chat.loadingSpaces": {
+    "en-US": "Loading Chat spaces...",
+    "pt-BR": "Carregando espaços do Chat...",
+    "fr-FR": "Chargement des espaces Chat...",
+    "it-IT": "Caricamento spazi Chat...",
+    "es-ES": "Cargando espacios de Chat...",
+    "de-DE": "Chat-Bereiche werden geladen..."
+  },
+  "chat.emptySpaces": {
+    "en-US": "No Chat spaces found.",
+    "pt-BR": "Nenhum espaço do Chat encontrado.",
+    "fr-FR": "Aucun espace Chat trouvé.",
+    "it-IT": "Nessuno spazio Chat trovato.",
+    "es-ES": "No se encontraron espacios de Chat.",
+    "de-DE": "Keine Chat-Bereiche gefunden."
+  },
+  "chat.errLoadSpaces": {
+    "en-US": "Failed to load Google Chat spaces.",
+    "pt-BR": "Falha ao carregar espaços do Google Chat.",
+    "fr-FR": "Échec du chargement des espaces Google Chat.",
+    "it-IT": "Impossibile caricare gli spazi Google Chat.",
+    "es-ES": "Error al cargar espacios de Google Chat.",
+    "de-DE": "Google Chat-Bereiche konnten nicht geladen werden."
+  },
+  "chat.selectSpacePrompt": {
+    "en-US": "Select a space on the left to view and send messages.",
+    "pt-BR": "Selecione um espaço à esquerda para visualizar e enviar mensagens.",
+    "fr-FR": "Sélectionnez un espace à gauche pour afficher et envoyer des messages.",
+    "it-IT": "Seleziona uno spazio a sinistra per visualizzare e inviare messaggi.",
+    "es-ES": "Selecciona un espacio a la izquierda para ver y enviar mensajes.",
+    "de-DE": "Wählen Sie links einen Bereich aus, um Nachrichten anzusehen und zu senden."
+  },
+  "chat.loadingMessages": {
+    "en-US": "Loading messages...",
+    "pt-BR": "Carregando mensagens...",
+    "fr-FR": "Chargement des messages...",
+    "it-IT": "Caricamento messaggi...",
+    "es-ES": "Cargando mensajes...",
+    "de-DE": "Nachrichten werden geladen..."
+  },
+  "chat.emptyMessages": {
+    "en-US": "No messages in this space yet.",
+    "pt-BR": "Ainda não há mensagens neste espaço.",
+    "fr-FR": "Aucun message dans cet espace pour le moment.",
+    "it-IT": "Nessun messaggio in questo spazio.",
+    "es-ES": "Aún no hay mensajes en este espacio.",
+    "de-DE": "Noch keine Nachrichten in diesem Bereich."
+  },
+  "chat.errLoadMessages": {
+    "en-US": "Failed to load space messages.",
+    "pt-BR": "Falha ao carregar mensagens do espaço.",
+    "fr-FR": "Échec du chargement des messages de l'espace.",
+    "it-IT": "Impossibile caricare i messaggi dello spazio.",
+    "es-ES": "Error al cargar mensajes del espacio.",
+    "de-DE": "Bereichsnachrichten konnten nicht geladen werden."
+  },
+  "chat.messagePlaceholder": {
+    "en-US": "Type a message to send to this space...",
+    "pt-BR": "Digite uma mensagem para enviar neste espaço...",
+    "fr-FR": "Saisissez un message à envoyer dans cet espace...",
+    "it-IT": "Scrivi un messaggio da inviare in questo spazio...",
+    "es-ES": "Escribe un mensaje para enviar a este espacio...",
+    "de-DE": "Nachricht eingeben, um sie an diesen Bereich zu senden..."
+  },
+  "chat.sendBtn": {
+    "en-US": "Send",
+    "pt-BR": "Enviar",
+    "fr-FR": "Envoyer",
+    "it-IT": "Invia",
+    "es-ES": "Enviar",
+    "de-DE": "Senden"
+  },
+  "chat.deleteMsgBtn": {
+    "en-US": "Delete Message",
+    "pt-BR": "Excluir Mensagem",
+    "fr-FR": "Supprimer le message",
+    "it-IT": "Elimina messaggio",
+    "es-ES": "Eliminar mensaje",
+    "de-DE": "Nachricht löschen"
+  },
+  "chat.modalSpaceTitle": {
+    "en-US": "Create Chat Space",
+    "pt-BR": "Criar Espaço do Chat",
+    "fr-FR": "Créer un espace Chat",
+    "it-IT": "Crea spazio Chat",
+    "es-ES": "Crear espacio de Chat",
+    "de-DE": "Chat-Bereich erstellen"
+  },
+  "chat.spaceNameLabel": {
+    "en-US": "Space Name",
+    "pt-BR": "Nome do Espaço",
+    "fr-FR": "Nom de l'espace",
+    "it-IT": "Nome dello spazio",
+    "es-ES": "Nombre del espacio",
+    "de-DE": "Bereichsname"
+  },
+  "chat.createSpaceBtn": {
+    "en-US": "Create Space",
+    "pt-BR": "Criar Espaço",
+    "fr-FR": "Créer l'espace",
+    "it-IT": "Crea spazio",
+    "es-ES": "Crear espacio",
+    "de-DE": "Bereich erstellen"
+  },
+  "chat.messageLabel": {
+    "en-US": "Message",
+    "pt-BR": "Mensagem",
+    "fr-FR": "Message",
+    "it-IT": "Messaggio",
+    "es-ES": "Mensaje",
+    "de-DE": "Nachricht"
+  },
+  "chat.confirmCreateSpaceTitle": {
+    "en-US": "Create Chat Space?",
+    "pt-BR": "Criar Espaço do Chat?",
+    "fr-FR": "Créer l'espace Chat ?",
+    "it-IT": "Creare spazio Chat?",
+    "es-ES": "¿Crear espacio de Chat?",
+    "de-DE": "Chat-Bereich erstellen?"
+  },
+  "chat.confirmCreateSpaceDesc": {
+    "en-US": "This creates a new space in Google Chat.",
+    "pt-BR": "Isso cria um novo espaço no Google Chat.",
+    "fr-FR": "Cela crée un nouvel espace dans Google Chat.",
+    "it-IT": "Questo crea un nuovo spazio in Google Chat.",
+    "es-ES": "Esto crea un nuevo espacio en Google Chat.",
+    "de-DE": "Dadurch wird ein neuer Bereich in Google Chat erstellt."
+  },
+  "chat.confirmSendTitle": {
+    "en-US": "Send Chat Message?",
+    "pt-BR": "Enviar Mensagem no Chat?",
+    "fr-FR": "Envoyer le message Chat ?",
+    "it-IT": "Inviare messaggio Chat?",
+    "es-ES": "¿Enviar mensaje de Chat?",
+    "de-DE": "Chat-Nachricht senden?"
+  },
+  "chat.confirmSendDesc": {
+    "en-US": "This posts the message to the selected Google Chat space.",
+    "pt-BR": "Isso publica a mensagem no espaço selecionado do Google Chat.",
+    "fr-FR": "Cela publie le message dans l'espace Google Chat sélectionné.",
+    "it-IT": "Questo pubblica il messaggio nello spazio Google Chat selezionato.",
+    "es-ES": "Esto publica el mensaje en el espacio de Google Chat seleccionado.",
+    "de-DE": "Dadurch wird die Nachricht im ausgewählten Google Chat-Bereich veröffentlicht."
+  },
+  "chat.confirmDeleteMsgTitle": {
+    "en-US": "Delete Chat Message?",
+    "pt-BR": "Excluir Mensagem do Chat?",
+    "fr-FR": "Supprimer le message Chat ?",
+    "it-IT": "Eliminare messaggio Chat?",
+    "es-ES": "¿Eliminar mensaje de Chat?",
+    "de-DE": "Chat-Nachricht löschen?"
+  },
+  "chat.confirmDeleteMsgDesc": {
+    "en-US": "This permanently removes the message from the space.",
+    "pt-BR": "Isso remove permanentemente a mensagem do espaço.",
+    "fr-FR": "Cela supprime définitivement le message de l'espace.",
+    "it-IT": "Questo rimuove definitivamente il messaggio dallo spazio.",
+    "es-ES": "Esto elimina permanentemente el mensaje del espacio.",
+    "de-DE": "Dadurch wird die Nachricht dauerhaft aus dem Bereich entfernt."
+  },
+  "chat.notifySpaceCreated": {
+    "en-US": "Chat space created: {name}",
+    "pt-BR": "Espaço do Chat criado: {name}",
+    "fr-FR": "Espace Chat créé : {name}",
+    "it-IT": "Spazio Chat creato: {name}",
+    "es-ES": "Espacio de Chat creado: {name}",
+    "de-DE": "Chat-Bereich erstellt: {name}"
+  },
+  "chat.notifySent": {
+    "en-US": "Message sent to space.",
+    "pt-BR": "Mensagem enviada para o espaço.",
+    "fr-FR": "Message envoyé dans l'espace.",
+    "it-IT": "Messaggio inviato nello spazio.",
+    "es-ES": "Mensaje enviado al espacio.",
+    "de-DE": "Nachricht an Bereich gesendet."
+  },
+  "chat.notifyDeleted": {
+    "en-US": "Message deleted.",
+    "pt-BR": "Mensagem excluída.",
+    "fr-FR": "Message supprimé.",
+    "it-IT": "Messaggio eliminato.",
+    "es-ES": "Mensaje eliminado.",
+    "de-DE": "Nachricht gelöscht."
+  },
+  "keep.enterpriseNotice": {
+    "en-US": "Google Keep API is restricted to Google Workspace Enterprise accounts using domain-wide delegation via a service account.",
+    "pt-BR": "A API do Google Keep é restrita a contas Google Workspace Enterprise usando delegação em todo o domínio via conta de serviço.",
+    "fr-FR": "L'API Google Keep est réservée aux comptes Google Workspace Enterprise utilisant la délégation à l'échelle du domaine via un compte de service.",
+    "it-IT": "L'API Google Keep è riservata agli account Google Workspace Enterprise con delega a livello di dominio tramite account di servizio.",
+    "es-ES": "La API de Google Keep está restringida a cuentas Google Workspace Enterprise mediante delegación en todo el dominio con una cuenta de servicio.",
+    "de-DE": "Die Google Keep-API ist auf Google Workspace Enterprise-Konten mit domainweiter Delegierung über ein Dienstkonto beschränkt."
+  },
+  "keep.notesTitle": {
+    "en-US": "Keep Notes",
+    "pt-BR": "Notas do Keep",
+    "fr-FR": "Notes Keep",
+    "it-IT": "Note Keep",
+    "es-ES": "Notas de Keep",
+    "de-DE": "Keep-Notizen"
+  },
+  "keep.newNote": {
+    "en-US": "New Note",
+    "pt-BR": "Nova Nota",
+    "fr-FR": "Nouvelle note",
+    "it-IT": "Nuova nota",
+    "es-ES": "Nueva nota",
+    "de-DE": "Neue Notiz"
+  },
+  "keep.loading": {
+    "en-US": "Loading Keep notes...",
+    "pt-BR": "Carregando notas do Keep...",
+    "fr-FR": "Chargement des notes Keep...",
+    "it-IT": "Caricamento note Keep...",
+    "es-ES": "Cargando notas de Keep...",
+    "de-DE": "Keep-Notizen werden geladen..."
+  },
+  "keep.empty": {
+    "en-US": "No Keep notes found.",
+    "pt-BR": "Nenhuma nota do Keep encontrada.",
+    "fr-FR": "Aucune note Keep trouvée.",
+    "it-IT": "Nessuna nota Keep trovata.",
+    "es-ES": "No se encontraron notas de Keep.",
+    "de-DE": "Keine Keep-Notizen gefunden."
+  },
+  "keep.errLoad": {
+    "en-US": "Failed to load Google Keep notes.",
+    "pt-BR": "Falha ao carregar notas do Google Keep.",
+    "fr-FR": "Échec du chargement des notes Google Keep.",
+    "it-IT": "Impossibile caricare le note Google Keep.",
+    "es-ES": "Error al cargar notas de Google Keep.",
+    "de-DE": "Google Keep-Notizen konnten nicht geladen werden."
+  },
+  "keep.untitledNote": {
+    "en-US": "Untitled note",
+    "pt-BR": "Nota sem título",
+    "fr-FR": "Note sans titre",
+    "it-IT": "Nota senza titolo",
+    "es-ES": "Nota sin título",
+    "de-DE": "Unbenannte Notiz"
+  },
+  "keep.deleteNote": {
+    "en-US": "Delete Note",
+    "pt-BR": "Excluir Nota",
+    "fr-FR": "Supprimer la note",
+    "it-IT": "Elimina nota",
+    "es-ES": "Eliminar nota",
+    "de-DE": "Notiz löschen"
+  },
+  "keep.modalCreateTitle": {
+    "en-US": "Create Keep Note",
+    "pt-BR": "Criar Nota do Keep",
+    "fr-FR": "Créer une note Keep",
+    "it-IT": "Crea nota Keep",
+    "es-ES": "Crear nota de Keep",
+    "de-DE": "Keep-Notiz erstellen"
+  },
+  "keep.titleLabel": {
+    "en-US": "Title",
+    "pt-BR": "Título",
+    "fr-FR": "Titre",
+    "it-IT": "Titolo",
+    "es-ES": "Título",
+    "de-DE": "Titel"
+  },
+  "keep.bodyLabel": {
+    "en-US": "Note Content",
+    "pt-BR": "Conteúdo da Nota",
+    "fr-FR": "Contenu de la note",
+    "it-IT": "Contenuto della nota",
+    "es-ES": "Contenido de la nota",
+    "de-DE": "Notizinhalt"
+  },
+  "keep.createNoteBtn": {
+    "en-US": "Create Note",
+    "pt-BR": "Criar Nota",
+    "fr-FR": "Créer la note",
+    "it-IT": "Crea nota",
+    "es-ES": "Crear nota",
+    "de-DE": "Notiz erstellen"
+  },
+  "keep.confirmCreateTitle": {
+    "en-US": "Create Keep Note?",
+    "pt-BR": "Criar Nota do Keep?",
+    "fr-FR": "Créer la note Keep ?",
+    "it-IT": "Creare nota Keep?",
+    "es-ES": "¿Crear nota de Keep?",
+    "de-DE": "Keep-Notiz erstellen?"
+  },
+  "keep.confirmCreateDesc": {
+    "en-US": "This creates a new note via the Google Keep API.",
+    "pt-BR": "Isso cria uma nova nota por meio da API do Google Keep.",
+    "fr-FR": "Cela crée une nouvelle note via l'API Google Keep.",
+    "it-IT": "Questo crea una nuova nota tramite l'API Google Keep.",
+    "es-ES": "Esto crea una nueva nota mediante la API de Google Keep.",
+    "de-DE": "Dadurch wird eine neue Notiz über die Google Keep-API erstellt."
+  },
+  "keep.confirmDeleteTitle": {
+    "en-US": "Delete Keep Note?",
+    "pt-BR": "Excluir Nota do Keep?",
+    "fr-FR": "Supprimer la note Keep ?",
+    "it-IT": "Eliminare nota Keep?",
+    "es-ES": "¿Eliminar nota de Keep?",
+    "de-DE": "Keep-Notiz löschen?"
+  },
+  "keep.confirmDeleteDesc": {
+    "en-US": "This permanently deletes the note from Google Keep.",
+    "pt-BR": "Isso exclui permanentemente a nota do Google Keep.",
+    "fr-FR": "Cela supprime définitivement la note de Google Keep.",
+    "it-IT": "Questo elimina definitivamente la nota da Google Keep.",
+    "es-ES": "Esto elimina permanentemente la nota de Google Keep.",
+    "de-DE": "Dadurch wird die Notiz dauerhaft aus Google Keep gelöscht."
+  },
+  "keep.notifyCreated": {
+    "en-US": "Note created: {title}",
+    "pt-BR": "Nota criada: {title}",
+    "fr-FR": "Note créée : {title}",
+    "it-IT": "Nota creata: {title}",
+    "es-ES": "Nota creada: {title}",
+    "de-DE": "Notiz erstellt: {title}"
+  },
+  "keep.notifyDeleted": {
+    "en-US": "Note deleted: {title}",
+    "pt-BR": "Nota excluída: {title}",
+    "fr-FR": "Note supprimée : {title}",
+    "it-IT": "Nota eliminata: {title}",
+    "es-ES": "Nota eliminada: {title}",
+    "de-DE": "Notiz gelöscht: {title}"
   }
 }
