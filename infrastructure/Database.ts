@@ -9,6 +9,7 @@
  * Developer: Osvandir Júnior
  */
 
+import 'dotenv/config';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
@@ -330,9 +331,11 @@ function configurePragmas(targetDb: Database.Database): void {
   targetDb.pragma('foreign_keys = ON');
 }
 
-const mainPath = resolveSqliteFilePath(process.env.SQLITE_PATH, path.join('database', 'identity.db'));
+const defaultMainRelPath = path.join('database', 'release', 'identity.db');
+const defaultTestRelPath = path.join('database', 'debug', 'identity.db');
+const mainPath = resolveSqliteFilePath(process.env.SQLITE_PATH, defaultMainRelPath);
 let rawTestEnvPath = process.env.SQLITE_TEST_PATH?.trim();
-const candidateTestPath = resolveSqliteFilePath(rawTestEnvPath, path.join('database', 'identity-test.db'));
+const candidateTestPath = resolveSqliteFilePath(rawTestEnvPath, defaultTestRelPath);
 if (
   mainPath !== ':memory:' &&
   !mainPath.startsWith('file:') &&
@@ -341,8 +344,8 @@ if (
   rawTestEnvPath = path.join(path.dirname(mainPath), 'identity-test.db');
 }
 
-export const mainDb = openDatabase(process.env.SQLITE_PATH, path.join('database', 'identity.db'), 'identity.db');
-export const testDb = openDatabase(rawTestEnvPath, path.join('database', 'identity-test.db'), 'identity-test.db');
+export const mainDb = openDatabase(process.env.SQLITE_PATH, defaultMainRelPath, 'identity.db');
+export const testDb = openDatabase(rawTestEnvPath, defaultTestRelPath, 'identity-test.db');
 
 configurePragmas(mainDb);
 configurePragmas(testDb);
