@@ -369,6 +369,7 @@ function ensureInitialSettingsSeeded(): PlatformSettings {
       parsed.platformName === 'Identity Secure Gate' ||
       parsed.platformName === 'Identity Provider' ||
       parsed.platformName === 'Secure Identity Gate' ||
+      parsed.platformName === 'Secure Identity Platform' ||
       parsed.platformName === 'Secure Identity'
     ) {
       parsed.platformName = MANIFEST_DEFAULT_NAME;

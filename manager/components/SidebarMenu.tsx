@@ -79,6 +79,7 @@ export const NAV_ITEMS: Array<{
   requiredPermission?: string;
 }> = [
   { id: NavTab.OVERVIEW, labelKey: 'nav.overview', group: NavGroup.ADMIN, icon: Activity },
+  { id: NavTab.PKI, labelKey: 'nav.pki', group: NavGroup.ADMIN, icon: Award },
   { id: NavTab.IDENTITIES, labelKey: 'nav.identities', group: NavGroup.ADMIN, icon: Fingerprint },
   { id: NavTab.RBAC, labelKey: 'nav.rbac', group: NavGroup.ADMIN, icon: Shield },
   {
@@ -89,7 +90,6 @@ export const NAV_ITEMS: Array<{
     requiredPermission: 'iam:audit:read',
   },
   { id: NavTab.SETTINGS, labelKey: 'nav.settings', group: NavGroup.ADMIN, icon: Settings, adminOnly: true },
-  { id: NavTab.PKI, labelKey: 'nav.pki', group: NavGroup.INFRA, icon: Award },
   { id: NavTab.IDPS, labelKey: 'nav.idps', group: NavGroup.INFRA, icon: Globe },
   { id: NavTab.GRAPHQL, labelKey: 'nav.graphql', group: NavGroup.INFRA, icon: Code2 },
   { id: NavTab.GET_TOKEN, labelKey: 'nav.getToken', group: NavGroup.INFRA, icon: KeyRound },
@@ -323,7 +323,8 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
             const isOverviewChildActive = isOverviewGroup && activeTab.startsWith('overview-');
             const isIdentitiesChildActive =
               isIdentitiesGroup && IDENTITIES_SUBMENUS.some((sub) => sub.navTab === activeTab);
-            const isSettingsChildActive = isSettingsGroup && activeTab.startsWith('settings-');
+            const isSettingsChildActive =
+              isSettingsGroup && SETTINGS_SUBMENUS.some((sub) => sub.navTab === activeTab);
             const isActive = activeTab === item.id;
 
             if (isOverviewGroup) {

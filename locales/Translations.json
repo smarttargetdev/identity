@@ -560,12 +560,12 @@
     "de-DE": "Umgebungen"
   },
   "nav.sub.settingsPlatform": {
-    "en-US": "Authority",
-    "pt-BR": "Autoridade",
-    "fr-FR": "Autorité",
-    "it-IT": "Autorità",
-    "es-ES": "Autoridad",
-    "de-DE": "Autorität"
+    "en-US": "Platform",
+    "pt-BR": "Plataforma",
+    "fr-FR": "Plateforme",
+    "it-IT": "Piattaforma",
+    "es-ES": "Plataforma",
+    "de-DE": "Plattform"
   },
   "nav.sub.settingsInfra": {
     "en-US": "Infrastructure",
@@ -10616,12 +10616,12 @@
     "de-DE": "PKI & Zertifikate"
   },
   "nav.pki": {
-    "en-US": "PKI & Certificates",
-    "pt-BR": "PKI e Certificados",
-    "fr-FR": "PKI et Certificats",
-    "it-IT": "PKI e Certificati",
-    "es-ES": "PKI y Certificados",
-    "de-DE": "PKI & Zertifikate"
+    "en-US": "Authority",
+    "pt-BR": "Autoridade",
+    "fr-FR": "Autorité",
+    "it-IT": "Autorità",
+    "es-ES": "Autoridad",
+    "de-DE": "Autorität"
   },
   "pki.title": {
     "en-US": "Public Key Infrastructure (PKI)",

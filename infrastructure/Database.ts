@@ -938,7 +938,7 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
 
   insertSystem.run(
     sysCoreId,
-    'Secure Identity Platform',
+    'Secure Identity Authority',
     'secure-identity',
     'Painel principal de governanca IAM, emissao de tokens e gestao multi-sistema.',
     'secure-identity',
@@ -1316,7 +1316,7 @@ function runIdempotentMigrations(targetDb: Database.Database): void {
     }
   }
 
-  targetDb.prepare("UPDATE systems SET name = 'Secure Identity Platform' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate', 'Secure Identity')").run();
+  targetDb.prepare("UPDATE systems SET name = 'Secure Identity Authority' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate', 'Secure Identity Platform', 'Secure Identity')").run();
   targetDb.prepare("UPDATE systems SET slug = 'secure-identity' WHERE id = 'secure-identity' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
   targetDb.prepare("UPDATE systems SET client_id = 'secure-identity' WHERE id = 'secure-identity' AND client_id IN ('cid_secure_gate', 'cid_identity_provider', 'cid_secure_identity_gate')").run();
   targetDb.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
