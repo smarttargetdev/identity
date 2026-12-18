@@ -550,7 +550,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   const selectedSysForBind = systems.find((s) => s.id === bindSystemId);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <h1 className="font-display text-xl font-semibold text-white">{t('users.title')}</h1>
@@ -576,18 +576,18 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="w-full flex flex-wrap items-center gap-3">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('users.searchPlaceholder')}
-          className="bg-[#111827] border border-slate-800 rounded-md px-3.5 py-2 text-xs text-white w-72 focus:outline-none focus:border-[#F6821F]"
+          className="bg-[#111827] border border-slate-800 rounded-md px-3.5 py-2 text-xs text-white flex-1 min-w-[220px] focus:outline-none focus:border-[#F6821F]"
         />
         <select
           value={filterSystemId}
           onChange={(e) => setFilterSystemId(e.target.value)}
-          className="bg-[#111827] border border-slate-800 rounded-md px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
+          className="bg-[#111827] border border-slate-800 rounded-md px-3 py-2 text-xs text-slate-200 w-full sm:w-auto sm:min-w-[220px] focus:outline-none focus:border-[#F6821F]"
         >
           <option value="">{t('users.allSystems')}</option>
           {systems.map((s) => (

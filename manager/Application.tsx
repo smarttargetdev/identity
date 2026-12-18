@@ -16,8 +16,11 @@ import { OverviewTelemetry, OverviewSection } from './components/OverviewTelemet
 import { AuditLogs } from './components/AuditLogs';
 import { SystemsManager } from './components/SystemsManager';
 import { UsersManager } from './components/UsersManager';
+import { DevicesManager } from './components/DevicesManager';
+import { ServicesManager } from './components/ServicesManager';
 import { RbacClaimsManager } from './components/RbacClaimsManager';
 import { IdpAndOAuthSandbox } from './components/IdpAndOAuthSandbox';
+import { PkiManager } from './components/PkiManager';
 import { GraphqlAndCloudflare } from './components/GraphqlAndCloudflare';
 import { ProfileAndCompliance, ProfileComplianceMode } from './components/ProfileAndCompliance';
 import { GoogleWorkspacePanel, WorkspaceServiceTab } from './components/GoogleWorkspacePanel';
@@ -396,6 +399,21 @@ export default function Application() {
               onNotify={notify}
             />
           )}
+          {resolvedActiveTab === NavTab.DEVICES && (
+            <DevicesManager
+              token={session.token}
+              canWriteSystems={canWriteSystems}
+              canReadUsers={canReadUsers}
+              onNotify={notify}
+            />
+          )}
+          {resolvedActiveTab === NavTab.SERVICES && (
+            <ServicesManager
+              token={session.token}
+              canWriteSystems={canWriteSystems}
+              onNotify={notify}
+            />
+          )}
           {resolvedActiveTab === NavTab.RBAC && (
             <RbacClaimsManager token={session.token} canWriteRoles={canWriteRoles} onNotify={notify} />
           )}
@@ -450,6 +468,14 @@ export default function Application() {
                 });
                 setRefreshTick((t) => t + 1);
               }}
+            />
+          )}
+          {resolvedActiveTab === NavTab.PKI && (
+            <PkiManager
+              token={session.token}
+              canWritePki={canWriteSystems || hasPermission('iam:pki:write')}
+              canReadUsers={canReadUsers}
+              onNotify={notify}
             />
           )}
           {resolvedActiveTab === NavTab.IDPS && (

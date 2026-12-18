@@ -99,7 +99,7 @@ export const HealthHistoryPanel: React.FC<HealthHistoryPanelProps> = ({
   return (
     <section
       aria-label={t('healthPanel.title')}
-      className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
+      className="w-full flex-1 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
     >
       <div className="px-5 py-3.5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">

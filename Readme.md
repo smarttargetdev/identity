@@ -103,12 +103,12 @@ O módulo de banco (`server/db.ts`) configura as seguintes diretivas na abertura
 
 | Comando | Script (`package.json`) | Finalidade |
 | :--- | :--- | :--- |
-| `npm run dev` | `tsx server.ts` | Inicia backend Express + middleware Vite na porta `3000` em desenvolvimento. |
+| `npm run dev` | `tsx Server.ts` | Inicia backend Express + middleware Vite na porta `3000` em desenvolvimento. |
 | `npm run build` | `vite build` | Compila o frontend React/TypeScript para a pasta `dist/`. |
-| `npm run start` | `node server.ts` | Executa o servidor em produção servindo o bundle estático de `dist/` (`NODE_ENV=production`). |
+| `npm run start` | `node Server.ts` | Executa o servidor em produção servindo o bundle estático de `dist/` (`NODE_ENV=production`). |
 | `npm run lint` | `tsc --noEmit` | Executa verificação estrita de tipos TypeScript em frontend e backend. |
 | `npm run preview` | `vite preview` | Pré-visualização isolada dos ativos compilados do Vite. |
-| `npm run clean` | `rm -rf dist server.js` | Limpa artefatos de compilação anteriores. |
+| `npm run clean` | `rm -rf dist Server.js` | Limpa artefatos de compilação anteriores. |
 
 ### Fluxo Recomendado para Produção Node.js
 ```bash
@@ -127,7 +127,7 @@ NODE_ENV=production PORT=3000 npm start
 ├── .env.example                 # Modelo de variáveis de ambiente
 ├── index.html                   # Entrada HTML, fontes e metadados OpenGraph
 ├── package.json                 # Scripts e dependências (React, D3, Recharts, Express, SQLite, GraphQL)
-├── server.ts                    # Servidor Express: Auth, OAuth 2.0/OIDC, 2FA, SSE, /graphql e Bundle CF
+├── Server.ts                    # Servidor Express: Auth, OAuth 2.0/OIDC, 2FA, SSE, /graphql e Bundle CF
 ├── server/
 │   ├── db.ts                    # Conexão SQLite WAL, schema D1, índices compostos e seed inicial
 │   ├── cryptoAuth.ts            # Chaves RS256/JWKS, assinatura/validação JWT, TOTP, AES-256-GCM e PII mask

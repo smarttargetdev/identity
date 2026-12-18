@@ -294,11 +294,11 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full flex-1 flex flex-col space-y-4">
       {/* Top Toolbar */}
       <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -316,18 +316,18 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({
                 setSelectedFormId(manualFormId.trim());
               }
             }}
-            className="flex items-center gap-1.5"
+            className="flex flex-1 min-w-[220px] items-center gap-1.5"
           >
             <input
               type="text"
               value={manualFormId}
               onChange={(e) => setManualFormId(e.target.value)}
               placeholder={t('forms.openByIdPlaceholder')}
-              className="bg-[#090D16] border border-slate-700 rounded-md px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-[#F6821F] w-52"
+              className="flex-1 min-w-[140px] bg-[#090D16] border border-slate-700 rounded-md px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-[#F6821F]"
             />
             <button
               type="submit"
-              className="px-2.5 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-md"
+              className="px-2.5 py-1.5 text-xs font-medium bg-[#090D16] hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-md shrink-0"
             >
               {t('forms.openIdBtn')}
             </button>
@@ -362,9 +362,9 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({
       )}
 
       {/* Split Panel: Drive Forms List + Form Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left List */}
-        <div className="lg:col-span-4 bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
+        <div className="lg:col-span-4 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
           <div className="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-white">
               <ClipboardList className="w-3.5 h-3.5 text-[#F6821F]" />
@@ -409,7 +409,7 @@ export const GoogleFormsView: React.FC<GoogleFormsViewProps> = ({
         </div>
 
         {/* Right Detail */}
-        <div className="lg:col-span-8 bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden min-h-[420px]">
+        <div className="lg:col-span-8 h-full flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden min-h-[420px]">
           {loadingDetail && !activeForm ? (
             <div className="p-8 text-center text-xs text-slate-400">{t('forms.loadingDetail')}</div>
           ) : activeForm ? (

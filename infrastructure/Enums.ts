@@ -168,3 +168,97 @@ export const PhoneType = {
   COMERCIAL: 'Comercial',
 } as const;
 export type PhoneType = (typeof PhoneType)[keyof typeof PhoneType];
+
+export const DeviceType = {
+  WORKSTATION: 'workstation',
+  MOBILE: 'mobile',
+  SERVER: 'server',
+  IOT: 'iot',
+  SECURITY_KEY: 'security_key',
+} as const;
+export type DeviceType = (typeof DeviceType)[keyof typeof DeviceType];
+
+export const DeviceStatus = {
+  TRUSTED: 'trusted',
+  PENDING: 'pending',
+  REVOKED: 'revoked',
+  BLOCKED: 'blocked',
+} as const;
+export type DeviceStatus = (typeof DeviceStatus)[keyof typeof DeviceStatus];
+
+export const ServiceType = {
+  MICROSERVICE: 'microservice',
+  WORKER: 'worker',
+  API_GATEWAY: 'api_gateway',
+  WEBHOOK: 'webhook',
+  CRON_JOB: 'cron_job',
+} as const;
+export type ServiceType = (typeof ServiceType)[keyof typeof ServiceType];
+
+export const ServiceStatus = {
+  ACTIVE: 'active',
+  DISABLED: 'disabled',
+  SUSPENDED: 'suspended',
+} as const;
+export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
+
+export const CertificateAuthorityType = {
+  ROOT: 'root',
+  INTERMEDIATE: 'intermediate',
+} as const;
+export type CertificateAuthorityType =
+  (typeof CertificateAuthorityType)[keyof typeof CertificateAuthorityType];
+
+export const CertificateAuthorityStatus = {
+  ACTIVE: 'active',
+  REVOKED: 'revoked',
+  EXPIRED: 'expired',
+  SUSPENDED: 'suspended',
+} as const;
+export type CertificateAuthorityStatus =
+  (typeof CertificateAuthorityStatus)[keyof typeof CertificateAuthorityStatus];
+
+export const PkiKeyAlgorithm = {
+  ECDSA_P256: 'ECDSA-P256',
+  ECDSA_P384: 'ECDSA-P384',
+  RSA_2048: 'RSA-2048',
+  RSA_4096: 'RSA-4096',
+} as const;
+export type PkiKeyAlgorithm = (typeof PkiKeyAlgorithm)[keyof typeof PkiKeyAlgorithm];
+
+export const CertificateProfile = {
+  SERVER_TLS: 'server_tls',
+  CLIENT_MTLS: 'client_mtls',
+  DEVICE_ATTESTATION: 'device_attestation',
+  SERVICE_WORKLOAD: 'service_workload',
+  CODE_SIGNING: 'code_signing',
+  USER_SMIME: 'user_smime',
+} as const;
+export type CertificateProfile = (typeof CertificateProfile)[keyof typeof CertificateProfile];
+
+export const CertificateStatus = {
+  ACTIVE: 'active',
+  REVOKED: 'revoked',
+  EXPIRED: 'expired',
+} as const;
+export type CertificateStatus = (typeof CertificateStatus)[keyof typeof CertificateStatus];
+
+export const SubjectBindingType = {
+  NONE: 'none',
+  SYSTEM: 'system',
+  USER: 'user',
+  DEVICE: 'device',
+  SERVICE: 'service',
+} as const;
+export type SubjectBindingType = (typeof SubjectBindingType)[keyof typeof SubjectBindingType];
+
+export const RevocationReason = {
+  UNSPECIFIED: 'unspecified',
+  KEY_COMPROMISE: 'key_compromise',
+  CA_COMPROMISE: 'ca_compromise',
+  AFFILIATION_CHANGED: 'affiliation_changed',
+  SUPERSEDED: 'superseded',
+  CESSATION_OF_OPERATION: 'cessation_of_operation',
+} as const;
+export type RevocationReason = (typeof RevocationReason)[keyof typeof RevocationReason];
+

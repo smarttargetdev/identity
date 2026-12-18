@@ -11,7 +11,13 @@
 
 import {
   AuditStatus,
+  CertificateAuthorityStatus,
+  CertificateAuthorityType,
+  CertificateProfile,
+  CertificateStatus,
   ClaimValueType,
+  DeviceStatus,
+  DeviceType,
   EdgeCacheStatus,
   EXECUTION_ENVIRONMENT_CODES,
   EXECUTION_ENVIRONMENT_DESCRIPTIONS,
@@ -25,14 +31,25 @@ import {
   MfaPreferredMethod,
   parseExecutionEnvironment,
   PhoneType,
+  PkiKeyAlgorithm,
+  RevocationReason,
+  ServiceStatus,
+  ServiceType,
   SigningAlgorithm,
+  SubjectBindingType,
   SystemStatus,
   UserStatus,
 } from '../../infrastructure/Enums';
 
 export {
   AuditStatus,
+  CertificateAuthorityStatus,
+  CertificateAuthorityType,
+  CertificateProfile,
+  CertificateStatus,
   ClaimValueType,
+  DeviceStatus,
+  DeviceType,
   EdgeCacheStatus,
   EXECUTION_ENVIRONMENT_CODES,
   EXECUTION_ENVIRONMENT_DESCRIPTIONS,
@@ -46,7 +63,12 @@ export {
   MfaPreferredMethod,
   parseExecutionEnvironment,
   PhoneType,
+  PkiKeyAlgorithm,
+  RevocationReason,
+  ServiceStatus,
+  ServiceType,
   SigningAlgorithm,
+  SubjectBindingType,
   SystemStatus,
   UserStatus,
 };
@@ -63,6 +85,8 @@ export enum NavTab {
   IDENTITIES = 'identities',
   SYSTEMS = 'systems',
   USERS = 'users',
+  DEVICES = 'devices',
+  SERVICES = 'services',
   RBAC = 'rbac',
   AUDIT_LOGS = 'audit-logs',
   SETTINGS = 'settings',
@@ -75,6 +99,7 @@ export enum NavTab {
   SETTINGS_ERRORS = 'settings-errors',
   SETTINGS_TRANSLATIONS = 'settings-translations',
   IDPS = 'idps',
+  PKI = 'pki',
   GRAPHQL = 'graphql',
   GET_TOKEN = 'get-token',
   CALENDAR = 'calendar',
@@ -87,6 +112,8 @@ export enum NavTab {
 export enum IdentitySubTab {
   SYSTEMS = 'systems',
   USERS = 'users',
+  DEVICES = 'devices',
+  SERVICES = 'services',
 }
 
 export enum ToastVariant {
@@ -248,6 +275,163 @@ export interface IamUser {
   sessions?: UserSession[];
   consents?: ConsentRecord[];
   externalIdentities?: ExternalIdentity[];
+}
+
+export interface IamDevice {
+  id: string;
+  name: string;
+  deviceIdentifier: string;
+  deviceType: DeviceType;
+  osPlatform: string;
+  systemId: string | null;
+  systemName: string | null;
+  systemSlug: string | null;
+  userId: string | null;
+  userDisplayName: string | null;
+  userEmail: string | null;
+  fingerprint: string;
+  ipMasked: string;
+  status: DeviceStatus;
+  lastSeenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IamService {
+  id: string;
+  name: string;
+  slug: string;
+  serviceType: ServiceType;
+  description: string;
+  systemId: string;
+  systemName: string;
+  systemSlug: string;
+  roleId: string | null;
+  roleName: string | null;
+  clientId: string;
+  allowedScopes: string[];
+  status: ServiceStatus;
+  lastAuthAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ServiceSecretRotation {
+  serviceId: string;
+  clientId: string;
+  newServiceSecret: string;
+}
+
+export interface CertificateAuthority {
+  id: string;
+  name: string;
+  slug: string;
+  caType: CertificateAuthorityType;
+  parentCaId: string | null;
+  parentCaName: string | null;
+  subjectDn: string;
+  commonName: string;
+  organization: string;
+  organizationalUnit: string;
+  country: string;
+  serialNumber: string;
+  keyAlgorithm: PkiKeyAlgorithm;
+  fingerprintSha256: string;
+  certificatePem: string;
+  pathLenConstraint: number | null;
+  crlDistributionUrl: string;
+  ocspUrl: string;
+  issuedCount: number;
+  crlNumber: number;
+  status: CertificateAuthorityStatus;
+  validFrom: string;
+  validUntil: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PkiCertificate {
+  id: string;
+  caId: string;
+  caName: string;
+  caType: string;
+  serialNumber: string;
+  commonName: string;
+  subjectDn: string;
+  sanDns: string[];
+  sanIps: string[];
+  sanEmails: string[];
+  profile: CertificateProfile;
+  keyAlgorithm: PkiKeyAlgorithm;
+  keyUsage: string[];
+  extKeyUsage: string[];
+  subjectType: SubjectBindingType;
+  subjectId: string | null;
+  subjectLabel: string | null;
+  fingerprintSha256: string;
+  publicKeyPem: string;
+  certificatePem: string;
+  chainPem: string;
+  csrPem: string | null;
+  status: CertificateStatus;
+  revokedAt: string | null;
+  revocationReason: string | null;
+  validFrom: string;
+  validUntil: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IssuedCertificatePayload {
+  certificate: PkiCertificate;
+  privateKeyPem: string | null;
+  chainPem: string;
+}
+
+export interface CertificateRevocation {
+  id: string;
+  caId: string;
+  caName: string;
+  certificateId: string;
+  commonName: string | null;
+  serialNumber: string;
+  reason: RevocationReason;
+  revokedBy: string;
+  revokedAt: string;
+}
+
+export interface PkiSummary {
+  totalCas: number;
+  activeCas: number;
+  totalCertificates: number;
+  activeCertificates: number;
+  expiringSoonCount: number;
+  revokedCertificates: number;
+  boundToSystems: number;
+  boundToUsers: number;
+  boundToDevices: number;
+  boundToServices: number;
+}
+
+export interface CertificateVerificationResult {
+  validChain: boolean;
+  withinValidityWindow: boolean;
+  revoked: boolean;
+  revocationReason: string | null;
+  knownInCatalog: boolean;
+  certificateId: string | null;
+  caId: string | null;
+  subject: string;
+  issuer: string;
+  serialNumber: string;
+  fingerprintSha256: string;
+  validFrom: string;
+  validTo: string;
+  isCa: boolean;
+  matchedIssuerSubject: string | null;
+  subjectType: string | null;
+  subjectId: string | null;
+  subjectLabel: string | null;
 }
 
 export interface IdentityProvider {

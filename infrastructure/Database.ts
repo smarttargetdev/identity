@@ -18,13 +18,28 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   AuditStatus,
+  CertificateAuthorityStatus,
+  CertificateAuthorityType,
+  CertificateProfile,
+  CertificateStatus,
   ClaimValueType,
+  DeviceStatus,
+  DeviceType,
   IdentityProviderType,
   MfaPreferredMethod,
+  PkiKeyAlgorithm,
+  ServiceStatus,
+  ServiceType,
   SigningAlgorithm,
+  SubjectBindingType,
   SystemStatus,
   UserStatus,
 } from './Enums.ts';
+import {
+  encryptPrivateKeyPem,
+  issueCaCertificateX509,
+  issueLeafCertificateX509,
+} from './Pki.ts';
 
 export type DbScope = 'main' | 'test';
 
@@ -154,6 +169,105 @@ export interface SystemErrorLogRow {
   system_slug: string | null;
   metadata_json: string;
   created_at: string;
+}
+
+export interface DeviceRow {
+  id: string;
+  name: string;
+  device_identifier: string;
+  device_type: DeviceType;
+  os_platform: string;
+  system_id: string | null;
+  user_id: string | null;
+  fingerprint: string;
+  ip_masked: string;
+  status: DeviceStatus;
+  last_seen_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ServiceRow {
+  id: string;
+  name: string;
+  slug: string;
+  service_type: ServiceType;
+  description: string;
+  system_id: string;
+  role_id: string | null;
+  client_id: string;
+  secret_hash: string;
+  allowed_scopes: string;
+  status: ServiceStatus;
+  last_auth_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CertificateAuthorityRow {
+  id: string;
+  name: string;
+  slug: string;
+  ca_type: CertificateAuthorityType;
+  parent_ca_id: string | null;
+  subject_dn: string;
+  common_name: string;
+  organization: string;
+  organizational_unit: string;
+  country: string;
+  serial_number: string;
+  key_algorithm: PkiKeyAlgorithm;
+  fingerprint_sha256: string;
+  certificate_pem: string;
+  private_key_enc: string;
+  path_len_constraint: number | null;
+  crl_distribution_url: string;
+  ocsp_url: string;
+  issued_count: number;
+  crl_number: number;
+  status: CertificateAuthorityStatus;
+  valid_from: string;
+  valid_until: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CertificateRow {
+  id: string;
+  ca_id: string;
+  serial_number: string;
+  common_name: string;
+  subject_dn: string;
+  san_dns_json: string;
+  san_ips_json: string;
+  san_emails_json: string;
+  profile: CertificateProfile;
+  key_algorithm: PkiKeyAlgorithm;
+  key_usage_json: string;
+  ext_key_usage_json: string;
+  subject_type: SubjectBindingType;
+  subject_id: string | null;
+  fingerprint_sha256: string;
+  public_key_pem: string;
+  certificate_pem: string;
+  csr_pem: string | null;
+  status: CertificateStatus;
+  revoked_at: string | null;
+  revocation_reason: string | null;
+  valid_from: string;
+  valid_until: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CertificateRevocationRow {
+  id: string;
+  ca_id: string;
+  certificate_id: string;
+  serial_number: string;
+  reason: string;
+  revoked_by: string;
+  revoked_at: string;
 }
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -509,6 +623,113 @@ CREATE TABLE IF NOT EXISTS system_error_logs (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  device_identifier TEXT NOT NULL UNIQUE,
+  device_type TEXT NOT NULL DEFAULT 'workstation',
+  os_platform TEXT NOT NULL DEFAULT '',
+  system_id TEXT,
+  user_id TEXT,
+  fingerprint TEXT NOT NULL DEFAULT '',
+  ip_masked TEXT NOT NULL DEFAULT '0.0.x.x',
+  status TEXT NOT NULL DEFAULT 'pending',
+  last_seen_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (system_id) REFERENCES systems(id) ON DELETE SET NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS services (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  service_type TEXT NOT NULL DEFAULT 'microservice',
+  description TEXT NOT NULL DEFAULT '',
+  system_id TEXT NOT NULL,
+  role_id TEXT,
+  client_id TEXT NOT NULL UNIQUE,
+  secret_hash TEXT NOT NULL,
+  allowed_scopes TEXT NOT NULL DEFAULT '["read"]',
+  status TEXT NOT NULL DEFAULT 'active',
+  last_auth_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (system_id) REFERENCES systems(id) ON DELETE CASCADE,
+  FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS certificate_authorities (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  ca_type TEXT NOT NULL DEFAULT 'root',
+  parent_ca_id TEXT,
+  subject_dn TEXT NOT NULL,
+  common_name TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '',
+  organizational_unit TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT 'BR',
+  serial_number TEXT NOT NULL UNIQUE,
+  key_algorithm TEXT NOT NULL DEFAULT 'ECDSA-P256',
+  fingerprint_sha256 TEXT NOT NULL,
+  certificate_pem TEXT NOT NULL,
+  private_key_enc TEXT NOT NULL,
+  path_len_constraint INTEGER,
+  crl_distribution_url TEXT NOT NULL DEFAULT '',
+  ocsp_url TEXT NOT NULL DEFAULT '',
+  issued_count INTEGER NOT NULL DEFAULT 0,
+  crl_number INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'active',
+  valid_from TEXT NOT NULL,
+  valid_until TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (parent_ca_id) REFERENCES certificate_authorities(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS certificates (
+  id TEXT PRIMARY KEY,
+  ca_id TEXT NOT NULL,
+  serial_number TEXT NOT NULL UNIQUE,
+  common_name TEXT NOT NULL,
+  subject_dn TEXT NOT NULL,
+  san_dns_json TEXT NOT NULL DEFAULT '[]',
+  san_ips_json TEXT NOT NULL DEFAULT '[]',
+  san_emails_json TEXT NOT NULL DEFAULT '[]',
+  profile TEXT NOT NULL DEFAULT 'server_tls',
+  key_algorithm TEXT NOT NULL DEFAULT 'ECDSA-P256',
+  key_usage_json TEXT NOT NULL DEFAULT '[]',
+  ext_key_usage_json TEXT NOT NULL DEFAULT '[]',
+  subject_type TEXT NOT NULL DEFAULT 'none',
+  subject_id TEXT,
+  fingerprint_sha256 TEXT NOT NULL,
+  public_key_pem TEXT NOT NULL,
+  certificate_pem TEXT NOT NULL,
+  csr_pem TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  revoked_at TEXT,
+  revocation_reason TEXT,
+  valid_from TEXT NOT NULL,
+  valid_until TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (ca_id) REFERENCES certificate_authorities(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS certificate_revocations (
+  id TEXT PRIMARY KEY,
+  ca_id TEXT NOT NULL,
+  certificate_id TEXT NOT NULL,
+  serial_number TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT 'unspecified',
+  revoked_by TEXT NOT NULL,
+  revoked_at TEXT NOT NULL,
+  FOREIGN KEY (ca_id) REFERENCES certificate_authorities(id) ON DELETE CASCADE,
+  FOREIGN KEY (certificate_id) REFERENCES certificates(id) ON DELETE CASCADE
+);
+
 -- Covering & Composite Indexes for Read-Heavy IAM & GraphQL Batching
 CREATE INDEX IF NOT EXISTS idx_systems_slug ON systems(slug);
 CREATE INDEX IF NOT EXISTS idx_systems_client ON systems(client_id);
@@ -525,6 +746,15 @@ CREATE INDEX IF NOT EXISTS idx_audit_sys ON audit_logs(system_id, created_at DES
 CREATE INDEX IF NOT EXISTS idx_consent_user_sys ON consent_records(user_id, system_id);
 CREATE INDEX IF NOT EXISTS idx_health_events_created ON system_health_events(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_error_logs_created ON system_error_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_devices_status ON devices(status, device_type);
+CREATE INDEX IF NOT EXISTS idx_devices_sys_user ON devices(system_id, user_id);
+CREATE INDEX IF NOT EXISTS idx_services_sys_status ON services(system_id, status);
+CREATE INDEX IF NOT EXISTS idx_services_client ON services(client_id);
+CREATE INDEX IF NOT EXISTS idx_ca_type_status ON certificate_authorities(ca_type, status);
+CREATE INDEX IF NOT EXISTS idx_certs_ca_status ON certificates(ca_id, status);
+CREATE INDEX IF NOT EXISTS idx_certs_subject ON certificates(subject_type, subject_id);
+CREATE INDEX IF NOT EXISTS idx_certs_serial ON certificates(serial_number);
+CREATE INDEX IF NOT EXISTS idx_cert_revocations_ca ON certificate_revocations(ca_id, revoked_at DESC);
 `;
 
 mainDb.exec(D1_SCHEMA_SQL);
@@ -867,12 +1097,14 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
     ['perm-core-role-w', 'iam:roles:write', 'Configurar roles, permissoes e claims'],
     ['perm-core-aud-r', 'iam:audit:read', 'Acessar logs estruturados e metricas de borda'],
     ['perm-core-cache-w', 'iam:cache:purge', 'Invalidar cache distribuido na borda'],
+    ['perm-core-pki-r', 'iam:pki:read', 'Consultar autoridades certificadoras, certificados X.509 e CRLs'],
+    ['perm-core-pki-w', 'iam:pki:write', 'Criar CAs, emitir e revogar certificados digitais X.509'],
   ];
   for (const [id, code, desc] of corePerms) {
     insertPerm.run(id, sysCoreId, code, desc, now);
     insertRolePerm.run('role-core-admin', id);
   }
-  for (const id of ['perm-core-sys-r', 'perm-core-usr-r', 'perm-core-usr-w', 'perm-core-aud-r']) {
+  for (const id of ['perm-core-sys-r', 'perm-core-usr-r', 'perm-core-usr-w', 'perm-core-aud-r', 'perm-core-pki-r']) {
     insertRolePerm.run('role-core-operator', id);
   }
   insertClaim.run('clm-core-1', 'role-core-admin', 'clearance_level', 'tier_0_root', 'string');
@@ -1007,6 +1239,9 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
   insertConsent.run('cns-1', adminId, sysCoreId, '2026.1', JSON.stringify(['authentication', 'security_audit', 'rbac_claims']), 1, '177.84.x.x', now);
   insertConsent.run('cns-2', adminId, sysPayId, '2026.2', JSON.stringify(['authentication', 'fraud_prevention']), 1, '177.84.x.x', now);
   insertConsent.run('cns-3', claraId, sysCoreId, '2026.1', JSON.stringify(['authentication', 'security_audit']), 1, '200.142.x.x', now);
+
+  seedDefaultDevicesAndServices(targetDb, now);
+  seedDefaultPki(targetDb, now);
 
   // Initial Structured Audit Events
   const seedAudit = [
@@ -1184,6 +1419,411 @@ function runIdempotentMigrations(targetDb: Database.Database): void {
       0,
       'Inicialização da plataforma e monitoramento de latência ativo (< 100ms).',
       new Date().toISOString()
+    );
+  }
+
+  const seededDevicesServices = targetDb
+    .prepare("SELECT kv_value FROM kv_store WHERE kv_key = 'seed:devices_services_v1'")
+    .get() as { kv_value: string } | undefined;
+  if (!seededDevicesServices) {
+    const devCount = (targetDb.prepare('SELECT COUNT(*) as cnt FROM devices').get() as { cnt: number }).cnt;
+    const svcCount = (targetDb.prepare('SELECT COUNT(*) as cnt FROM services').get() as { cnt: number }).cnt;
+    const now = new Date().toISOString();
+    if (devCount === 0 && svcCount === 0) {
+      seedDefaultDevicesAndServices(targetDb, now);
+    }
+    targetDb
+      .prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('seed:devices_services_v1', '1', ?)")
+      .run(now);
+  }
+
+  const seededPki = targetDb
+    .prepare("SELECT kv_value FROM kv_store WHERE kv_key = 'seed:pki_v1'")
+    .get() as { kv_value: string } | undefined;
+  if (!seededPki) {
+    const now = new Date().toISOString();
+    const sysCoreExists = Boolean(targetDb.prepare("SELECT id FROM systems WHERE id = 'secure-identity'").get());
+    if (sysCoreExists) {
+      targetDb
+        .prepare('INSERT OR IGNORE INTO permissions (id, system_id, code, description, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run('perm-core-pki-r', 'secure-identity', 'iam:pki:read', 'Consultar autoridades certificadoras, certificados X.509 e CRLs', now);
+      targetDb
+        .prepare('INSERT OR IGNORE INTO permissions (id, system_id, code, description, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run('perm-core-pki-w', 'secure-identity', 'iam:pki:write', 'Criar CAs, emitir e revogar certificados digitais X.509', now);
+      if (targetDb.prepare("SELECT id FROM roles WHERE id = 'role-core-admin'").get()) {
+        targetDb.prepare('INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)').run('role-core-admin', 'perm-core-pki-r');
+        targetDb.prepare('INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)').run('role-core-admin', 'perm-core-pki-w');
+      }
+      if (targetDb.prepare("SELECT id FROM roles WHERE id = 'role-core-operator'").get()) {
+        targetDb.prepare('INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)').run('role-core-operator', 'perm-core-pki-r');
+      }
+    }
+    const caCount = (targetDb.prepare('SELECT COUNT(*) as cnt FROM certificate_authorities').get() as { cnt: number }).cnt;
+    if (caCount === 0) {
+      seedDefaultPki(targetDb, now);
+    }
+    targetDb
+      .prepare("INSERT OR REPLACE INTO kv_store (kv_key, kv_value, updated_at) VALUES ('seed:pki_v1', '1', ?)")
+      .run(now);
+  }
+}
+
+function seedDefaultDevicesAndServices(targetDb: Database.Database, now: string): void {
+  const sysCoreExists = Boolean(targetDb.prepare("SELECT id FROM systems WHERE id = 'secure-identity'").get());
+  const sysPayExists = Boolean(targetDb.prepare("SELECT id FROM systems WHERE id = 'sys-edgepay-gw'").get());
+  const sysAtlasExists = Boolean(targetDb.prepare("SELECT id FROM systems WHERE id = 'sys-atlas-bi'").get());
+  const adminExists = Boolean(targetDb.prepare("SELECT id FROM users WHERE id = 'usr-admin-01'").get());
+  const claraExists = Boolean(targetDb.prepare("SELECT id FROM users WHERE id = 'usr-clara-02'").get());
+  const roleCoreOpExists = Boolean(targetDb.prepare("SELECT id FROM roles WHERE id = 'role-core-operator'").get());
+  const rolePayDevExists = Boolean(targetDb.prepare("SELECT id FROM roles WHERE id = 'role-pay-dev'").get());
+  const roleAtlasViewerExists = Boolean(targetDb.prepare("SELECT id FROM roles WHERE id = 'role-atlas-viewer'").get());
+
+  const insertDevice = targetDb.prepare(`
+    INSERT OR IGNORE INTO devices (
+      id, name, device_identifier, device_type, os_platform, system_id, user_id,
+      fingerprint, ip_masked, status, last_seen_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  insertDevice.run(
+    'dev-admin-wkst',
+    'Workstation Admin Principal',
+    'DEV-WKST-001',
+    DeviceType.WORKSTATION,
+    'macOS 15 / ARM64',
+    sysCoreExists ? 'secure-identity' : null,
+    adminExists ? 'usr-admin-01' : null,
+    'fp_sha256_9c81f4a2e018',
+    '177.84.x.x',
+    DeviceStatus.TRUSTED,
+    now,
+    now,
+    now
+  );
+  insertDevice.run(
+    'dev-yubikey-root',
+    'YubiKey 5C NFC Root',
+    'DEV-FIDO2-002',
+    DeviceType.SECURITY_KEY,
+    'FIDO2 / WebAuthn',
+    sysCoreExists ? 'secure-identity' : null,
+    adminExists ? 'usr-admin-01' : null,
+    'fp_fido2_aaguid_72b19d',
+    '177.84.x.x',
+    DeviceStatus.TRUSTED,
+    now,
+    now,
+    now
+  );
+  insertDevice.run(
+    'dev-edge-pos-03',
+    'Terminal EdgePay Gateway',
+    'DEV-EDGE-003',
+    DeviceType.IOT,
+    'Alpine Linux / Edge',
+    sysPayExists ? 'sys-edgepay-gw' : null,
+    claraExists ? 'usr-clara-02' : null,
+    'fp_edge_44a7c01e9910',
+    '200.142.x.x',
+    DeviceStatus.PENDING,
+    null,
+    now,
+    now
+  );
+
+  const insertService = targetDb.prepare(`
+    INSERT OR IGNORE INTO services (
+      id, name, slug, service_type, description, system_id, role_id,
+      client_id, secret_hash, allowed_scopes, status, last_auth_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  if (sysCoreExists) {
+    insertService.run(
+      'svc-edge-telemetry',
+      'Edge Telemetry Collector',
+      'edge-telemetry-collector',
+      ServiceType.WORKER,
+      'Coletor distribuido de metricas de borda, eventos de saude e trilha de auditoria.',
+      'secure-identity',
+      roleCoreOpExists ? 'role-core-operator' : null,
+      'svc_edge_telemetry',
+      sha256('ssec_edge_telemetry_demo'),
+      JSON.stringify(['iam:audit:read', 'telemetry:ingest']),
+      ServiceStatus.ACTIVE,
+      now,
+      now,
+      now
+    );
+  }
+  if (sysPayExists) {
+    insertService.run(
+      'svc-edgepay-webhook',
+      'EdgePay Webhook Dispatcher',
+      'edgepay-webhook-dispatcher',
+      ServiceType.WEBHOOK,
+      'Servico M2M responsavel por assinar e despachar notificacoes financeiras.',
+      'sys-edgepay-gw',
+      rolePayDevExists ? 'role-pay-dev' : null,
+      'svc_edgepay_webhook',
+      sha256('ssec_edgepay_webhook_demo'),
+      JSON.stringify(['payments:webhooks:manage', 'payments:ledger:read']),
+      ServiceStatus.ACTIVE,
+      now,
+      now,
+      now
+    );
+  }
+  if (sysAtlasExists) {
+    insertService.run(
+      'svc-atlas-sync',
+      'Atlas Dataset Sync Worker',
+      'atlas-dataset-sync',
+      ServiceType.CRON_JOB,
+      'Worker agendado para sincronizacao e agregacao de datasets analiticos.',
+      'sys-atlas-bi',
+      roleAtlasViewerExists ? 'role-atlas-viewer' : null,
+      'svc_atlas_sync',
+      sha256('ssec_atlas_sync_demo'),
+      JSON.stringify(['analytics:dashboards:read']),
+      ServiceStatus.DISABLED,
+      null,
+      now,
+      now
+    );
+  }
+}
+
+function seedDefaultPki(targetDb: Database.Database, now: string): void {
+  const rootCaId = 'ca-root-g1';
+  const intCaId = 'ca-int-workload-g1';
+
+  const rootX509 = issueCaCertificateX509({
+    subject: {
+      commonName: 'Secure Identity Root CA G1',
+      organization: 'Smart Target IAM Authority',
+      organizationalUnit: 'Root Trust Anchor',
+      country: 'BR',
+    },
+    keyAlgorithm: PkiKeyAlgorithm.ECDSA_P384,
+    validityDays: 3650,
+    isRoot: true,
+    pathLenConstraint: 1,
+    crlDistributionUrl: `/api/pki/ca/${rootCaId}/crl`,
+  });
+
+  const intX509 = issueCaCertificateX509({
+    subject: {
+      commonName: 'Secure Identity Issuing CA G1',
+      organization: 'Smart Target IAM Authority',
+      organizationalUnit: 'Workload & Identity Issuing CA',
+      country: 'BR',
+    },
+    keyAlgorithm: PkiKeyAlgorithm.ECDSA_P256,
+    validityDays: 1825,
+    isRoot: false,
+    pathLenConstraint: 0,
+    crlDistributionUrl: `/api/pki/ca/${intCaId}/crl`,
+    issuerCertPem: rootX509.certificatePem,
+    issuerPrivateKeyPem: rootX509.privateKeyPem,
+  });
+
+  const insertCa = targetDb.prepare(`
+    INSERT OR IGNORE INTO certificate_authorities (
+      id, name, slug, ca_type, parent_ca_id, subject_dn, common_name, organization, organizational_unit,
+      country, serial_number, key_algorithm, fingerprint_sha256, certificate_pem, private_key_enc,
+      path_len_constraint, crl_distribution_url, ocsp_url, issued_count, crl_number, status,
+      valid_from, valid_until, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  insertCa.run(
+    rootCaId,
+    'Secure Identity Root CA G1',
+    'secure-identity-root-g1',
+    CertificateAuthorityType.ROOT,
+    null,
+    rootX509.subjectDn,
+    'Secure Identity Root CA G1',
+    'Smart Target IAM Authority',
+    'Root Trust Anchor',
+    'BR',
+    rootX509.serialNumber,
+    PkiKeyAlgorithm.ECDSA_P384,
+    rootX509.fingerprintSha256,
+    rootX509.certificatePem,
+    encryptPrivateKeyPem(rootX509.privateKeyPem),
+    1,
+    `/api/pki/ca/${rootCaId}/crl`,
+    '/api/pki/verify',
+    1,
+    1,
+    CertificateAuthorityStatus.ACTIVE,
+    rootX509.validFrom,
+    rootX509.validTo,
+    now,
+    now
+  );
+
+  insertCa.run(
+    intCaId,
+    'Secure Identity Issuing CA G1',
+    'secure-identity-issuing-g1',
+    CertificateAuthorityType.INTERMEDIATE,
+    rootCaId,
+    intX509.subjectDn,
+    'Secure Identity Issuing CA G1',
+    'Smart Target IAM Authority',
+    'Workload & Identity Issuing CA',
+    'BR',
+    intX509.serialNumber,
+    PkiKeyAlgorithm.ECDSA_P256,
+    intX509.fingerprintSha256,
+    intX509.certificatePem,
+    encryptPrivateKeyPem(intX509.privateKeyPem),
+    0,
+    `/api/pki/ca/${intCaId}/crl`,
+    '/api/pki/verify',
+    4,
+    1,
+    CertificateAuthorityStatus.ACTIVE,
+    intX509.validFrom,
+    intX509.validTo,
+    now,
+    now
+  );
+
+  const sysCoreExists = Boolean(targetDb.prepare("SELECT id FROM systems WHERE id = 'secure-identity'").get());
+  const svcTelemetryExists = Boolean(targetDb.prepare("SELECT id FROM services WHERE id = 'svc-edge-telemetry'").get());
+  const devAdminExists = Boolean(targetDb.prepare("SELECT id FROM devices WHERE id = 'dev-admin-wkst'").get());
+  const usrAdminExists = Boolean(targetDb.prepare("SELECT id FROM users WHERE id = 'usr-admin-01'").get());
+
+  const insertCert = targetDb.prepare(`
+    INSERT OR IGNORE INTO certificates (
+      id, ca_id, serial_number, common_name, subject_dn, san_dns_json, san_ips_json, san_emails_json,
+      profile, key_algorithm, key_usage_json, ext_key_usage_json, subject_type, subject_id,
+      fingerprint_sha256, public_key_pem, certificate_pem, csr_pem, status, revoked_at, revocation_reason,
+      valid_from, valid_until, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const leafSeeds: Array<{
+    id: string;
+    cn: string;
+    ou: string;
+    profile: CertificateProfile;
+    validityDays: number;
+    sanDns: string[];
+    sanIps: string[];
+    sanEmails: string[];
+    subjectType: SubjectBindingType;
+    subjectId: string | null;
+    keyUsage: string[];
+    extKeyUsage: string[];
+  }> = [
+    {
+      id: 'cert-core-tls',
+      cn: 'idp.edge.local',
+      ou: 'IAM Control Plane',
+      profile: CertificateProfile.SERVER_TLS,
+      validityDays: 365,
+      sanDns: ['idp.edge.local', 'localhost'],
+      sanIps: ['127.0.0.1'],
+      sanEmails: [],
+      subjectType: sysCoreExists ? SubjectBindingType.SYSTEM : SubjectBindingType.NONE,
+      subjectId: sysCoreExists ? 'secure-identity' : null,
+      keyUsage: ['digitalSignature', 'keyEncipherment'],
+      extKeyUsage: ['serverAuth', 'clientAuth'],
+    },
+    {
+      id: 'cert-svc-telemetry',
+      cn: 'svc-edge-telemetry.mesh.local',
+      ou: 'Edge Telemetry Workload',
+      profile: CertificateProfile.SERVICE_WORKLOAD,
+      validityDays: 180,
+      sanDns: ['svc-edge-telemetry.mesh.local', 'edge-telemetry-collector.internal'],
+      sanIps: [],
+      sanEmails: [],
+      subjectType: svcTelemetryExists ? SubjectBindingType.SERVICE : SubjectBindingType.NONE,
+      subjectId: svcTelemetryExists ? 'svc-edge-telemetry' : null,
+      keyUsage: ['digitalSignature', 'keyEncipherment'],
+      extKeyUsage: ['clientAuth', 'serverAuth'],
+    },
+    {
+      id: 'cert-dev-admin',
+      cn: 'workstation-admin-01.corp.local',
+      ou: 'Hardware Device Attestation',
+      profile: CertificateProfile.DEVICE_ATTESTATION,
+      validityDays: 365,
+      sanDns: ['workstation-admin-01.corp.local'],
+      sanIps: [],
+      sanEmails: [],
+      subjectType: devAdminExists ? SubjectBindingType.DEVICE : SubjectBindingType.NONE,
+      subjectId: devAdminExists ? 'dev-admin-wkst' : null,
+      keyUsage: ['digitalSignature', 'keyAgreement'],
+      extKeyUsage: ['clientAuth'],
+    },
+    {
+      id: 'cert-usr-admin',
+      cn: 'administrator@smarttarget.com.br',
+      ou: 'IAM Super Admin Identity',
+      profile: CertificateProfile.CLIENT_MTLS,
+      validityDays: 365,
+      sanDns: [],
+      sanIps: [],
+      sanEmails: ['administrator@smarttarget.com.br'],
+      subjectType: usrAdminExists ? SubjectBindingType.USER : SubjectBindingType.NONE,
+      subjectId: usrAdminExists ? 'usr-admin-01' : null,
+      keyUsage: ['digitalSignature', 'keyEncipherment'],
+      extKeyUsage: ['clientAuth'],
+    },
+  ];
+
+  for (const seed of leafSeeds) {
+    const leaf = issueLeafCertificateX509({
+      subject: {
+        commonName: seed.cn,
+        organization: 'Smart Target IAM Authority',
+        organizationalUnit: seed.ou,
+        country: 'BR',
+      },
+      profile: seed.profile,
+      keyAlgorithm: PkiKeyAlgorithm.ECDSA_P256,
+      validityDays: seed.validityDays,
+      sanDns: seed.sanDns,
+      sanIps: seed.sanIps,
+      sanEmails: seed.sanEmails,
+      crlDistributionUrl: `/api/pki/ca/${intCaId}/crl`,
+      issuerCertPem: intX509.certificatePem,
+      issuerPrivateKeyPem: intX509.privateKeyPem,
+    });
+
+    insertCert.run(
+      seed.id,
+      intCaId,
+      leaf.serialNumber,
+      seed.cn,
+      leaf.subjectDn,
+      JSON.stringify(seed.sanDns),
+      JSON.stringify(seed.sanIps),
+      JSON.stringify(seed.sanEmails),
+      seed.profile,
+      PkiKeyAlgorithm.ECDSA_P256,
+      JSON.stringify(seed.keyUsage),
+      JSON.stringify(seed.extKeyUsage),
+      seed.subjectType,
+      seed.subjectId,
+      leaf.fingerprintSha256,
+      leaf.publicKeyPem,
+      leaf.certificatePem,
+      null,
+      CertificateStatus.ACTIVE,
+      null,
+      null,
+      leaf.validFrom,
+      leaf.validTo,
+      now,
+      now
     );
   }
 }

@@ -2,19 +2,14 @@
  * File: I18n.ts
  * Kind: TypeScript
  * Container: /manager/libraries
- * Summary: Carregamento de dicionários JSON da pasta /locales (en-US primário/neutro, pt-BR, fr-FR, it-IT, es-ES, de-DE) com hidratação e atualização dinâmica.
- * Version: 3.0.0
+ * Summary: Carregamento do dicionário JSON unificado /locales/Translations.json (en-US primário/neutro, pt-BR, fr-FR, it-IT, es-ES, de-DE) com hidratação e atualização dinâmica.
+ * Version: 4.0.0
  * Created: 2026-11-28
  * Modified: 2026-12-16
  * Developer: Osvandir Júnior
  */
 
-import enUS from '../../locales/EnUs.json';
-import ptBR from '../../locales/PtBr.json';
-import frFR from '../../locales/FrFr.json';
-import itIT from '../../locales/ItIt.json';
-import esES from '../../locales/EsEs.json';
-import deDE from '../../locales/DeDe.json';
+import translationsJson from '../../locales/Translations.json';
 import {
   ExecutionEnvironment,
   parseExecutionEnvironment,
@@ -51,16 +46,31 @@ export function isValidLocale(value: unknown): value is AppLocale {
   );
 }
 
-export type I18nKey = keyof typeof enUS;
+export type I18nKey = keyof typeof translationsJson;
 
 const runtimeDictionaries: Record<AppLocale, Record<string, string>> = {
-  [AppLocale.EN_US]: { ...enUS },
-  [AppLocale.PT_BR]: { ...ptBR },
-  [AppLocale.FR_FR]: { ...frFR },
-  [AppLocale.IT_IT]: { ...itIT },
-  [AppLocale.ES_ES]: { ...esES },
-  [AppLocale.DE_DE]: { ...deDE },
+  [AppLocale.EN_US]: {},
+  [AppLocale.PT_BR]: {},
+  [AppLocale.FR_FR]: {},
+  [AppLocale.IT_IT]: {},
+  [AppLocale.ES_ES]: {},
+  [AppLocale.DE_DE]: {},
 };
+
+const runtimeKeyLocales: Record<string, AppLocale[]> = {};
+
+for (const [key, entry] of Object.entries(translationsJson as Record<string, Record<string, unknown>>)) {
+  if (!entry || typeof entry !== 'object') continue;
+  const localesForKey: AppLocale[] = [];
+  for (const loc of SUPPORTED_LOCALES) {
+    const val = entry[loc];
+    if (typeof val === 'string') {
+      runtimeDictionaries[loc][key] = val;
+      localesForKey.push(loc);
+    }
+  }
+  runtimeKeyLocales[key] = localesForKey.length > 0 ? localesForKey : [...SUPPORTED_LOCALES];
+}
 
 export const I18N_DICTIONARIES: Record<AppLocale, Record<string, string>> = runtimeDictionaries;
 
@@ -82,6 +92,32 @@ function notifyI18nChanged(): void {
   i18nRevision += 1;
   for (const listener of i18nListeners) {
     listener();
+  }
+}
+
+export function applyRuntimeEntries(
+  entries: Record<string, Partial<Record<string, string>>>
+): void {
+  let changed = false;
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const localesForKey: AppLocale[] = [];
+    for (const loc of SUPPORTED_LOCALES) {
+      const val = entry[loc];
+      if (typeof val === 'string') {
+        localesForKey.push(loc);
+        if (runtimeDictionaries[loc][key] !== val) {
+          runtimeDictionaries[loc][key] = val;
+          changed = true;
+        }
+      }
+    }
+    if (localesForKey.length > 0) {
+      runtimeKeyLocales[key] = localesForKey;
+    }
+  }
+  if (changed) {
+    notifyI18nChanged();
   }
 }
 
@@ -116,6 +152,14 @@ export function getAllRuntimeDictionaries(): Record<AppLocale, Record<string, st
   };
 }
 
+export function getAllRuntimeKeyLocales(): Record<string, AppLocale[]> {
+  const result: Record<string, AppLocale[]> = {};
+  for (const [key, locs] of Object.entries(runtimeKeyLocales)) {
+    result[key] = [...locs];
+  }
+  return result;
+}
+
 let serverSyncInFlight: Promise<void> | null = null;
 
 export async function refreshTranslationsFromServer(): Promise<Record<AppLocale, Record<string, string>>> {
@@ -127,14 +171,17 @@ export async function refreshTranslationsFromServer(): Promise<Record<AppLocale,
       .then(async (res) => {
         if (!res.ok) return;
         const payload = (await res.json()) as {
+          entries?: Record<string, Partial<Record<string, string>>>;
           translations?: Partial<Record<string, Record<string, string>>>;
         };
-        if (payload?.translations) {
+        if (payload?.entries) {
+          applyRuntimeEntries(payload.entries);
+        } else if (payload?.translations) {
           applyRuntimeTranslations(payload.translations);
         }
       })
       .catch(() => {
-        // Fallback silently to bundled JSON dictionaries
+        // Fallback silently to bundled JSON dictionary
       })
       .finally(() => {
         serverSyncInFlight = null;
@@ -155,7 +202,8 @@ export function translate(
 ): string {
   const dict = runtimeDictionaries[locale] ?? runtimeDictionaries[PRIMARY_LOCALE];
   const primaryDict = runtimeDictionaries[PRIMARY_LOCALE];
-  let template = dict[key] ?? primaryDict[key] ?? enUS[key] ?? key;
+  const bundledFallback = (translationsJson as Record<string, Record<string, string>>)[key]?.[PRIMARY_LOCALE];
+  let template = dict[key] ?? primaryDict[key] ?? bundledFallback ?? key;
   if (params) {
     for (const [paramKey, paramValue] of Object.entries(params)) {
       template = template.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramValue));

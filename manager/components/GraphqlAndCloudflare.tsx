@@ -132,7 +132,7 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
   const activeFile = cfFiles.find((f) => f.path === activeFilePath) || cfFiles[0];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex items-center gap-2">
         <h1 className="font-display text-xl font-semibold text-white">{t('infra.title')}</h1>
         <InfoTooltip text={t('infra.tooltip')} />
@@ -188,14 +188,14 @@ export const GraphqlAndCloudflare: React.FC<GraphqlAndCloudflareProps> = ({ toke
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
           <textarea
             rows={13}
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            className="w-full bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#F6821F]"
+            className="w-full h-full min-h-[290px] bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#F6821F]"
           />
-          <pre className="bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-sky-300 overflow-auto max-h-[290px]">
+          <pre className="w-full h-full min-h-[290px] bg-[#090D16] border border-slate-800 rounded-md p-3 text-xs font-mono text-sky-300 overflow-auto max-h-[290px]">
             {resultText || t('infra.resultPlaceholder')}
           </pre>
         </div>

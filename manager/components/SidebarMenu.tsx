@@ -41,6 +41,9 @@ import {
   Mail,
   ClipboardList,
   Languages,
+  MonitorSmartphone,
+  Boxes,
+  Award,
 } from 'lucide-react';
 import { SidebarCollapsedTooltip } from './SidebarCollapsedTooltip';
 import { SidebarProfileTrailer } from './SidebarProfileTrailer';
@@ -80,6 +83,7 @@ export const NAV_ITEMS: Array<{
     requiredPermission: 'iam:audit:read',
   },
   { id: NavTab.SETTINGS, labelKey: 'nav.settings', group: NavGroup.ADMIN, icon: Settings, adminOnly: true },
+  { id: NavTab.PKI, labelKey: 'nav.pki', group: NavGroup.INFRA, icon: Award },
   { id: NavTab.IDPS, labelKey: 'nav.idps', group: NavGroup.INFRA, icon: Globe },
   { id: NavTab.GRAPHQL, labelKey: 'nav.graphql', group: NavGroup.INFRA, icon: Code2 },
   { id: NavTab.GET_TOKEN, labelKey: 'nav.getToken', group: NavGroup.INFRA, icon: KeyRound },
@@ -104,6 +108,8 @@ export const IDENTITIES_SUBMENUS: Array<{
     icon: Users,
     requiredPermission: 'iam:users:read',
   },
+  { id: IdentitySubTab.DEVICES, navTab: NavTab.DEVICES, labelKey: 'nav.sub.devices', icon: MonitorSmartphone },
+  { id: IdentitySubTab.SERVICES, navTab: NavTab.SERVICES, labelKey: 'nav.sub.services', icon: Boxes },
 ];
 
 export const SETTINGS_SUBMENUS: Array<{
@@ -304,7 +310,7 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
             const isSettingsGroup = item.id === NavTab.SETTINGS;
             const isOverviewChildActive = isOverviewGroup && activeTab.startsWith('overview-');
             const isIdentitiesChildActive =
-              isIdentitiesGroup && (activeTab === NavTab.SYSTEMS || activeTab === NavTab.USERS);
+              isIdentitiesGroup && IDENTITIES_SUBMENUS.some((sub) => sub.navTab === activeTab);
             const isSettingsChildActive = isSettingsGroup && activeTab.startsWith('settings-');
             const isActive = activeTab === item.id;
 
@@ -687,9 +693,11 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
         aria-label={t('header.sidebarAria')}
         className={`${
           effectiveSidebarCollapsed
-            ? 'w-16 sticky top-14 h-[calc(100vh-3.5rem)] z-20'
-            : 'fixed top-14 left-0 bottom-0 w-[264px] z-20 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-[272px]'
-        } shrink-0 bg-white dark:bg-[#0D131F] border-r border-slate-200 dark:border-slate-800/80 flex flex-col justify-between transition-all duration-200 shadow-lg md:shadow-none`}
+            ? 'w-16 sticky top-14 h-[calc(100vh-3.5rem)] z-20 shadow-none'
+            : keepMenuExpanded
+              ? 'w-[240px] sm:w-[264px] md:w-[272px] sticky top-14 h-[calc(100vh-3.5rem)] z-20 shadow-none'
+              : 'fixed top-14 left-0 bottom-0 w-[264px] z-20 shadow-lg md:shadow-none md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-[272px]'
+        } shrink-0 bg-white dark:bg-[#0D131F] border-r border-slate-200 dark:border-slate-800/80 flex flex-col justify-between transition-all duration-200`}
       >
         <div
           className={`border-b border-slate-200 dark:border-slate-800/80 shrink-0 ${

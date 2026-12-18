@@ -278,7 +278,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
   return (
     <section
       aria-label={t('errors.title')}
-      className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
+      className="w-full flex-1 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
     >
       <div className="px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -353,12 +353,12 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
           {t('errors.loading')}
         </div>
       ) : logs.length === 0 ? (
-        <div className="p-8 text-center space-y-2">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
           <div className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-950/50 border border-emerald-800/50 text-emerald-400">
             <Terminal className="w-4 h-4" />
           </div>
           <p className="text-xs font-medium text-slate-200">{t('errors.emptyTitle')}</p>
-          <p className="text-[11px] text-slate-400 max-w-md mx-auto">
+          <p className="text-[11px] text-slate-400 w-full">
             {t('errors.emptyDesc')}
           </p>
         </div>
@@ -399,7 +399,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
                           {item.source}
                         </span>
                         {item.operationOrRoute && (
-                          <span className="font-mono text-[11px] text-[#F6821F] truncate max-w-sm">
+                          <span className="font-mono text-[11px] text-[#F6821F] break-all">
                             {item.httpMethod ? `${item.httpMethod} ` : ''}
                             {item.operationOrRoute}
                           </span>
@@ -448,7 +448,7 @@ export const DetailedErrorLog: React.FC<DetailedErrorLogProps> = ({
                     <div className="px-3 py-1.5 border-b border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
                       <span>{t('errors.fullStackTitle')}</span>
                       {item.metadataJson && item.metadataJson !== '{}' && (
-                        <span className="text-slate-500 truncate max-w-md">
+                        <span className="text-slate-500 truncate min-w-0 flex-1 text-right ml-4">
                           meta: {item.metadataJson}
                         </span>
                       )}

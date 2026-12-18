@@ -328,6 +328,13 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    const measure = () => {
+      const nextWidth = el.getBoundingClientRect().width;
+      if (nextWidth && nextWidth > 200) {
+        setWidth(Math.floor(nextWidth));
+      }
+    };
+    measure();
     const observer = new ResizeObserver((entries) => {
       const nextWidth = entries[0]?.contentRect.width;
       if (nextWidth && nextWidth > 200) {
@@ -336,7 +343,7 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     const svgEl = svgRef.current;
@@ -490,7 +497,7 @@ const ActiveUsersTrendChart: React.FC<ActiveUsersTrendChartProps> = ({
   return (
     <section
       aria-label={t('overview.trend.title')}
-      className={`bg-[#111827] border border-slate-800/90 rounded-lg ${compact ? 'p-4 space-y-2.5' : 'p-5 space-y-4'}`}
+      className={`w-full h-full flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg ${compact ? 'p-4 space-y-2.5' : 'p-5 space-y-4'}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
         <div className="flex items-center gap-2">
@@ -586,7 +593,7 @@ const HttpStatusDistributionWidget: React.FC<HttpStatusWidgetProps> = ({
   return (
     <section
       aria-label={t('overview.http.title')}
-      className={`bg-[#111827] border border-slate-800/90 rounded-lg ${compact ? 'p-4 space-y-2.5' : 'p-5 space-y-4'}`}
+      className={`w-full h-full flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg ${compact ? 'p-4 space-y-2.5' : 'p-5 space-y-4'}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
         <div className="flex items-center gap-2">
@@ -755,7 +762,7 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
   return (
     <section
       aria-label={t('overview.alertsAria')}
-      className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
+      className="w-full h-full flex-1 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
     >
       <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
@@ -820,11 +827,11 @@ const RecentAlertsList: React.FC<RecentAlertsListProps> = ({
       </div>
 
       {displayedAlerts.length === 0 ? (
-        <div className="px-4 py-5 text-center text-xs text-slate-500">
+        <div className="flex-1 flex items-center justify-center px-4 py-5 text-center text-xs text-slate-500">
           {t('overview.noAlerts')}
         </div>
       ) : (
-        <div className={`divide-y divide-slate-800/60 ${expanded ? '' : 'max-h-56 overflow-y-auto'}`}>
+        <div className={`divide-y divide-slate-800/60 ${expanded ? 'flex-1' : 'max-h-56 overflow-y-auto'}`}>
           {displayedAlerts.map((alert) => {
             const meta = classifyAlertLabel(alert.action);
             const isUnread = unreadIds.has(alert.id);
@@ -1504,7 +1511,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   // Detailed Submenu: Estatísticas-Chave
   if (section === OverviewSection.OVERVIEW_STATS) {
     return (
-      <div className="space-y-6">
+      <div className="w-full space-y-6">
         {renderHeaderControls()}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -1653,7 +1660,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
         : '0.0';
 
     return (
-      <div className="space-y-6">
+      <div className="w-full space-y-6">
         {renderHeaderControls()}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1721,7 +1728,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
     const successPct = totals.total > 0 ? ((totals.s2xx / totals.total) * 100).toFixed(1) : '100.0';
 
     return (
-      <div className="space-y-6">
+      <div className="w-full space-y-6">
         {renderHeaderControls()}
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -1791,7 +1798,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   // Detailed Submenu: Borda & SQLite WAL
   if (section === OverviewSection.OVERVIEW_EDGE) {
     return (
-      <div className="space-y-6">
+      <div className="w-full space-y-6">
         {renderHeaderControls()}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1914,7 +1921,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   // Detailed Submenu: Histórico de Saúde
   if (section === OverviewSection.OVERVIEW_HEALTH) {
     return (
-      <div className="space-y-6">
+      <div className="w-full flex-1 flex flex-col space-y-6">
         {renderHeaderControls()}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1949,7 +1956,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   // Detailed Submenu: Alertas Recentes
   if (section === OverviewSection.OVERVIEW_ALERTS) {
     return (
-      <div className="space-y-6">
+      <div className="w-full flex-1 flex flex-col space-y-6">
         {renderHeaderControls()}
         {canReadAuditLogs ? (
           <RecentAlertsList
@@ -1961,7 +1968,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             expanded
           />
         ) : (
-          <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 text-xs text-slate-400">
+          <div className="flex-1 bg-[#111827] border border-slate-800/90 rounded-lg p-6 text-xs text-slate-400">
             {t('overview.restrictedAlerts')}
           </div>
         )}
@@ -1972,7 +1979,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   // Detailed Submenu: Logs de Auditoria
   if (section === OverviewSection.OVERVIEW_AUDIT) {
     return (
-      <div className="space-y-6">
+      <div className="w-full flex-1 flex flex-col space-y-6">
         {renderHeaderControls()}
         {canReadAuditLogs ? (
           <AuditLogs
@@ -1983,7 +1990,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             onLogsUpdated={handleLogsUpdated}
           />
         ) : (
-          <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-6 text-xs text-slate-400">
+          <div className="flex-1 bg-[#111827] border border-slate-800/90 rounded-lg p-6 text-xs text-slate-400">
             {t('overview.restrictedAudit')}
           </div>
         )}
@@ -1996,7 +2003,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
   const compactHealthRows = healthHistory.slice(0, 3);
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {renderHeaderControls()}
 
       {/* 1. Estatísticas Gerais (Sintético) */}
@@ -2078,7 +2085,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       </section>
 
       {/* 2 & 3. Tendência (24h) + Códigos HTTP (24h) Compactos */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
         <ActiveUsersTrendChart
           data={activeUsers24hTrend}
           diagnostics={lastDiag}
@@ -2172,8 +2179,8 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
       </section>
 
       {/* 5 & 6. Histórico de Saúde + Alertas Recentes (Sintéticos em 2 colunas) */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <section aria-label={t('overview.summaryHealthTitle')} className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+        <section aria-label={t('overview.summaryHealthTitle')} className="w-full h-full flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-[#F6821F]" />
@@ -2193,7 +2200,7 @@ export const OverviewTelemetry: React.FC<OverviewTelemetryProps> = ({
             )}
           </div>
           {compactHealthRows.length === 0 ? (
-            <div className="px-4 py-5 text-center text-xs text-slate-500">{t('overview.noTransitions')}</div>
+            <div className="flex-1 flex items-center justify-center px-4 py-5 text-center text-xs text-slate-500">{t('overview.noTransitions')}</div>
           ) : (
             <div className="divide-y divide-slate-800/60">
               {compactHealthRows.map((ev) => (

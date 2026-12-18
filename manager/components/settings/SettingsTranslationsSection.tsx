@@ -2,24 +2,40 @@
  * File: SettingsTranslationsSection.tsx
  * Kind: TypeScript React
  * Container: /manager/components/settings
- * Summary: Tela de configuração das traduções JSON com chave somente leitura, combo de idioma com bandeira e edição da frase traduzida.
- * Version: 1.0.0
+ * Summary: Tela de configuração das traduções do JSON unificado (/locales/Translations.json) agrupada por contexto de menu, Compartilhado e Geral.
+ * Version: 3.0.0
  * Created: 2026-12-16
  * Modified: 2026-12-16
  * Developer: Osvandir Júnior
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Languages, RefreshCw, RotateCcw, Save, Search } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  FolderOpen,
+  Languages,
+  Layers,
+  Menu,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Search,
+} from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import {
   AppLocale,
   PRIMARY_LOCALE,
   SUPPORTED_LOCALES,
+  applyRuntimeEntries,
   applyRuntimeTranslations,
   getAllRuntimeDictionaries,
+  getAllRuntimeKeyLocales,
+  isValidLocale,
+  type I18nKey,
 } from '../../libraries/I18n';
-import { LanguageCombo } from '../LanguageCombo';
 import { TranslationKeyGroup } from './TranslationKeyGroup';
 
 interface SettingsTranslationsSectionProps {
@@ -30,12 +46,76 @@ interface SettingsTranslationsSectionProps {
 interface I18nApiResponse {
   primaryLocale: string;
   locales: string[];
+  entries?: Record<string, Partial<Record<string, string>>>;
   translations: Record<AppLocale, Record<string, string>>;
+  keyContexts?: Record<string, string>;
   updatedCount?: number;
   error?: string;
 }
 
-const PAGE_SIZE = 50;
+const CONTEXT_ORDER: readonly string[] = [
+  'shared',
+  'general',
+  'shell',
+  'login',
+  'token',
+  'overview',
+  'systems',
+  'users',
+  'devices',
+  'services',
+  'rbac',
+  'audit',
+  'settings',
+  'settings_env',
+  'settings_authority',
+  'settings_infra',
+  'settings_auth',
+  'settings_edge',
+  'settings_compliance',
+  'settings_errors',
+  'settings_translations',
+  'pki',
+  'idps',
+  'graphql',
+  'workspace',
+  'calendar',
+  'gmail',
+  'forms',
+  'profile_compliance',
+];
+
+const CONTEXT_LABEL_KEYS: Record<string, I18nKey> = {
+  shared: 'translations.contextShared',
+  general: 'translations.contextGeneral',
+  shell: 'translations.ctx.shell',
+  login: 'translations.ctx.login',
+  token: 'translations.ctx.token',
+  overview: 'translations.ctx.overview',
+  systems: 'translations.ctx.systems',
+  users: 'translations.ctx.users',
+  devices: 'translations.ctx.devices',
+  services: 'translations.ctx.services',
+  rbac: 'translations.ctx.rbac',
+  audit: 'translations.ctx.audit',
+  settings: 'translations.ctx.settings',
+  settings_env: 'translations.ctx.settingsEnv',
+  settings_authority: 'translations.ctx.settingsAuthority',
+  settings_infra: 'translations.ctx.settingsInfra',
+  settings_auth: 'translations.ctx.settingsAuth',
+  settings_edge: 'translations.ctx.settingsEdge',
+  settings_compliance: 'translations.ctx.settingsCompliance',
+  settings_errors: 'translations.ctx.settingsErrors',
+  settings_translations: 'translations.ctx.settingsTranslations',
+  pki: 'translations.ctx.pki',
+  idps: 'translations.ctx.idps',
+  graphql: 'translations.ctx.graphql',
+  workspace: 'translations.ctx.workspace',
+  calendar: 'translations.ctx.calendar',
+  gmail: 'translations.ctx.gmail',
+  forms: 'translations.ctx.forms',
+  profile_compliance: 'translations.ctx.profileCompliance',
+};
 
 function cloneDictionaries(
   source: Record<AppLocale, Record<string, string>>
@@ -50,6 +130,40 @@ function cloneDictionaries(
   };
 }
 
+function entriesToDictionaries(
+  entries: Record<string, Partial<Record<string, string>>>
+): {
+  dicts: Record<AppLocale, Record<string, string>>;
+  keyLocales: Record<string, AppLocale[]>;
+  orderedKeys: string[];
+} {
+  const dicts: Record<AppLocale, Record<string, string>> = {
+    [AppLocale.EN_US]: {},
+    [AppLocale.PT_BR]: {},
+    [AppLocale.FR_FR]: {},
+    [AppLocale.IT_IT]: {},
+    [AppLocale.ES_ES]: {},
+    [AppLocale.DE_DE]: {},
+  };
+  const keyLocales: Record<string, AppLocale[]> = {};
+  const orderedKeys = Object.keys(entries);
+
+  for (const key of orderedKeys) {
+    const locMap = entries[key];
+    if (!locMap || typeof locMap !== 'object') continue;
+    const presentLocales: AppLocale[] = [];
+    for (const loc of Object.keys(locMap)) {
+      if (isValidLocale(loc) && typeof locMap[loc] === 'string') {
+        dicts[loc][key] = locMap[loc] as string;
+        presentLocales.push(loc);
+      }
+    }
+    keyLocales[key] = presentLocales.length > 0 ? presentLocales : [...SUPPORTED_LOCALES];
+  }
+
+  return { dicts, keyLocales, orderedKeys };
+}
+
 export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionProps> = ({
   token,
   onNotify,
@@ -61,10 +175,16 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
   const [draftDicts, setDraftDicts] = useState<Record<AppLocale, Record<string, string>>>(() =>
     cloneDictionaries(getAllRuntimeDictionaries())
   );
-  const [keyRowLocales, setKeyRowLocales] = useState<Record<string, AppLocale[]>>({});
-  const [bulkLocale, setBulkLocale] = useState<AppLocale>(PRIMARY_LOCALE);
+  const [keyLocales, setKeyLocales] = useState<Record<string, AppLocale[]>>(() =>
+    getAllRuntimeKeyLocales()
+  );
+  const [orderedKeys, setOrderedKeys] = useState<string[]>(() =>
+    Object.keys(getAllRuntimeDictionaries()[PRIMARY_LOCALE] || {})
+  );
+  const [keyContexts, setKeyContexts] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(0);
+  const [selectedContext, setSelectedContext] = useState<string>('all');
+  const [expandedContexts, setExpandedContexts] = useState<Set<string>>(() => new Set(['shared']));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -73,13 +193,37 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
     try {
       const res = await fetch('/api/i18n', { cache: 'no-store' });
       const data = (await res.json()) as I18nApiResponse;
-      if (!res.ok || !data.translations) {
+      if (!res.ok || (!data.entries && !data.translations)) {
         throw new Error(data.error || t('translations.errLoad'));
       }
-      const nextSaved = cloneDictionaries(data.translations);
-      setSavedDicts(nextSaved);
-      setDraftDicts(cloneDictionaries(nextSaved));
-      applyRuntimeTranslations(nextSaved);
+
+      if (data.keyContexts && typeof data.keyContexts === 'object') {
+        setKeyContexts(data.keyContexts);
+      }
+
+      if (data.entries) {
+        const parsed = entriesToDictionaries(data.entries);
+        setSavedDicts(parsed.dicts);
+        setDraftDicts(cloneDictionaries(parsed.dicts));
+        setKeyLocales(parsed.keyLocales);
+        setOrderedKeys(parsed.orderedKeys);
+        applyRuntimeEntries(data.entries);
+      } else {
+        const nextSaved = cloneDictionaries(data.translations);
+        const keys = Object.keys(nextSaved[PRIMARY_LOCALE] || {});
+        const nextKeyLocales: Record<string, AppLocale[]> = {};
+        for (const key of keys) {
+          const present = SUPPORTED_LOCALES.filter(
+            (loc) => typeof nextSaved[loc]?.[key] === 'string'
+          );
+          nextKeyLocales[key] = present.length > 0 ? present : [...SUPPORTED_LOCALES];
+        }
+        setSavedDicts(nextSaved);
+        setDraftDicts(cloneDictionaries(nextSaved));
+        setKeyLocales(nextKeyLocales);
+        setOrderedKeys(keys);
+        applyRuntimeTranslations(nextSaved);
+      }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : t('translations.errLoad'));
     } finally {
@@ -92,106 +236,120 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
   }, [loadTranslations]);
 
   const allKeys = useMemo(() => {
-    return Object.keys(savedDicts[PRIMARY_LOCALE] || {});
-  }, [savedDicts]);
+    return orderedKeys.length > 0 ? orderedKeys : Object.keys(savedDicts[PRIMARY_LOCALE] || {});
+  }, [orderedKeys, savedDicts]);
+
+  const resolveContextId = useCallback(
+    (key: string): string => {
+      return keyContexts[key] || 'general';
+    },
+    [keyContexts]
+  );
+
+  const getContextLabel = useCallback(
+    (contextId: string): string => {
+      const labelKey = CONTEXT_LABEL_KEYS[contextId];
+      return labelKey ? t(labelKey) : contextId;
+    },
+    [t]
+  );
+
+  const availableContexts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const key of allKeys) {
+      const ctx = resolveContextId(key);
+      counts.set(ctx, (counts.get(ctx) || 0) + 1);
+    }
+    const orderedIds = Array.from(counts.keys()).sort((a, b) => {
+      const idxA = CONTEXT_ORDER.indexOf(a);
+      const idxB = CONTEXT_ORDER.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b);
+    });
+    return orderedIds.map((id) => ({
+      id,
+      label: getContextLabel(id),
+      count: counts.get(id) || 0,
+    }));
+  }, [allKeys, getContextLabel, resolveContextId]);
 
   const filteredKeys = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return allKeys;
     return allKeys.filter((key) => {
+      if (selectedContext !== 'all' && resolveContextId(key) !== selectedContext) {
+        return false;
+      }
+      if (!q) return true;
       if (key.toLowerCase().includes(q)) return true;
-      for (const loc of SUPPORTED_LOCALES) {
+      if (getContextLabel(resolveContextId(key)).toLowerCase().includes(q)) return true;
+      const locs = keyLocales[key] || SUPPORTED_LOCALES;
+      for (const loc of locs) {
         const val = draftDicts[loc]?.[key] ?? '';
         if (val.toLowerCase().includes(q)) return true;
       }
       return false;
     });
-  }, [allKeys, draftDicts, searchQuery]);
+  }, [allKeys, draftDicts, getContextLabel, keyLocales, resolveContextId, searchQuery, selectedContext]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredKeys.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages - 1);
+  const groupedSections = useMemo(() => {
+    const groups = new Map<string, string[]>();
+    for (const key of filteredKeys) {
+      const ctx = resolveContextId(key);
+      const bucket = groups.get(ctx);
+      if (bucket) {
+        bucket.push(key);
+      } else {
+        groups.set(ctx, [key]);
+      }
+    }
 
-  useEffect(() => {
-    setPage(0);
-  }, [searchQuery]);
+    const sortedContextIds = Array.from(groups.keys()).sort((a, b) => {
+      const idxA = CONTEXT_ORDER.indexOf(a);
+      const idxB = CONTEXT_ORDER.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b);
+    });
 
-  const visibleKeys = useMemo(() => {
-    const start = safePage * PAGE_SIZE;
-    return filteredKeys.slice(start, start + PAGE_SIZE);
-  }, [filteredKeys, safePage]);
+    return sortedContextIds.map((contextId) => {
+      const keys = groups.get(contextId) || [];
+      let dirtyCount = 0;
+      for (const key of keys) {
+        const locs = keyLocales[key] || SUPPORTED_LOCALES;
+        for (const loc of locs) {
+          if ((draftDicts[loc]?.[key] ?? '') !== (savedDicts[loc]?.[key] ?? '')) {
+            dirtyCount += 1;
+          }
+        }
+      }
+      return {
+        contextId,
+        label: getContextLabel(contextId),
+        keys,
+        dirtyCount,
+      };
+    });
+  }, [draftDicts, filteredKeys, getContextLabel, keyLocales, resolveContextId, savedDicts]);
+
+  const isAutoExpanded = Boolean(searchQuery.trim()) || selectedContext !== 'all';
 
   const dirtyUpdates = useMemo(() => {
     const updates: Array<{ key: string; locale: AppLocale; value: string }> = [];
-    for (const loc of SUPPORTED_LOCALES) {
-      const savedMap = savedDicts[loc] || {};
-      const draftMap = draftDicts[loc] || {};
-      for (const key of allKeys) {
-        const savedVal = savedMap[key] ?? '';
-        const draftVal = draftMap[key] ?? '';
+    for (const key of allKeys) {
+      const locs = keyLocales[key] || SUPPORTED_LOCALES;
+      for (const loc of locs) {
+        const savedVal = savedDicts[loc]?.[key] ?? '';
+        const draftVal = draftDicts[loc]?.[key] ?? '';
         if (draftVal !== savedVal) {
           updates.push({ key, locale: loc, value: draftVal });
         }
       }
     }
     return updates;
-  }, [allKeys, draftDicts, savedDicts]);
-
-  const getRowsForKey = useCallback(
-    (key: string): AppLocale[] => {
-      const configured = keyRowLocales[key];
-      if (configured && configured.length > 0) {
-        return configured;
-      }
-      return [bulkLocale];
-    },
-    [bulkLocale, keyRowLocales]
-  );
-
-  const handleBulkLocaleChange = (nextLocale: AppLocale) => {
-    setBulkLocale(nextLocale);
-    setKeyRowLocales({});
-  };
-
-  const handleRowLocaleChange = (key: string, rowIndex: number, nextLocale: AppLocale) => {
-    setKeyRowLocales((prev) => {
-      const current = prev[key] && prev[key].length > 0 ? [...prev[key]] : [bulkLocale];
-      if (current.some((loc, idx) => idx !== rowIndex && loc === nextLocale)) {
-        return prev;
-      }
-      current[rowIndex] = nextLocale;
-      return {
-        ...prev,
-        [key]: current,
-      };
-    });
-  };
-
-  const handleAddLanguageRow = (key: string) => {
-    setKeyRowLocales((prev) => {
-      const current = prev[key] && prev[key].length > 0 ? [...prev[key]] : [bulkLocale];
-      const nextAvailable = SUPPORTED_LOCALES.find((loc) => !current.includes(loc));
-      if (!nextAvailable) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [key]: [...current, nextAvailable],
-      };
-    });
-  };
-
-  const handleRemoveLanguageRow = (key: string, rowIndex: number) => {
-    setKeyRowLocales((prev) => {
-      const current = prev[key] && prev[key].length > 0 ? [...prev[key]] : [bulkLocale];
-      if (current.length <= 1) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [key]: current.filter((_, idx) => idx !== rowIndex),
-      };
-    });
-  };
+  }, [allKeys, draftDicts, keyLocales, savedDicts]);
 
   const handlePhraseChange = (key: string, loc: AppLocale, value: string) => {
     setDraftDicts((prev) => ({
@@ -205,6 +363,26 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
 
   const handleDiscard = () => {
     setDraftDicts(cloneDictionaries(savedDicts));
+  };
+
+  const toggleGroup = (contextId: string) => {
+    setExpandedContexts((prev) => {
+      const next = new Set(prev);
+      if (next.has(contextId)) {
+        next.delete(contextId);
+      } else {
+        next.add(contextId);
+      }
+      return next;
+    });
+  };
+
+  const expandAllGroups = () => {
+    setExpandedContexts(new Set(groupedSections.map((g) => g.contextId)));
+  };
+
+  const collapseAllGroups = () => {
+    setExpandedContexts(new Set());
   };
 
   const handleSave = async () => {
@@ -223,13 +401,25 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         body: JSON.stringify({ updates: dirtyUpdates }),
       });
       const data = (await res.json()) as I18nApiResponse;
-      if (!res.ok || !data.translations) {
+      if (!res.ok || (!data.entries && !data.translations)) {
         throw new Error(data.error || t('translations.errSave'));
       }
-      const nextSaved = cloneDictionaries(data.translations);
-      setSavedDicts(nextSaved);
-      setDraftDicts(cloneDictionaries(nextSaved));
-      applyRuntimeTranslations(nextSaved);
+      if (data.keyContexts && typeof data.keyContexts === 'object') {
+        setKeyContexts(data.keyContexts);
+      }
+      if (data.entries) {
+        const parsed = entriesToDictionaries(data.entries);
+        setSavedDicts(parsed.dicts);
+        setDraftDicts(cloneDictionaries(parsed.dicts));
+        setKeyLocales(parsed.keyLocales);
+        setOrderedKeys(parsed.orderedKeys);
+        applyRuntimeEntries(data.entries);
+      } else {
+        const nextSaved = cloneDictionaries(data.translations);
+        setSavedDicts(nextSaved);
+        setDraftDicts(cloneDictionaries(nextSaved));
+        applyRuntimeTranslations(nextSaved);
+      }
       onNotify(t('translations.notifySaved', { count: data.updatedCount ?? dirtyUpdates.length }));
     } catch (err) {
       onNotify(err instanceof Error ? err.message : t('translations.errSave'));
@@ -239,10 +429,10 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
+          <div className="flex-1 min-w-[240px] space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <Languages className="w-4 h-4 text-[#F6821F] shrink-0" />
               <h2 className="font-display text-sm font-semibold text-white">
@@ -252,7 +442,7 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
                 {t('translations.primaryBadge')}
               </span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+            <p className="text-xs text-slate-400 leading-relaxed">
               {t('translations.description')}
             </p>
           </div>
@@ -298,30 +488,58 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('translations.searchPlaceholder')}
-              className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
-            />
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('translations.searchPlaceholder')}
+                className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
+              />
+            </div>
+
+            <select
+              value={selectedContext}
+              onChange={(e) => setSelectedContext(e.target.value)}
+              aria-label={t('translations.allContexts')}
+              className="bg-[#090D16] border border-slate-700/80 rounded-md px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
+            >
+              <option value="all">{t('translations.allContexts')}</option>
+              {availableContexts.map((ctx) => (
+                <option key={ctx.id} value={ctx.id}>
+                  {ctx.label} ({ctx.count})
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!isAutoExpanded && groupedSections.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={expandAllGroups}
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] text-slate-300 hover:text-white bg-[#090D16] border border-slate-700/80 rounded-md cursor-pointer"
+                >
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                  <span>{t('translations.expandAll')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={collapseAllGroups}
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] text-slate-300 hover:text-white bg-[#090D16] border border-slate-700/80 rounded-md cursor-pointer"
+                >
+                  <ChevronsDownUp className="w-3.5 h-3.5" />
+                  <span>{t('translations.collapseAll')}</span>
+                </button>
+              </>
+            )}
+
             <span className="text-xs font-mono tabular-nums text-slate-400">
               {t('translations.countShown', { shown: filteredKeys.length, total: allKeys.length })}
             </span>
-            <div className="flex items-center gap-2 pl-3 border-l border-slate-800">
-              <span className="text-xs text-slate-400">{t('translations.bulkLangLabel')}:</span>
-              <LanguageCombo
-                value={bulkLocale}
-                onChange={handleBulkLocaleChange}
-                align="right"
-                ariaLabel={t('translations.bulkLangLabel')}
-              />
-            </div>
           </div>
         </div>
       </div>
@@ -330,73 +548,95 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
         <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-8 text-center text-xs text-slate-500">
           {t('translations.loading')}
         </div>
-      ) : filteredKeys.length === 0 ? (
+      ) : groupedSections.length === 0 ? (
         <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-8 text-center text-xs text-slate-500">
           {t('translations.emptySearch')}
         </div>
       ) : (
-        <div className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-slate-800/90 bg-[#090D16]/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  <th className="py-3 px-4 w-[36%] min-w-[240px]">
-                    {t('translations.keyColumn')}
-                  </th>
-                  <th className="py-3 px-4 w-[64%] min-w-[360px]">
-                    {t('translations.valueColumn')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80">
-                {visibleKeys.map((key) => (
-                  <TranslationKeyGroup
-                    key={key}
-                    translationKey={key}
-                    rowLocales={getRowsForKey(key)}
-                    draftDicts={draftDicts}
-                    savedDicts={savedDicts}
-                    onChangeRowLocale={handleRowLocaleChange}
-                    onChangePhrase={handlePhraseChange}
-                    onAddLanguageRow={handleAddLanguageRow}
-                    onRemoveLanguageRow={handleRemoveLanguageRow}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="space-y-3">
+          {groupedSections.map((group) => {
+            const isExpanded = isAutoExpanded || expandedContexts.has(group.contextId);
+            const GroupIcon =
+              group.contextId === 'shared'
+                ? Layers
+                : group.contextId === 'general'
+                  ? FolderOpen
+                  : Menu;
 
-          {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-800/90 bg-[#090D16]/50 text-xs text-slate-400">
-              <span className="font-mono tabular-nums">
-                {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filteredKeys.length)} /{' '}
-                {filteredKeys.length}
-              </span>
-              <div className="flex items-center gap-1.5">
+            return (
+              <div
+                key={group.contextId}
+                className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
+              >
                 <button
                   type="button"
-                  disabled={safePage === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  aria-label="Previous page"
-                  className="p-1.5 rounded border border-slate-700/80 bg-[#111827] text-slate-300 hover:text-white disabled:opacity-40 cursor-pointer"
+                  onClick={() => toggleGroup(group.contextId)}
+                  aria-expanded={isExpanded}
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-[#0D131F] hover:bg-[#131C2E] transition-colors text-left cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {isExpanded ? (
+                      <ChevronDown className="w-4 h-4 text-[#F6821F] shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    )}
+                    <GroupIcon
+                      className={`w-4 h-4 shrink-0 ${
+                        group.contextId === 'shared'
+                          ? 'text-sky-400'
+                          : group.contextId === 'general'
+                            ? 'text-slate-400'
+                            : 'text-[#F6821F]'
+                      }`}
+                    />
+                    <span className="font-display text-xs font-semibold text-white truncate">
+                      {group.label}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {group.dirtyCount > 0 && (
+                      <span className="px-2 py-0.5 text-[10px] font-mono tabular-nums rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        {t('translations.modifiedCount', { count: group.dirtyCount })}
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 text-[11px] font-mono tabular-nums rounded bg-[#090D16] text-slate-400 border border-slate-800">
+                      {t('translations.keysCountBadge', { count: group.keys.length })}
+                    </span>
+                  </div>
                 </button>
-                <span className="px-2 font-mono tabular-nums">
-                  {safePage + 1} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages - 1}
-                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  aria-label="Next page"
-                  className="p-1.5 rounded border border-slate-700/80 bg-[#111827] text-slate-300 hover:text-white disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+
+                {isExpanded && (
+                  <div className="border-t border-slate-800/90 overflow-x-auto">
+                    <table className="w-full border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-slate-800/90 bg-[#090D16]/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          <th className="py-3 px-4 w-[32%] min-w-[240px]">
+                            {t('translations.keyColumn')}
+                          </th>
+                          <th className="py-3 px-4 w-[68%] min-w-[420px]">
+                            {t('translations.valueColumn')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/80">
+                        {group.keys.map((key) => (
+                          <TranslationKeyGroup
+                            key={key}
+                            translationKey={key}
+                            rowLocales={keyLocales[key] || [...SUPPORTED_LOCALES]}
+                            draftDicts={draftDicts}
+                            savedDicts={savedDicts}
+                            onChangePhrase={handlePhraseChange}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })}
         </div>
       )}
     </div>

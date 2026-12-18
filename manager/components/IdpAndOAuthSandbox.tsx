@@ -215,7 +215,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex items-center gap-2">
         <h1 className="font-display text-xl font-semibold text-white">{t('idp.title')}</h1>
         <InfoTooltip text={t('idp.tooltip')} />
@@ -268,7 +268,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
           <span className="text-xs font-mono text-slate-400">/.well-known/jwks.json</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div className="lg:col-span-5 space-y-3">
             <div>
               <label className="block text-xs text-slate-300 mb-1">{t('idp.systemClientLabel')}</label>
@@ -284,7 +284,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-xs text-slate-300 mb-1">{t('idp.userLabel')}</label>
                 <input
@@ -363,19 +363,19 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
             )}
           </div>
 
-          <div className="lg:col-span-7 space-y-3">
+          <div className="lg:col-span-7 flex flex-col space-y-3">
             <div className="text-xs font-medium text-slate-300">{t('idp.decodedTitle')}</div>
             {decodedResult ? (
-              <div className="space-y-2.5">
+              <div className="flex-1 flex flex-col space-y-2.5">
                 <div className="bg-[#090D16] border border-slate-800 rounded p-2.5 text-[11px] font-mono text-slate-400 break-all max-h-20 overflow-y-auto">
                   {issuedAccessToken}
                 </div>
-                <pre className="bg-[#090D16] border border-slate-800 rounded p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64">
+                <pre className="flex-1 bg-[#090D16] border border-slate-800 rounded p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64">
                   {JSON.stringify(decodedResult, null, 2)}
                 </pre>
               </div>
             ) : (
-              <div className="bg-[#090D16] border border-slate-800 rounded p-8 text-center text-xs text-slate-500">
+              <div className="flex-1 flex items-center justify-center bg-[#090D16] border border-slate-800 rounded p-8 text-center text-xs text-slate-500">
                 {t('idp.emptySandboxHint')}
               </div>
             )}

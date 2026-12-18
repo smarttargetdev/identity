@@ -1,5 +1,5 @@
 /**
- * File: server.ts
+ * File: Server.ts
  * Kind: TypeScript
  * Container: /
  * Summary: Servidor HTTP Express principal com endpoints OAuth 2.0/OIDC, autenticação 2FA, GraphQL, SSE e integração Vite.
@@ -22,6 +22,9 @@ import {
   flushAuditQueue,
   getCurrentDbScope,
   runWithDbScope,
+  type CertificateAuthorityRow,
+  type CertificateRevocationRow,
+  type CertificateRow,
   type DbScope,
   type IdentityProviderRow,
   type SystemRow,
@@ -29,10 +32,17 @@ import {
 } from './infrastructure/Database.ts';
 import {
   AuditStatus,
+  CertificateStatus,
   EdgeCacheStatus,
   MfaChallengeMethod,
+  RevocationReason,
   getExecutionEnvironmentDescription,
 } from './infrastructure/Enums.ts';
+import {
+  decryptPrivateKeyPem,
+  generateCrlX509,
+  verifyX509AgainstCaChain,
+} from './infrastructure/Pki.ts';
 import {
   decryptSecret,
   ensureRsaKeys,
@@ -165,58 +175,67 @@ async function startServer() {
 
   const SUPPORTED_I18N_LOCALES = ['en-US', 'pt-BR', 'fr-FR', 'it-IT', 'es-ES', 'de-DE'] as const;
   const PRIMARY_I18N_LOCALE = 'en-US';
-  const LOCALE_FILE_MAP: Record<string, string> = {
-    'en-US': 'EnUs.json',
-    'pt-BR': 'PtBr.json',
-    'fr-FR': 'FrFr.json',
-    'it-IT': 'ItIt.json',
-    'es-ES': 'EsEs.json',
-    'de-DE': 'DeDe.json',
-  };
-  const localesDir = path.resolve(process.cwd(), 'locales');
+  const translationsJsonPath = path.resolve(process.cwd(), 'locales', 'Translations.json');
 
-  function resolveLocaleFilePath(locale: string): string {
-    const filename = LOCALE_FILE_MAP[locale] ?? `${locale}.json`;
-    return path.join(localesDir, filename);
-  }
-
-  function readLocaleJson(locale: string): Record<string, string> {
-    const filePath = resolveLocaleFilePath(locale);
-    const raw = fs.readFileSync(filePath, 'utf-8');
+  function readUnifiedTranslationsJson(): Record<string, Record<string, string>> {
+    const raw = fs.readFileSync(translationsJsonPath, 'utf-8');
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const normalized: Record<string, string> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === 'string') {
-        normalized[k] = v;
+    const normalized: Record<string, Record<string, string>> = {};
+    for (const [key, rawEntry] of Object.entries(parsed)) {
+      if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) continue;
+      const entryObj = rawEntry as Record<string, unknown>;
+      const locMap: Record<string, string> = {};
+      for (const loc of SUPPORTED_I18N_LOCALES) {
+        if (typeof entryObj[loc] === 'string') {
+          locMap[loc] = entryObj[loc] as string;
+        }
       }
+      for (const [loc, val] of Object.entries(entryObj)) {
+        if (typeof val === 'string' && !Object.prototype.hasOwnProperty.call(locMap, loc)) {
+          locMap[loc] = val;
+        }
+      }
+      normalized[key] = locMap;
     }
     return normalized;
   }
 
-  function readAllLocalesJson(): Record<string, Record<string, string>> {
+  function entriesToLocaleDictionaries(
+    entries: Record<string, Record<string, string>>
+  ): Record<string, Record<string, string>> {
     const translations: Record<string, Record<string, string>> = {};
     for (const loc of SUPPORTED_I18N_LOCALES) {
-      translations[loc] = readLocaleJson(loc);
+      translations[loc] = {};
+    }
+    for (const [key, locMap] of Object.entries(entries)) {
+      for (const loc of SUPPORTED_I18N_LOCALES) {
+        if (typeof locMap[loc] === 'string') {
+          translations[loc][key] = locMap[loc];
+        }
+      }
     }
     return translations;
   }
 
-  function writeLocaleJson(locale: string, dict: Record<string, string>, keyOrder: string[]): void {
-    const ordered: Record<string, string> = {};
-    for (const key of keyOrder) {
-      if (Object.prototype.hasOwnProperty.call(dict, key)) {
-        ordered[key] = dict[key];
+  function writeUnifiedTranslationsJson(entries: Record<string, Record<string, string>>): void {
+    const orderedEntries: Record<string, Record<string, string>> = {};
+    for (const [key, locMap] of Object.entries(entries)) {
+      const orderedLocs: Record<string, string> = {};
+      for (const loc of SUPPORTED_I18N_LOCALES) {
+        if (Object.prototype.hasOwnProperty.call(locMap, loc)) {
+          orderedLocs[loc] = locMap[loc];
+        }
       }
-    }
-    for (const key of Object.keys(dict)) {
-      if (!Object.prototype.hasOwnProperty.call(ordered, key)) {
-        ordered[key] = dict[key];
+      for (const [loc, val] of Object.entries(locMap)) {
+        if (!Object.prototype.hasOwnProperty.call(orderedLocs, loc)) {
+          orderedLocs[loc] = val;
+        }
       }
+      orderedEntries[key] = orderedLocs;
     }
-    const targetPath = resolveLocaleFilePath(locale);
-    const tempPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tempPath, `${JSON.stringify(ordered, null, 2)}\n`, 'utf-8');
-    fs.renameSync(tempPath, targetPath);
+    const tempPath = `${translationsJsonPath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tempPath, `${JSON.stringify(orderedEntries, null, 2)}\n`, 'utf-8');
+    fs.renameSync(tempPath, translationsJsonPath);
   }
 
   // Health Check
@@ -235,13 +254,127 @@ async function startServer() {
     });
   });
 
-  // JSON-Backed i18n Dictionaries (English primary/neutral)
+  const MANAGER_FILE_CONTEXT_MAP: Record<string, string> = {
+    'Application.tsx': 'shell',
+    'Loader.tsx': 'shell',
+    'components/BrandHeader.tsx': 'shell',
+    'components/ConsoleHeader.tsx': 'shell',
+    'components/DashboardLayout.tsx': 'shell',
+    'components/InfoTooltip.tsx': 'shell',
+    'components/LanguageCombo.tsx': 'shell',
+    'components/LanguageToggle.tsx': 'shell',
+    'components/SidebarCollapsedTooltip.tsx': 'shell',
+    'components/SidebarMenu.tsx': 'shell',
+    'components/SidebarProfileTrailer.tsx': 'shell',
+    'components/ThemeToggle.tsx': 'shell',
+    'components/VersionBadge.tsx': 'shell',
+    'domains/Identity.ts': 'shell',
+    'hooks/UseLocale.ts': 'shell',
+    'hooks/UseSessionExpiration.ts': 'shell',
+    'hooks/UseSystemHealth.ts': 'shell',
+    'hooks/UseTheme.ts': 'shell',
+    'libraries/GraphqlClient.ts': 'shell',
+    'libraries/HealthAlertAudio.ts': 'shell',
+    'libraries/I18n.ts': 'shell',
+    'components/LoginGate.tsx': 'login',
+    'components/AuthGateTrailer.tsx': 'login',
+    'components/TokenGate.tsx': 'token',
+    'components/OverviewTelemetry.tsx': 'overview',
+    'components/HealthHistoryPanel.tsx': 'overview',
+    'components/LatencySparkline.tsx': 'overview',
+    'components/SystemsManager.tsx': 'systems',
+    'components/UsersManager.tsx': 'users',
+    'components/DevicesManager.tsx': 'devices',
+    'components/ServicesManager.tsx': 'services',
+    'components/RbacClaimsManager.tsx': 'rbac',
+    'components/AuditLogs.tsx': 'audit',
+    'components/AuditLogManager.tsx': 'audit',
+    'components/SystemSettings.tsx': 'settings',
+    'components/settings/SettingsHeader.tsx': 'settings',
+    'components/settings/SettingsRuntimeBar.tsx': 'settings',
+    'components/settings/SettingsConfirmModals.tsx': 'settings',
+    'components/settings/SettingsCombo.tsx': 'settings',
+    'hooks/UseSystemSettings.ts': 'settings',
+    'components/settings/SettingsEnvironmentSection.tsx': 'settings_env',
+    'components/settings/EnvironmentModeConfig.tsx': 'settings_env',
+    'components/settings/IdentifierPrefixesConfig.tsx': 'settings_env',
+    'components/settings/SettingsPlatformSection.tsx': 'settings_authority',
+    'components/settings/PlatformIdentityConfig.tsx': 'settings_authority',
+    'components/settings/PlatformVersionConfig.tsx': 'settings_authority',
+    'components/settings/PlatformCopyrightConfig.tsx': 'settings_authority',
+    'components/settings/SettingsInfrastructureSection.tsx': 'settings_infra',
+    'components/settings/WorkerWranglerConfig.tsx': 'settings_infra',
+    'components/settings/CloudflareStorageBindingsConfig.tsx': 'settings_infra',
+    'components/settings/DeployBundleConfig.tsx': 'settings_infra',
+    'components/settings/SettingsAuthSection.tsx': 'settings_auth',
+    'components/settings/SettingsEdgeSection.tsx': 'settings_edge',
+    'components/settings/SettingsComplianceSection.tsx': 'settings_compliance',
+    'components/settings/SettingsErrorsSection.tsx': 'settings_errors',
+    'components/DetailedErrorLog.tsx': 'settings_errors',
+    'components/settings/SettingsTranslationsSection.tsx': 'settings_translations',
+    'components/settings/TranslationKeyGroup.tsx': 'settings_translations',
+    'components/IdpAndOAuthSandbox.tsx': 'idps',
+    'components/PkiManager.tsx': 'pki',
+    'components/GraphqlAndCloudflare.tsx': 'graphql',
+    'components/GoogleWorkspacePanel.tsx': 'workspace',
+    'components/GoogleSignInButton.tsx': 'workspace',
+    'components/WorkspaceConfirmModal.tsx': 'workspace',
+    'components/GoogleCalendarView.tsx': 'calendar',
+    'components/GoogleGmailView.tsx': 'gmail',
+    'components/GoogleFormsView.tsx': 'forms',
+    'components/ProfileAndCompliance.tsx': 'profile_compliance',
+    'components/FirebaseProvider.tsx': 'profile_compliance',
+  };
+
+  function computeTranslationKeyContexts(keys: string[]): Record<string, string> {
+    const keySet = new Set(keys);
+    const keyContextsMap = new Map<string, Set<string>>();
+    for (const key of keys) {
+      keyContextsMap.set(key, new Set<string>());
+    }
+
+    const managerRoot = path.resolve(process.cwd(), 'manager');
+    if (fs.existsSync(managerRoot)) {
+      const literalRegex = /['"`]([a-zA-Z0-9_.-]+)['"`]/g;
+      for (const [relPath, contextId] of Object.entries(MANAGER_FILE_CONTEXT_MAP)) {
+        const fullPath = path.join(managerRoot, relPath);
+        if (!fs.existsSync(fullPath)) continue;
+        const content = fs.readFileSync(fullPath, 'utf-8');
+        let match: RegExpExecArray | null;
+        literalRegex.lastIndex = 0;
+        while ((match = literalRegex.exec(content)) !== null) {
+          const candidate = match[1];
+          if (keySet.has(candidate)) {
+            keyContextsMap.get(candidate)?.add(contextId);
+          }
+        }
+      }
+    }
+
+    const result: Record<string, string> = {};
+    for (const key of keys) {
+      const ctxs = keyContextsMap.get(key);
+      if (!ctxs || ctxs.size === 0) {
+        result[key] = 'general';
+      } else if (ctxs.size === 1) {
+        result[key] = Array.from(ctxs)[0];
+      } else {
+        result[key] = 'shared';
+      }
+    }
+    return result;
+  }
+
+  // JSON-Backed i18n Unified Translations (English primary/neutral)
   app.get('/api/i18n', (_req, res) => {
+    const entries = readUnifiedTranslationsJson();
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       primaryLocale: PRIMARY_I18N_LOCALE,
       locales: [...SUPPORTED_I18N_LOCALES],
-      translations: readAllLocalesJson(),
+      entries,
+      translations: entriesToLocaleDictionaries(entries),
+      keyContexts: computeTranslationKeyContexts(Object.keys(entries)),
     });
   });
 
@@ -262,12 +395,12 @@ async function startServer() {
     return runWithDbScope(jwt.dbScope, () => {
       const body = (req.body || {}) as {
         updates?: Array<{ key?: unknown; locale?: unknown; value?: unknown }>;
+        entries?: Record<string, Record<string, unknown>>;
         translations?: Record<string, Record<string, unknown>>;
       };
 
-      const allLocales = readAllLocalesJson();
-      const primaryKeys = Object.keys(allLocales[PRIMARY_I18N_LOCALE] || {});
-      const validKeySet = new Set(primaryKeys);
+      const entries = readUnifiedTranslationsJson();
+      const validKeySet = new Set(Object.keys(entries));
       const validLocaleSet = new Set<string>(SUPPORTED_I18N_LOCALES);
       const touchedLocales = new Set<string>();
       let updatedCount = 0;
@@ -280,10 +413,22 @@ async function startServer() {
           if (!key || !validKeySet.has(key) || !validLocaleSet.has(locale) || value === null) {
             continue;
           }
-          if (allLocales[locale][key] !== value) {
-            allLocales[locale][key] = value;
+          if (entries[key][locale] !== value) {
+            entries[key][locale] = value;
             touchedLocales.add(locale);
             updatedCount += 1;
+          }
+        }
+      } else if (body.entries && typeof body.entries === 'object') {
+        for (const [key, locMap] of Object.entries(body.entries)) {
+          if (!validKeySet.has(key) || !locMap || typeof locMap !== 'object') continue;
+          for (const [locale, rawValue] of Object.entries(locMap)) {
+            if (!validLocaleSet.has(locale) || typeof rawValue !== 'string') continue;
+            if (entries[key][locale] !== rawValue) {
+              entries[key][locale] = rawValue;
+              touchedLocales.add(locale);
+              updatedCount += 1;
+            }
           }
         }
       } else if (body.translations && typeof body.translations === 'object') {
@@ -291,8 +436,8 @@ async function startServer() {
           if (!validLocaleSet.has(locale) || !dict || typeof dict !== 'object') continue;
           for (const [key, rawValue] of Object.entries(dict)) {
             if (!validKeySet.has(key) || typeof rawValue !== 'string') continue;
-            if (allLocales[locale][key] !== rawValue) {
-              allLocales[locale][key] = rawValue;
+            if (entries[key][locale] !== rawValue) {
+              entries[key][locale] = rawValue;
               touchedLocales.add(locale);
               updatedCount += 1;
             }
@@ -303,11 +448,8 @@ async function startServer() {
         return;
       }
 
-      for (const locale of touchedLocales) {
-        writeLocaleJson(locale, allLocales[locale], primaryKeys);
-      }
-
       if (updatedCount > 0) {
+        writeUnifiedTranslationsJson(entries);
         recordStructuredAudit({
           actorId: jwt.sub,
           actorEmail: jwt.email,
@@ -332,7 +474,9 @@ async function startServer() {
         primaryLocale: PRIMARY_I18N_LOCALE,
         locales: [...SUPPORTED_I18N_LOCALES],
         updatedCount,
-        translations: allLocales,
+        entries,
+        translations: entriesToLocaleDictionaries(entries),
+        keyContexts: computeTranslationKeyContexts(Object.keys(entries)),
       });
     });
   });
@@ -363,6 +507,165 @@ async function startServer() {
     const keys = await getAllPublicJwks();
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.json({ keys });
+  });
+
+  // Public PKI Trust Bundle, CA Certificates, RFC 5280 CRLs & OCSP-Style Status Endpoints
+  app.get('/api/pki/ca-bundle', (_req, res) => {
+    dbStats.totalReads += 1;
+    const rows = db
+      .prepare(
+        `SELECT certificate_pem FROM certificate_authorities
+         WHERE status = 'active'
+         ORDER BY CASE WHEN ca_type = 'root' THEN 0 ELSE 1 END, created_at ASC`
+      )
+      .all() as Array<{ certificate_pem: string }>;
+    const bundlePem = rows.map((r) => r.certificate_pem.trim()).join('\n') + (rows.length > 0 ? '\n' : '');
+    res.setHeader('Content-Type', 'application/x-pem-file; charset=utf-8');
+    res.setHeader('Content-Disposition', 'inline; filename="secure-identity-ca-bundle.pem"');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(bundlePem);
+  });
+
+  app.get('/api/pki/ca/:caId/cert', (req, res) => {
+    dbStats.totalReads += 1;
+    const ca = db
+      .prepare('SELECT id, slug, certificate_pem FROM certificate_authorities WHERE id = ? OR slug = ?')
+      .get(req.params.caId, req.params.caId) as
+      | { id: string; slug: string; certificate_pem: string }
+      | undefined;
+    if (!ca) {
+      res.status(404).json({ error: 'Autoridade Certificadora nao encontrada.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/x-pem-file; charset=utf-8');
+    res.setHeader('Content-Disposition', `inline; filename="${ca.slug}.crt.pem"`);
+    res.send(ca.certificate_pem);
+  });
+
+  app.get('/api/pki/ca/:caId/crl', (req, res) => {
+    dbStats.totalReads += 2;
+    const ca = db
+      .prepare('SELECT * FROM certificate_authorities WHERE id = ? OR slug = ?')
+      .get(req.params.caId, req.params.caId) as CertificateAuthorityRow | undefined;
+    if (!ca) {
+      res.status(404).json({ error: 'Autoridade Certificadora nao encontrada.' });
+      return;
+    }
+    const revRows = db
+      .prepare(
+        `SELECT serial_number, reason, revoked_at
+         FROM certificate_revocations
+         WHERE ca_id = ?
+         ORDER BY revoked_at ASC`
+      )
+      .all(ca.id) as Array<Pick<CertificateRevocationRow, 'serial_number' | 'reason' | 'revoked_at'>>;
+
+    const caPrivateKeyPem = decryptPrivateKeyPem(ca.private_key_enc);
+    const { crlPem, crlDer } = generateCrlX509({
+      caCertPem: ca.certificate_pem,
+      caPrivateKeyPem,
+      crlNumber: ca.crl_number,
+      revokedEntries: revRows.map((r) => ({
+        serialNumber: r.serial_number,
+        revokedAt: r.revoked_at,
+        reason: (Object.values(RevocationReason).includes(r.reason as RevocationReason)
+          ? r.reason
+          : RevocationReason.UNSPECIFIED) as RevocationReason,
+      })),
+    });
+
+    if (String(req.query.format || '').toLowerCase() === 'der') {
+      res.setHeader('Content-Type', 'application/pkix-crl');
+      res.setHeader('Content-Disposition', `inline; filename="${ca.slug}.crl"`);
+      res.send(crlDer);
+      return;
+    }
+    res.setHeader('Content-Type', 'application/x-pem-file; charset=utf-8');
+    res.setHeader('Content-Disposition', `inline; filename="${ca.slug}.crl.pem"`);
+    res.send(crlPem);
+  });
+
+  app.get('/api/pki/verify/:serial', (req, res) => {
+    dbStats.totalReads += 2;
+    const cleanSerial = String(req.params.serial || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase();
+    const cert = db
+      .prepare('SELECT * FROM certificates WHERE UPPER(serial_number) = ?')
+      .get(cleanSerial) as CertificateRow | undefined;
+
+    if (!cert) {
+      res.status(404).json({
+        status: 'unknown',
+        serialNumber: cleanSerial,
+        valid: false,
+      });
+      return;
+    }
+
+    const rev = db
+      .prepare('SELECT reason, revoked_at FROM certificate_revocations WHERE certificate_id = ? ORDER BY revoked_at DESC LIMIT 1')
+      .get(cert.id) as { reason: string; revoked_at: string } | undefined;
+
+    const nowMs = Date.now();
+    const isExpired = new Date(cert.valid_until).getTime() < nowMs || new Date(cert.valid_from).getTime() > nowMs;
+    const isRevoked = Boolean(rev || cert.status === CertificateStatus.REVOKED);
+    const status = isRevoked ? 'revoked' : isExpired ? 'expired' : 'good';
+
+    res.json({
+      status,
+      valid: status === 'good',
+      serialNumber: cert.serial_number,
+      commonName: cert.common_name,
+      fingerprintSha256: cert.fingerprint_sha256,
+      profile: cert.profile,
+      subjectType: cert.subject_type,
+      subjectId: cert.subject_id,
+      validFrom: cert.valid_from,
+      validUntil: cert.valid_until,
+      revokedAt: rev?.revoked_at || cert.revoked_at,
+      revocationReason: rev?.reason || cert.revocation_reason,
+    });
+  });
+
+  app.post('/api/pki/verify', (req, res) => {
+    const { certificatePem } = (req.body || {}) as { certificatePem?: string };
+    if (!certificatePem || typeof certificatePem !== 'string') {
+      res.status(400).json({ error: 'certificatePem obrigatorio.' });
+      return;
+    }
+    try {
+      dbStats.totalReads += 2;
+      const cas = db
+        .prepare("SELECT certificate_pem FROM certificate_authorities WHERE status = 'active'")
+        .all() as Array<{ certificate_pem: string }>;
+      const verification = verifyX509AgainstCaChain({
+        certificatePem,
+        caChainPems: cas.map((c) => c.certificate_pem),
+      });
+      const rev = db
+        .prepare('SELECT reason, revoked_at FROM certificate_revocations WHERE serial_number = ? ORDER BY revoked_at DESC LIMIT 1')
+        .get(verification.serialNumber) as { reason: string; revoked_at: string } | undefined;
+      const catalog = db
+        .prepare('SELECT id, ca_id, status, subject_type, subject_id FROM certificates WHERE serial_number = ?')
+        .get(verification.serialNumber) as
+        | { id: string; ca_id: string; status: string; subject_type: string; subject_id: string | null }
+        | undefined;
+      const revoked = Boolean(rev || catalog?.status === CertificateStatus.REVOKED);
+      const valid = verification.validSignature && verification.withinValidityWindow && !revoked;
+      res.json({
+        status: revoked ? 'revoked' : !verification.withinValidityWindow ? 'expired' : valid ? 'good' : 'untrusted',
+        valid,
+        revoked,
+        revocationReason: rev?.reason || null,
+        knownInCatalog: Boolean(catalog),
+        subjectType: catalog?.subject_type || null,
+        subjectId: catalog?.subject_id || null,
+        ...verification,
+      });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Certificado X.509 PEM invalido.',
+      });
+    }
   });
 
   // Public Systems & IdPs list for Login UI & Sandbox

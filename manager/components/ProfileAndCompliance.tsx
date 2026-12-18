@@ -477,7 +477,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {mode === ProfileComplianceMode.PROFILE ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -513,7 +513,7 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Left: Read-Only Identity Summary + System Bindings */}
             <div className="lg:col-span-5 space-y-5">
               <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
@@ -780,7 +780,10 @@ export const ProfileAndCompliance: React.FC<ProfileAndComplianceProps> = ({
                           <option value={NavTab.OVERVIEW}>{t('nav.overview')}</option>
                           <option value={NavTab.SYSTEMS}>{t('nav.sub.systems')}</option>
                           <option value={NavTab.USERS}>{t('nav.sub.users')}</option>
+                          <option value={NavTab.DEVICES}>{t('nav.sub.devices')}</option>
+                          <option value={NavTab.SERVICES}>{t('nav.sub.services')}</option>
                           <option value={NavTab.RBAC}>{t('nav.rbac')}</option>
+                          <option value={NavTab.PKI}>{t('nav.pki')}</option>
                           <option value={NavTab.AUDIT_LOGS}>{t('nav.auditLogs')}</option>
                           <option value={NavTab.PROFILE}>{t('nav.profile')}</option>
                           <option value={NavTab.COMPLIANCE}>{t('nav.compliance')}</option>

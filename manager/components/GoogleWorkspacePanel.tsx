@@ -121,7 +121,7 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="w-full flex-1 flex flex-col space-y-5">
       {/* Header + Service Switcher */}
       <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -195,7 +195,7 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
 
       {/* Main Service Content or Sign-in Gate */}
       {!accessToken ? (
-        <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-8 flex flex-col items-center text-center space-y-4">
+        <div className="flex-1 bg-[#111827] border border-slate-800/90 rounded-lg p-8 flex flex-col items-center justify-center text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-[#F6821F]/15 border border-[#F6821F]/40 flex items-center justify-center text-[#F6821F]">
             {activeService === WorkspaceServiceTab.CALENDAR ? (
               <CalendarDays className="w-6 h-6" />
@@ -205,7 +205,7 @@ export const GoogleWorkspacePanel: React.FC<GoogleWorkspacePanelProps> = ({
               <ClipboardList className="w-6 h-6" />
             )}
           </div>
-          <div className="max-w-md space-y-1.5">
+          <div className="w-full space-y-1.5">
             <h2 className="font-display text-base font-semibold text-white">
               {t('workspace.authGateTitle')}
             </h2>

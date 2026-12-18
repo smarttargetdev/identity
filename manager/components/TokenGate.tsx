@@ -1337,7 +1337,7 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
   const getUrlWithSystem = `/obter-token?sistema=${encodeURIComponent(testSystemSlug)}`;
 
   return (
-    <div className="space-y-6">
+    <div className="w-full flex-1 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-xl font-semibold text-white">{t('token.pageTitle')}</h1>
@@ -1358,10 +1358,10 @@ export const TokenGate: React.FC<TokenGateProps> = ({ standalone = false, onNoti
         </a>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-7">{authCard}</div>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <div className="xl:col-span-7 w-full flex flex-col [&>*]:flex-1">{authCard}</div>
 
-        <aside className="xl:col-span-5 bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
+        <aside className="xl:col-span-5 h-full bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h2 className="text-sm font-semibold text-white">{t('token.integrationTitle')}</h2>
             <span className="text-[11px] font-mono text-[#F6821F]">/obter-token</span>

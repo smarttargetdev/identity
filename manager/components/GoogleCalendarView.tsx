@@ -357,7 +357,7 @@ export const GoogleCalendarView: React.FC<GoogleCalendarViewProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full flex-1 flex flex-col space-y-4">
       {/* Toolbar */}
       <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
@@ -365,7 +365,7 @@ export const GoogleCalendarView: React.FC<GoogleCalendarViewProps> = ({
             aria-label={t('calendar.selectCalendar')}
             value={selectedCalendarId}
             onChange={(e) => setSelectedCalendarId(e.target.value)}
-            className="bg-[#090D16] border border-slate-700 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#F6821F] max-w-xs"
+            className="bg-[#090D16] border border-slate-700 rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#F6821F]"
           >
             {calendars.length === 0 ? (
               <option value="primary">{t('calendar.primaryCalendar')}</option>
@@ -390,7 +390,7 @@ export const GoogleCalendarView: React.FC<GoogleCalendarViewProps> = ({
             <option value={TimeWindowPreset.ALL}>{t('calendar.rangeAll')}</option>
           </select>
 
-          <div className="relative flex-1 min-w-[180px] max-w-xs">
+          <div className="relative flex-1 min-w-[180px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -433,7 +433,7 @@ export const GoogleCalendarView: React.FC<GoogleCalendarViewProps> = ({
       )}
 
       {/* Events List */}
-      <div className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
+      <div className="flex-1 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 font-medium text-white">
             <CalendarDays className="w-4 h-4 text-[#F6821F]" />

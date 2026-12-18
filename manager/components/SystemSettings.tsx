@@ -292,7 +292,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
 
   if (!isSuperAdmin) {
     return (
-      <div className="bg-[#111827] border border-red-800/50 rounded-lg p-8 max-w-2xl space-y-3">
+      <div className="bg-[#111827] border border-red-800/50 rounded-lg p-8 w-full space-y-3">
         <div className="flex items-center gap-2.5 text-red-400">
           <ShieldAlert className="w-5 h-5 shrink-0" />
           <h1 className="font-display text-lg font-semibold text-white">{t('settings.restrictedTitle')}</h1>
@@ -426,7 +426,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
   const activeTabMeta = TABS.find((tab) => tab.id === activeTab);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <h1 className="font-display text-xl font-semibold text-white">
@@ -525,7 +525,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       )}
 
       {activeTab === SettingsTab.ERRORS && (
-        <div role="tabpanel" id="settings-panel-errors" aria-labelledby="settings-tab-errors">
+        <div role="tabpanel" id="settings-panel-errors" aria-labelledby="settings-tab-errors" className="w-full">
           <DetailedErrorLog
             token={token}
             telemetryStreamEnabled={draft?.telemetryStreamEnabled ?? true}
@@ -536,7 +536,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       )}
 
       {activeTab === SettingsTab.TRANSLATIONS && (
-        <div role="tabpanel" id="settings-panel-translations" aria-labelledby="settings-tab-translations">
+        <div role="tabpanel" id="settings-panel-translations" aria-labelledby="settings-tab-translations" className="w-full">
           <SettingsTranslationsSection token={token} onNotify={onNotify} />
         </div>
       )}
@@ -544,7 +544,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
       {loading || !draft ? (
         activeTab !== SettingsTab.ERRORS &&
         activeTab !== SettingsTab.TRANSLATIONS && (
-          <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-8 text-center text-xs text-slate-500">
+          <div className="w-full bg-[#111827] border border-slate-800/90 rounded-lg p-8 text-center text-xs text-slate-500">
             {t('settings.loadingParams')}
           </div>
         )
@@ -557,7 +557,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
           className={
             activeTab === SettingsTab.ERRORS || activeTab === SettingsTab.TRANSLATIONS
               ? 'hidden'
-              : 'space-y-6'
+              : 'space-y-6 w-full'
           }
         >
           {activeTab === SettingsTab.ENVIRONMENT && (

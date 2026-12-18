@@ -479,7 +479,7 @@ export const AuditLogs: React.FC<AuditLogsProps> = ({
   return (
     <section
       aria-label={t('audit.title')}
-      className="bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
+      className="w-full flex-1 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden"
     >
       {/* Header & Actions */}
       <div className="px-5 py-4 border-b border-slate-800/80 space-y-3.5">

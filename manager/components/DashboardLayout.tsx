@@ -141,7 +141,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   }, [activeTab, t]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-150">
+    <div className="min-h-screen w-full bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-150">
       {/* Fixed Full-Width Top Header */}
       <ConsoleHeader
         platformName={platformName}
@@ -156,7 +156,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       />
 
       {/* Body Below Fixed Header: Collapsible Sidebar + Main Viewport */}
-      <div className="flex-1 flex pt-14 min-w-0 relative">
+      <div className="flex-1 w-full flex pt-14 min-w-0 relative">
         {!isExpandedView && (
           <SidebarMenu
             activeTab={activeTab}
@@ -177,15 +177,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         )}
 
         {/* Main Content Area */}
-        <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 w-full min-w-0 flex flex-col">
           {/* Notification Banner */}
           {toast && (
             <div
               role="alert"
               aria-live="polite"
-              className={`mt-4 px-4 py-2.5 rounded-md border flex items-center justify-between gap-3 text-xs ${
-                isExpandedView ? 'mx-auto max-w-[1312px] w-[calc(100%-3rem)]' : 'mx-4 sm:mx-6'
-              } ${
+              className={`mt-4 mx-4 sm:mx-6 px-4 py-2.5 rounded-md border flex items-center justify-between gap-3 text-xs ${
                 toast.variant === ToastVariant.ERROR
                   ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/60 dark:border-red-700/70 dark:text-red-100'
                   : toast.variant === ToastVariant.WARNING
@@ -217,7 +215,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           {/* Active Identity Metrics & Console Viewport */}
           <main
             id="main-content"
-            className={`flex-1 p-4 sm:p-6 max-w-[1360px] w-full ${isExpandedView ? 'mx-auto' : ''}`}
+            className="flex-1 flex flex-col p-4 sm:p-6 w-full min-w-0"
           >
             {children}
           </main>

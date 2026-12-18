@@ -277,7 +277,7 @@ export const GoogleGmailView: React.FC<GoogleGmailViewProps> = ({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="w-full flex-1 flex flex-col space-y-4">
       {/* Toolbar */}
       <div className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -302,13 +302,13 @@ export const GoogleGmailView: React.FC<GoogleGmailViewProps> = ({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setAppliedSearch(searchQuery);
             }}
-            className="relative"
+            className="relative flex-1 min-w-[180px]"
           >
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -316,7 +316,7 @@ export const GoogleGmailView: React.FC<GoogleGmailViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('gmail.searchPlaceholder')}
-              className="bg-[#090D16] border border-slate-700 rounded-md pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#F6821F] w-52"
+              className="w-full bg-[#090D16] border border-slate-700 rounded-md pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#F6821F]"
             />
           </form>
 
@@ -351,9 +351,9 @@ export const GoogleGmailView: React.FC<GoogleGmailViewProps> = ({
       )}
 
       {/* Master-detail mailbox */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Message List */}
-        <div className="lg:col-span-5 bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
+        <div className="lg:col-span-5 flex flex-col bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden">
           <div className="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
             <span className="inline-flex items-center gap-1.5 font-medium text-white">
               <Inbox className="w-3.5 h-3.5 text-[#F6821F]" />
@@ -417,7 +417,7 @@ export const GoogleGmailView: React.FC<GoogleGmailViewProps> = ({
         </div>
 
         {/* Message Detail */}
-        <div className="lg:col-span-7 bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden min-h-[420px] flex flex-col">
+        <div className="lg:col-span-7 h-full bg-[#111827] border border-slate-800/90 rounded-lg overflow-hidden min-h-[420px] flex flex-col">
           {selectedMessage ? (
             <>
               <div className="p-4 border-b border-slate-800/80 space-y-3">
