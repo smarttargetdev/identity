@@ -13,7 +13,7 @@ import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface ComplianceLgpdConfigProps {
   draft: PlatformSystemSettings;
@@ -37,9 +37,12 @@ export const ComplianceLgpdConfig: React.FC<ComplianceLgpdConfigProps> = ({
       </div>
 
       <div className="w-full">
-        <label htmlFor="compliance-privacy-version" className="block text-xs font-medium text-slate-300 mb-1.5">
-          {t('settings.defaultPrivacyVer')}
-        </label>
+        <div className="flex items-center gap-1.5 mb-1.5">
+          <label htmlFor="compliance-privacy-version" className="block text-xs font-medium text-slate-300">
+            {t('settings.defaultPrivacyVer')}
+          </label>
+          <InfoTooltip text={t('settings.defaultPrivacyVerTooltip')} />
+        </div>
         <input
           id="compliance-privacy-version"
           type="text"
@@ -51,33 +54,42 @@ export const ComplianceLgpdConfig: React.FC<ComplianceLgpdConfigProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
-        <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={draft.requireExplicitConsent}
-            onChange={(e) => onChangeDraft({ ...draft, requireExplicitConsent: e.target.checked })}
-            className="rounded border-slate-700 bg-[#090D16]"
-          />
-          <span>{t('settings.requireConsentCheck')}</span>
-        </label>
-        <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={draft.allowDataPortabilityExport}
-            onChange={(e) => onChangeDraft({ ...draft, allowDataPortabilityExport: e.target.checked })}
-            className="rounded border-slate-700 bg-[#090D16]"
-          />
-          <span>{t('settings.allowExportCheck')}</span>
-        </label>
-        <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={draft.allowSelfErasure}
-            onChange={(e) => onChangeDraft({ ...draft, allowSelfErasure: e.target.checked })}
-            className="rounded border-slate-700 bg-[#090D16]"
-          />
-          <span>{t('settings.allowErasureCheck')}</span>
-        </label>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.requireExplicitConsent}
+              onChange={(e) => onChangeDraft({ ...draft, requireExplicitConsent: e.target.checked })}
+              className="rounded border-slate-700 bg-[#090D16]"
+            />
+            <span>{t('settings.requireConsentCheck')}</span>
+          </label>
+          <InfoTooltip text={t('settings.requireConsentCheckTooltip')} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.allowDataPortabilityExport}
+              onChange={(e) => onChangeDraft({ ...draft, allowDataPortabilityExport: e.target.checked })}
+              className="rounded border-slate-700 bg-[#090D16]"
+            />
+            <span>{t('settings.allowExportCheck')}</span>
+          </label>
+          <InfoTooltip text={t('settings.allowExportCheckTooltip')} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.allowSelfErasure}
+              onChange={(e) => onChangeDraft({ ...draft, allowSelfErasure: e.target.checked })}
+              className="rounded border-slate-700 bg-[#090D16]"
+            />
+            <span>{t('settings.allowErasureCheck')}</span>
+          </label>
+          <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.allowErasureCheckTooltip')} />
+        </div>
       </div>
     </section>
   );

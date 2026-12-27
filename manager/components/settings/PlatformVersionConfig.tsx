@@ -13,7 +13,7 @@ import React from 'react';
 import { Tag } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface PlatformVersionConfigProps {
   draft: PlatformSystemSettings;
@@ -37,11 +37,14 @@ export const PlatformVersionConfig: React.FC<PlatformVersionConfigProps> = ({
       </div>
 
       <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label htmlFor="settings-version-release" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionRelease')}
-            </label>
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label htmlFor="settings-version-release" className="block text-xs font-medium text-slate-300">
+                {t('settings.versionRelease')}
+              </label>
+              <InfoTooltip text={t('settings.versionReleaseTooltip')} />
+            </div>
             <input
               id="settings-version-release"
               type="number"
@@ -52,10 +55,13 @@ export const PlatformVersionConfig: React.FC<PlatformVersionConfigProps> = ({
               className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
             />
           </div>
-          <div>
-            <label htmlFor="settings-version-revision" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionRevision')}
-            </label>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label htmlFor="settings-version-revision" className="block text-xs font-medium text-slate-300">
+                {t('settings.versionRevision')}
+              </label>
+              <InfoTooltip text={t('settings.versionRevisionTooltip')} />
+            </div>
             <input
               id="settings-version-revision"
               type="number"
@@ -66,10 +72,13 @@ export const PlatformVersionConfig: React.FC<PlatformVersionConfigProps> = ({
               className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
             />
           </div>
-          <div>
-            <label htmlFor="settings-version-build" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionBuild')}
-            </label>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label htmlFor="settings-version-build" className="block text-xs font-medium text-slate-300">
+                {t('settings.versionBuild')}
+              </label>
+              <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.versionBuildTooltip')} />
+            </div>
             <input
               id="settings-version-build"
               type="number"
@@ -82,11 +91,14 @@ export const PlatformVersionConfig: React.FC<PlatformVersionConfigProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="sm:col-span-1">
-            <label htmlFor="settings-version-code" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionCode')}
-            </label>
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <div className="col-span-1 min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label htmlFor="settings-version-code" className="block text-xs font-medium text-slate-300">
+                {t('settings.versionCode')}
+              </label>
+              <InfoTooltip text={t('settings.versionCodeTooltip')} />
+            </div>
             <input
               id="settings-version-code"
               type="number"
@@ -97,10 +109,13 @@ export const PlatformVersionConfig: React.FC<PlatformVersionConfigProps> = ({
               className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono tabular-nums text-white"
             />
           </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="settings-version-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-              {t('settings.versionName')}
-            </label>
+          <div className="col-span-2 min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label htmlFor="settings-version-name" className="block text-xs font-medium text-slate-300">
+                {t('settings.versionName')}
+              </label>
+              <InfoTooltip text={t('settings.versionNameTooltip')} />
+            </div>
             <input
               id="settings-version-name"
               type="text"

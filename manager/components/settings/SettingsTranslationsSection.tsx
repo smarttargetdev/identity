@@ -43,6 +43,7 @@ import {
   removeLanguageRowFromKey,
 } from '../../libraries/TranslationsEditorLogic';
 import { TranslationKeyGroup } from './TranslationKeyGroup';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface SettingsTranslationsSectionProps {
   token: string;
@@ -554,30 +555,36 @@ export const SettingsTranslationsSection: React.FC<SettingsTranslationsSectionPr
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
           <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('translations.searchPlaceholder')}
-                className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
-              />
+            <div className="flex items-center gap-1.5 flex-1 min-w-[220px]">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('translations.searchPlaceholder')}
+                  className="w-full bg-[#090D16] border border-slate-700/80 rounded-md pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-[#F6821F]"
+                />
+              </div>
+              <InfoTooltip text={t('translations.searchTooltip')} />
             </div>
 
-            <select
-              value={selectedContext}
-              onChange={(e) => setSelectedContext(e.target.value)}
-              aria-label={t('translations.allContexts')}
-              className="bg-[#090D16] border border-slate-700/80 rounded-md px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
-            >
-              <option value="all">{t('translations.allContexts')}</option>
-              {availableContexts.map((ctx) => (
-                <option key={ctx.id} value={ctx.id}>
-                  {ctx.label} ({ctx.count})
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-1.5">
+              <select
+                value={selectedContext}
+                onChange={(e) => setSelectedContext(e.target.value)}
+                aria-label={t('translations.allContexts')}
+                className="bg-[#090D16] border border-slate-700/80 rounded-md px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#F6821F]"
+              >
+                <option value="all">{t('translations.allContexts')}</option>
+                {availableContexts.map((ctx) => (
+                  <option key={ctx.id} value={ctx.id}>
+                    {ctx.label} ({ctx.count})
+                  </option>
+                ))}
+              </select>
+              <InfoTooltip align={TooltipAlign.RIGHT} text={t('translations.contextFilterTooltip')} />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">

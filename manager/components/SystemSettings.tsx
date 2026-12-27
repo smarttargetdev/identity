@@ -16,7 +16,6 @@ import { useLocale } from '../hooks/UseLocale';
 import { useSystemSettings } from '../hooks/UseSystemSettings';
 import { SettingsSection, type PlatformSystemSettings } from '../domains/Identity';
 import { SettingsHeader } from './settings/SettingsHeader';
-import { SettingsRuntimeBar } from './settings/SettingsRuntimeBar';
 import { SettingsEnvironmentSection } from './settings/SettingsEnvironmentSection';
 import { SettingsPlatformSection } from './settings/SettingsPlatformSection';
 import { SettingsInfrastructureSection } from './settings/SettingsInfrastructureSection';
@@ -50,9 +49,9 @@ enum SettingsTab {
 }
 
 const SECTION_TO_TAB: Record<SettingsSection, SettingsTab> = {
-  [SettingsSection.SETTINGS]: SettingsTab.ENVIRONMENT,
-  [SettingsSection.SETTINGS_ENVIRONMENT]: SettingsTab.ENVIRONMENT,
+  [SettingsSection.SETTINGS]: SettingsTab.PLATFORM,
   [SettingsSection.SETTINGS_PLATFORM]: SettingsTab.PLATFORM,
+  [SettingsSection.SETTINGS_ENVIRONMENT]: SettingsTab.ENVIRONMENT,
   [SettingsSection.SETTINGS_INFRA]: SettingsTab.INFRA,
   [SettingsSection.SETTINGS_AUTH]: SettingsTab.AUTH,
   [SettingsSection.SETTINGS_EDGE]: SettingsTab.EDGE,
@@ -74,7 +73,7 @@ const TAB_LABEL_KEYS: Record<SettingsTab, I18nKey> = {
 
 export const SystemSettings: React.FC<SystemSettingsProps> = ({
   token,
-  section = SettingsSection.SETTINGS_ENVIRONMENT,
+  section = SettingsSection.SETTINGS_PLATFORM,
   isSuperAdmin,
   onNotify,
   onNavigateToSystems,
@@ -83,7 +82,6 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
   const { t } = useLocale();
   const [errorLogCount, setErrorLogCount] = useState<number | null>(null);
   const {
-    saved,
     draft,
     setDraft,
     loading,
@@ -139,8 +137,6 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({
         onDiscard={discardChanges}
         onRequestReset={() => setConfirmResetModal(true)}
       />
-
-      {saved && <SettingsRuntimeBar settings={saved} />}
 
       {activeTab === SettingsTab.ERRORS && (
         <div role="tabpanel" id="settings-panel-errors" aria-labelledby="settings-tab-errors" className="w-full">

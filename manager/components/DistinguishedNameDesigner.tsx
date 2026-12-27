@@ -25,6 +25,7 @@ import {
   Plus,
   RotateCcw,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useLocale } from '../hooks/UseLocale';
 import type { I18nKey } from '../libraries/I18n';
@@ -435,7 +436,14 @@ function defaultRdnRows(): DnRdnAttribute[] {
   return BUILTIN_PRESETS[0].attributes.map((a) => ({ id: makeRdnId(), ...a }));
 }
 
-function loadDraftRows(seedFields?: DnCoreFields | null): DnRdnAttribute[] {
+function loadDraftRows(seedFields?: DnCoreFields | null, seedDnString?: string | null): DnRdnAttribute[] {
+  if (seedDnString && seedDnString.trim()) {
+    const parsed = parseDistinguishedNameInput(seedDnString);
+    if (parsed.length > 0) {
+      return parsed.map((entry) => ({ id: makeRdnId(), ...entry }));
+    }
+  }
+
   if (seedFields && (seedFields.commonName || seedFields.organization || seedFields.organizationalUnit || seedFields.country)) {
     const seeded: DnRdnAttribute[] = [];
     if (seedFields.commonName) seeded.push({ id: makeRdnId(), type: 'CN', value: seedFields.commonName });
@@ -500,7 +508,10 @@ function loadCustomPresets(): DnPreset[] {
 
 interface DistinguishedNameDesignerProps {
   initialFields?: DnCoreFields | null;
+  initialDnString?: string | null;
   canWritePki?: boolean;
+  onApply?: (fields: DnCoreFields, formattedDn: string) => void;
+  onCancel?: () => void;
   onApplyToCertificate?: (fields: DnCoreFields) => void;
   onApplyToCa?: (fields: DnCoreFields) => void;
   onNotify?: (msg: string) => void;
@@ -510,13 +521,16 @@ type CopySlot = 'rfc4514' | 'openssl' | 'canonical' | 'cli';
 
 export const DistinguishedNameDesigner: React.FC<DistinguishedNameDesignerProps> = ({
   initialFields = null,
+  initialDnString = null,
   canWritePki = false,
+  onApply,
+  onCancel,
   onApplyToCertificate,
   onApplyToCa,
   onNotify,
 }) => {
   const { t } = useLocale();
-  const [rows, setRows] = useState<DnRdnAttribute[]>(() => loadDraftRows(initialFields));
+  const [rows, setRows] = useState<DnRdnAttribute[]>(() => loadDraftRows(initialFields, initialDnString));
   const [addAttrType, setAddAttrType] = useState<string>('ST');
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
@@ -525,6 +539,10 @@ export const DistinguishedNameDesigner: React.FC<DistinguishedNameDesignerProps>
   const [copiedSlot, setCopiedSlot] = useState<CopySlot | null>(null);
 
   useEffect(() => {
+    if (initialDnString && initialDnString.trim()) {
+      setRows(loadDraftRows(initialFields, initialDnString));
+      return;
+    }
     if (!initialFields) return;
     if (
       initialFields.commonName ||
@@ -535,6 +553,7 @@ export const DistinguishedNameDesigner: React.FC<DistinguishedNameDesignerProps>
       setRows(loadDraftRows(initialFields));
     }
   }, [
+    initialDnString,
     initialFields?.commonName,
     initialFields?.organization,
     initialFields?.organizationalUnit,
@@ -1005,10 +1024,32 @@ export const DistinguishedNameDesigner: React.FC<DistinguishedNameDesignerProps>
               </div>
             ))}
 
-            {(onApplyToCertificate || onApplyToCa) && canWritePki && (
+            {(onApply || ((onApplyToCertificate || onApplyToCa) && canWritePki)) && (
               <div className="space-y-2.5 pt-3 border-t border-slate-800/80">
                 <div className="flex flex-wrap gap-2">
-                  {onApplyToCertificate && (
+                  {onApply && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={!rfc4514}
+                        onClick={() => onApply(coreFields, rfc4514)}
+                        className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#F6821F] hover:bg-[#e27316] disabled:opacity-50 text-slate-950 rounded-md transition-colors cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{t('dnDesigner.applyDnBtn')}</span>
+                      </button>
+                      {onCancel && (
+                        <button
+                          type="button"
+                          onClick={onCancel}
+                          className="px-3.5 py-2 text-xs font-medium text-slate-300 hover:text-white border border-slate-700 rounded-md transition-colors cursor-pointer"
+                        >
+                          {t('dnDesigner.cancelBtn')}
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {!onApply && onApplyToCertificate && (
                     <button
                       type="button"
                       disabled={!coreFields.commonName}
@@ -1019,7 +1060,7 @@ export const DistinguishedNameDesigner: React.FC<DistinguishedNameDesignerProps>
                       <span>{t('dnDesigner.applyToCertBtn')}</span>
                     </button>
                   )}
-                  {onApplyToCa && (
+                  {!onApply && onApplyToCa && (
                     <button
                       type="button"
                       disabled={!coreFields.commonName}
@@ -1083,3 +1124,76 @@ export const DistinguishedNameDesigner: React.FC<DistinguishedNameDesignerProps>
     </div>
   );
 };
+
+interface DistinguishedNameDesignerModalProps {
+  open: boolean;
+  initialFields?: DnCoreFields | null;
+  initialDnString?: string | null;
+  onApply: (fields: DnCoreFields, formattedDn: string) => void;
+  onClose: () => void;
+  onNotify?: (msg: string) => void;
+}
+
+export const DistinguishedNameDesignerModal: React.FC<DistinguishedNameDesignerModalProps> = ({
+  open,
+  initialFields = null,
+  initialDnString = null,
+  onApply,
+  onClose,
+  onNotify,
+}) => {
+  const { t } = useLocale();
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('dnDesigner.modalTitle')}
+    >
+      <div className="max-w-6xl w-full max-h-[90vh] flex flex-col bg-[#090D16] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 bg-[#111827] border-b border-slate-800 shrink-0">
+          <div className="inline-flex items-center gap-2">
+            <Layers className="w-4 h-4 text-[#F6821F]" />
+            <h3 className="font-display text-base font-semibold text-white">
+              {t('dnDesigner.modalTitle')}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('dnDesigner.cancelBtn')}
+            className="text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto flex-1">
+          <DistinguishedNameDesigner
+            initialFields={initialFields}
+            initialDnString={initialDnString}
+            onApply={(fields, formattedDn) => {
+              onApply(fields, formattedDn);
+              onClose();
+            }}
+            onCancel={onClose}
+            onNotify={onNotify}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+

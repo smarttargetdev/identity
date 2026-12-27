@@ -6935,6 +6935,14 @@
     "es-ES": "Entorno de preproducción y QA manteniendo accesibles las \"Cuentas de demostración\".",
     "de-DE": "Vorproduktions- und QA-Umgebung mit weiterhin zugänglichen \"Demo-Konten\"."
   },
+  "settings.envDevTooltip": {
+    "en-US": "Enables relaxed debugging, demo accounts, and development-friendly defaults for local testing and iteration.",
+    "pt-BR": "Habilita recursos de depuração, contas de demonstração e padrões flexíveis para testes e desenvolvimento local.",
+    "fr-FR": "Active le débogage assoupli, les comptes de démonstration et des paramètres adaptés au développement local.",
+    "it-IT": "Abilita debug flessibile, account dimostrativi e impostazioni predefinite per lo sviluppo e i test locali.",
+    "es-ES": "Habilita depuración flexible, cuentas de demostración y valores predeterminados para desarrollo y pruebas locales.",
+    "de-DE": "Aktiviert vereinfachtes Debugging, Demo-Konten und entwicklungsfreundliche Standards für lokale Tests."
+  },
   "settings.envProdDesc": {
     "en-US": "Hides the \"Demo Accounts\" selector on the login screen and disables test shortcuts.",
     "pt-BR": "Oculta o painel \"Contas de Demonstração\" na tela de login e bloqueia atalhos de teste.",
@@ -6942,6 +6950,22 @@
     "it-IT": "Nasconde il selettore \"Account demo\" dalla schermata di accesso e disabilita le scorciatoie di test.",
     "es-ES": "Oculta el selector \"Cuentas de demostración\" en la pantalla de inicio de sesión y desactiva los accesos de prueba.",
     "de-DE": "Blendet \"Demo-Konten\" auf dem Anmeldebildschirm aus und deaktiviert Test-Kurzbefehle."
+  },
+  "settings.envHomologTooltip": {
+    "en-US": "Mirrors production security policies while allowing pre-release validation before go-live.",
+    "pt-BR": "Espelha as políticas de segurança de produção para validação e homologação antes da publicação oficial.",
+    "fr-FR": "Reproduit les politiques de sécurité de production pour la validation avant la mise en ligne.",
+    "it-IT": "Rispecchia le policy di sicurezza di produzione per la convalida prima del rilascio ufficiale.",
+    "es-ES": "Refleja las políticas de seguridad de producción para validar antes del lanzamiento oficial.",
+    "de-DE": "Spiegelt Produktions-Sicherheitsrichtlinien zur Vorabvalidierung vor dem Livegang wider."
+  },
+  "settings.envProdTooltip": {
+    "en-US": "Enforces strict hardening rules, disables demo conveniences, and requires confirmation before switching.",
+    "pt-BR": "Aplica endurecimento estrito de segurança, desativa facilidades de demonstração e exige confirmação antes da troca.",
+    "fr-FR": "Applique un durcissement strict de la sécurité, désactive les comptes démo et exige une confirmation.",
+    "it-IT": "Applica criteri di sicurezza rigorosi, disattiva gli account demo e richiede conferma prima del cambio.",
+    "es-ES": "Aplica reglas estrictas de seguridad, desactiva cuentas demo y exige confirmación antes de cambiar.",
+    "de-DE": "Erzwingt strenge Sicherheitsregeln, deaktiviert Demo-Komfortfunktionen und erfordert eine Bestätigung."
   },
   "settings.sepUnderscore": {
     "en-US": "_ (Underscore)",
@@ -7007,6 +7031,14 @@
     "es-ES": "Nombre de la Autoridad",
     "de-DE": "Name der Autorität"
   },
+  "settings.platformNameTooltip": {
+    "en-US": "Public display name shown in the console header, login screen, emails, and consent pages.",
+    "pt-BR": "Nome público exibido no cabeçalho da console, tela de login, e-mails e páginas de consentimento.",
+    "fr-FR": "Nom public affiché dans l’en-tête de la console, la page de connexion, les e-mails et le consentement.",
+    "it-IT": "Nome pubblico mostrato nell’intestazione della console, nel login, nelle email e nelle pagine di consenso.",
+    "es-ES": "Nombre público mostrado en el encabezado de la consola, inicio de sesión, correos y consentimiento.",
+    "de-DE": "Öffentlicher Anzeigename in der Konsolenkopfzeile, auf der Anmeldeseite, in E-Mails und Einwilligungen."
+  },
   "settings.platformNamespace": {
     "en-US": "Namespace",
     "pt-BR": "Namespace",
@@ -7014,6 +7046,14 @@
     "it-IT": "Namespace",
     "es-ES": "Namespace",
     "de-DE": "Namespace"
+  },
+  "settings.platformNamespaceTooltip": {
+    "en-US": "Reverse-domain unique identifier used to namespace internal metadata, claims, and exports (letters, numbers, ., _, -).",
+    "pt-BR": "Identificador único em domínio reverso usado para isolar metadados, claims e exportações (letras, números, ., _, -).",
+    "fr-FR": "Identifiant unique en domaine inversé pour segmenter métadonnées, claims et exports (lettres, chiffres, ., _, -).",
+    "it-IT": "Identificatore univoco a dominio inverso per isolare metadati, claim ed esportazioni (lettere, numeri, ., _, -).",
+    "es-ES": "Identificador único en dominio inverso para aislar metadatos, claims y exportaciones (letras, números, ., _, -).",
+    "de-DE": "Eindeutige Reverse-Domain-ID zur Trennung von Metadaten, Claims und Exporten (Buchstaben, Ziffern, ., _, -)."
   },
   "settings.tokenIssuer": {
     "en-US": "Token Issuer",
@@ -7023,6 +7063,14 @@
     "es-ES": "Emisor de los tokens",
     "de-DE": "Token-Aussteller"
   },
+  "settings.tokenIssuerTooltip": {
+    "en-US": "Value embedded in the JWT iss claim and OpenID Discovery issuer field. Must match what client apps validate.",
+    "pt-BR": "Valor gravado na claim iss dos tokens JWT e no OpenID Discovery. Deve coincidir com o que os sistemas validam.",
+    "fr-FR": "Valeur intégrée au claim JWT iss et à OpenID Discovery. Doit correspondre à la validation des clients.",
+    "it-IT": "Valore inserito nel claim JWT iss e in OpenID Discovery. Deve coincidere con quanto validato dai client.",
+    "es-ES": "Valor incluido en el claim JWT iss y en OpenID Discovery. Debe coincidir con la validación de los clientes.",
+    "de-DE": "Wert im JWT-Claim iss und in OpenID Discovery. Muss mit der Prüfung der Client-Apps übereinstimmen."
+  },
   "settings.authServerCallback": {
     "en-US": "Authentication Server (Callback)",
     "pt-BR": "Servidor de Autenticação (Callback)",
@@ -7030,6 +7078,14 @@
     "it-IT": "Server di autenticazione (Callback)",
     "es-ES": "Servidor de autenticación (Callback)",
     "de-DE": "Authentifizierungsserver (Callback)"
+  },
+  "settings.authServerCallbackTooltip": {
+    "en-US": "Public base URL used to build OAuth redirect and callback links. Leave blank to auto-detect from the incoming request host.",
+    "pt-BR": "URL base pública usada para compor links de redirecionamento e callback OAuth. Deixe em branco para autodetectar pelo host.",
+    "fr-FR": "URL de base publique pour construire les callbacks OAuth. Laissez vide pour détecter automatiquement l’hôte.",
+    "it-IT": "URL di base pubblico per generare i link di callback OAuth. Lascia vuoto per rilevarlo automaticamente dall’host.",
+    "es-ES": "URL base pública para construir enlaces de callback OAuth. Déjelo vacío para autodetectar desde el host.",
+    "de-DE": "Öffentliche Basis-URL für OAuth-Callbacks. Leer lassen, um den Host automatisch zu erkennen."
   },
   "settings.autoDetectHost": {
     "en-US": "Auto-detect via Host / Proxy",
@@ -7046,6 +7102,14 @@
     "it-IT": "Descrizione",
     "es-ES": "Descripción",
     "de-DE": "Beschreibung"
+  },
+  "settings.descriptionLabelTooltip": {
+    "en-US": "Short institutional summary of this Identity Provider instance shown in metadata and administrative documentation.",
+    "pt-BR": "Resumo institucional curto desta instância do provedor de identidade exibido em metadados e documentação administrativa.",
+    "fr-FR": "Résumé institutionnel court de cette instance affiché dans les métadonnées et la documentation.",
+    "it-IT": "Breve descrizione istituzionale dell’istanza mostrata nei metadati e nella documentazione amministrativa.",
+    "es-ES": "Resumen institucional breve de esta instancia mostrado en metadados y documentación administrativa.",
+    "de-DE": "Kurze Beschreibung dieser Instanz für Metadaten und die administrative Dokumentation."
   },
   "settings.versionTitle": {
     "en-US": "Version",
@@ -7071,6 +7135,14 @@
     "es-ES": "Código",
     "de-DE": "Code"
   },
+  "settings.versionCodeTooltip": {
+    "en-US": "Monotonic integer representing the internal version code used for automated migrations and compatibility checks.",
+    "pt-BR": "Número inteiro crescente que representa o código interno da versão para migrações automáticas e compatibilidade.",
+    "fr-FR": "Entier croissant représentant le code interne de version pour les migrations et contrôles de compatibilité.",
+    "it-IT": "Intero crescente che rappresenta il codice interno di versione per migrazioni e verifiche di compatibilità.",
+    "es-ES": "Entero incremental que representa el código interno de versión para migraciones y compatibilidad.",
+    "de-DE": "Fortlaufende Ganzzahl als interner Versionscode für automatische Migrationen und Kompatibilitätsprüfungen."
+  },
   "settings.versionRelease": {
     "en-US": "Release",
     "pt-BR": "Distribuição",
@@ -7078,6 +7150,14 @@
     "it-IT": "Release",
     "es-ES": "Release",
     "de-DE": "Release"
+  },
+  "settings.versionReleaseTooltip": {
+    "en-US": "Major release number (X in X.Y.Z) incremented on breaking changes or milestone platform launches.",
+    "pt-BR": "Número principal da versão (X em X.Y.Z), incrementado em marcos importantes ou mudanças incompatíveis.",
+    "fr-FR": "Numéro majeur (X dans X.Y.Z), incrémenté lors d’évolutions majeures ou de changements incompatibles.",
+    "it-IT": "Numero principale (X in X.Y.Z), incrementato per rilasci importanti o modifiche non compatibili.",
+    "es-ES": "Número mayor (X en X.Y.Z), incrementado en lanzamientos clave o cambios incompatibles.",
+    "de-DE": "Hauptversionsnummer (X in X.Y.Z), erhöht bei Meilensteinen oder nicht abwärtskompatiblen Änderungen."
   },
   "settings.versionRevision": {
     "en-US": "Revision",
@@ -7087,6 +7167,14 @@
     "es-ES": "Revisión",
     "de-DE": "Revision"
   },
+  "settings.versionRevisionTooltip": {
+    "en-US": "Minor revision number (Y in X.Y.Z) incremented for new backwards-compatible features and enhancements.",
+    "pt-BR": "Número de revisão (Y em X.Y.Z), incrementado ao adicionar novos recursos mantendo compatibilidade.",
+    "fr-FR": "Numéro mineur (Y dans X.Y.Z), incrémenté pour de nouvelles fonctionnalités rétrocompatibles.",
+    "it-IT": "Numero di revisione (Y in X.Y.Z), incrementato per nuove funzionalità retrocompatibili.",
+    "es-ES": "Número de revisión (Y en X.Y.Z), incrementado al agregar funciones retrocompatibles.",
+    "de-DE": "Nebenversionsnummer (Y in X.Y.Z), erhöht bei neuen abwärtskompatiblen Funktionen."
+  },
   "settings.versionBuild": {
     "en-US": "Build",
     "pt-BR": "Compilação",
@@ -7095,6 +7183,14 @@
     "es-ES": "Build",
     "de-DE": "Build"
   },
+  "settings.versionBuildTooltip": {
+    "en-US": "Patch/build counter (Z in X.Y.Z) incremented for fixes, maintenance updates, and compiled builds.",
+    "pt-BR": "Contador de build/patch (Z em X.Y.Z), incrementado em correções, manutenção e novas compilações.",
+    "fr-FR": "Compteur de build/correctif (Z dans X.Y.Z), incrémenté pour les correctifs et compilations.",
+    "it-IT": "Contatore build/patch (Z in X.Y.Z), incrementato per correzioni, manutenzione e compilazioni.",
+    "es-ES": "Contador de build/parche (Z en X.Y.Z), incrementado en correcciones, mantenimiento y compilaciones.",
+    "de-DE": "Patch-/Build-Zähler (Z in X.Y.Z), erhöht bei Fehlerbehebungen, Wartung und neuen Builds."
+  },
   "settings.versionName": {
     "en-US": "Name",
     "pt-BR": "Nome",
@@ -7102,6 +7198,14 @@
     "it-IT": "Nome",
     "es-ES": "Nombre",
     "de-DE": "Name"
+  },
+  "settings.versionNameTooltip": {
+    "en-US": "Optional release codename displayed alongside the semantic version (for example, genesis or aurora).",
+    "pt-BR": "Codinome da versão exibido junto à numeração semântica (por exemplo, genesis ou aurora).",
+    "fr-FR": "Nom de code optionnel affiché avec la version sémantique (par exemple, genesis ou aurora).",
+    "it-IT": "Nome in codice della versione mostrato insieme alla numerazione semantica (es. genesis o aurora).",
+    "es-ES": "Nombre en clave opcional mostrado junto a la versión semántica (por ejemplo, genesis o aurora).",
+    "de-DE": "Optionaler Codename neben der semantischen Versionsnummer (z. B. genesis oder aurora)."
   },
   "settings.copyrightTitle": {
     "en-US": "Copyright",
@@ -7127,6 +7231,14 @@
     "es-ES": "Empresa",
     "de-DE": "Unternehmen"
   },
+  "settings.companyTooltip": {
+    "en-US": "Legal or commercial organization name displayed in the platform copyright notice and footer.",
+    "pt-BR": "Nome legal ou comercial da empresa exibido no aviso de copyright e no rodapé da plataforma.",
+    "fr-FR": "Nom légal ou commercial de l’entreprise affiché dans la mention de copyright et le pied de page.",
+    "it-IT": "Nome legale o commerciale dell’azienda mostrato nell’avviso di copyright e nel piè di pagina.",
+    "es-ES": "Nombre legal o comercial de la empresa mostrado en el aviso de copyright y el pie de página.",
+    "de-DE": "Rechtlicher oder kommerzieller Firmenname im Urheberrechtshinweis und in der Fußzeile."
+  },
   "settings.year": {
     "en-US": "Year",
     "pt-BR": "Ano",
@@ -7134,6 +7246,14 @@
     "it-IT": "Anno",
     "es-ES": "Año",
     "de-DE": "Jahr"
+  },
+  "settings.yearTooltip": {
+    "en-US": "Copyright year or range shown after the company name (for example, 2026 or 2024–2026).",
+    "pt-BR": "Ano ou intervalo exibido no aviso de copyright após o nome da empresa (ex.: 2026 ou 2024–2026).",
+    "fr-FR": "Année ou plage d’années affichée dans la mention de copyright après le nom de l’entreprise.",
+    "it-IT": "Anno o intervallo mostrato nell’avviso di copyright dopo il nome dell’azienda.",
+    "es-ES": "Año o rango mostrado en el aviso de copyright tras el nombre de la empresa.",
+    "de-DE": "Jahr oder Zeitraum im Urheberrechtshinweis nach dem Firmennamen (z. B. 2026 oder 2024–2026)."
   },
   "settings.examplePrefix": {
     "en-US": "Example:",
@@ -7167,6 +7287,22 @@
     "es-ES": "Identificador de sistema",
     "de-DE": "Systemkennung"
   },
+  "settings.systemPrefixTooltip": {
+    "en-US": "Prefix prepended automatically when generating new system identifiers (letters, numbers, _ and -).",
+    "pt-BR": "Prefixo aplicado automaticamente ao gerar novos identificadores de sistema (letras, números, _ e -).",
+    "fr-FR": "Préfixe ajouté automatiquement aux nouveaux identifiants système (lettres, chiffres, _ et -).",
+    "it-IT": "Prefisso applicato automaticamente ai nuovi identificatori di sistema (lettere, numeri, _ e -).",
+    "es-ES": "Prefijo aplicado automáticamente a los nuevos identificadores de sistema (letras, números, _ y -).",
+    "de-DE": "Präfix, das automatisch neuen System-IDs vorangestellt wird (Buchstaben, Ziffern, _ und -)."
+  },
+  "settings.systemSeparatorTooltip": {
+    "en-US": "Character placed between the system prefix and the normalized slug (underscore or hyphen).",
+    "pt-BR": "Caractere usado entre o prefixo do sistema e o nome identificador (sublinhado ou hífen).",
+    "fr-FR": "Caractère séparant le préfixe système du nom normalisé (souligné ou tiret).",
+    "it-IT": "Carattere separatore tra il prefisso del sistema e il nome normalizzato (underscore o trattino).",
+    "es-ES": "Carácter separador entre el prefijo del sistema y el nombre normalizado (guion bajo o guion).",
+    "de-DE": "Trennzeichen zwischen System-Präfix und normalisiertem Bezeichner (Unterstrich oder Bindestrich)."
+  },
   "settings.clientIdentifier": {
     "en-US": "Client Identifier",
     "pt-BR": "Identificador do Cliente",
@@ -7174,6 +7310,22 @@
     "it-IT": "Identificatore di client",
     "es-ES": "Identificador de cliente",
     "de-DE": "Client-Kennung"
+  },
+  "settings.clientPrefixTooltip": {
+    "en-US": "Prefix prepended automatically when generating new OAuth client_id values (letters, numbers, _ and -).",
+    "pt-BR": "Prefixo aplicado automaticamente ao gerar novos client_id OAuth (letras, números, _ e -).",
+    "fr-FR": "Préfixe ajouté automatiquement aux nouveaux client_id OAuth (lettres, chiffres, _ et -).",
+    "it-IT": "Prefisso applicato automaticamente ai nuovi client_id OAuth (lettere, numeri, _ e -).",
+    "es-ES": "Prefijo aplicado automáticamente a los nuevos client_id OAuth (letras, números, _ y -).",
+    "de-DE": "Präfix, das automatisch neuen OAuth-client_id-Werten vorangestellt wird (Buchstaben, Ziffern, _ und -)."
+  },
+  "settings.clientSeparatorTooltip": {
+    "en-US": "Character placed between the client prefix and the normalized slug (underscore or hyphen).",
+    "pt-BR": "Caractere usado entre o prefixo do cliente OAuth e o nome identificador (sublinhado ou hífen).",
+    "fr-FR": "Caractère séparant le préfixe client OAuth du nom normalisé (souligné ou tiret).",
+    "it-IT": "Carattere separatore tra il prefisso del client OAuth e il nome normalizzato (underscore o trattino).",
+    "es-ES": "Carácter separador entre el prefijo del cliente OAuth y el nombre normalizado (guion bajo o guion).",
+    "de-DE": "Trennzeichen zwischen Client-Präfix und normalisiertem Bezeichner (Unterstrich oder Bindestrich)."
   },
   "settings.prefix": {
     "en-US": "Prefix",
@@ -7199,6 +7351,14 @@
     "es-ES": "Normalizar valores (sustituir caracteres no válidos por el separador del campo)",
     "de-DE": "Werte normalisieren (ungültige Zeichen durch das Feldtrennzeichen ersetzen)"
   },
+  "settings.normalizeCheckTooltip": {
+    "en-US": "Converts internal hyphens or underscores inside the generated slug to match the chosen separator automatically.",
+    "pt-BR": "Converte automaticamente hífens ou sublinhados internos do identificador para o mesmo separador selecionado.",
+    "fr-FR": "Convertit automatiquement les tirets ou soulignés internes du slug selon le séparateur choisi.",
+    "it-IT": "Converte automaticamente trattini o underscore interni del nome nel separatore selezionato.",
+    "es-ES": "Convierte automáticamente guiones o guiones bajos internos del identificador al separador elegido.",
+    "de-DE": "Wandelt interne Bindestriche oder Unterstriche im Bezeichner automatisch in das gewählte Trennzeichen um."
+  },
   "settings.workerWranglerTitle": {
     "en-US": "Cloudflare Worker & Wrangler (wrangler.toml)",
     "pt-BR": "Cloudflare Worker & Wrangler (wrangler.toml)",
@@ -7223,6 +7383,14 @@
     "es-ES": "Nombre del Worker",
     "de-DE": "Worker-Name"
   },
+  "settings.workerNameTooltip": {
+    "en-US": "Cloudflare Worker service name declared in wrangler.toml (name field) when deploying to the edge.",
+    "pt-BR": "Nome do serviço Cloudflare Worker declarado em wrangler.toml (campo name) no deploy em edge.",
+    "fr-FR": "Nom du service Cloudflare Worker déclaré dans wrangler.toml (champ name) lors du déploiement.",
+    "it-IT": "Nome del servizio Cloudflare Worker dichiarato in wrangler.toml (campo name) durante il deploy.",
+    "es-ES": "Nombre del servicio Cloudflare Worker declarado en wrangler.toml (campo name) al desplegar.",
+    "de-DE": "Cloudflare-Worker-Dienstname in wrangler.toml (Feld name) für das Edge-Deployment."
+  },
   "settings.cfAccountId": {
     "en-US": "Cloudflare Account ID (Optional)",
     "pt-BR": "Cloudflare Account ID (Opcional)",
@@ -7230,6 +7398,14 @@
     "it-IT": "Cloudflare Account ID (Facoltativo)",
     "es-ES": "Cloudflare Account ID (Opcional)",
     "de-DE": "Cloudflare Account ID (Optional)"
+  },
+  "settings.cfAccountIdTooltip": {
+    "en-US": "Your 32-character Cloudflare Account ID from the dashboard. Optional if passed via CLOUDFLARE_ACCOUNT_ID env var.",
+    "pt-BR": "ID da sua conta Cloudflare (32 caracteres). Opcional se informado via variável CLOUDFLARE_ACCOUNT_ID.",
+    "fr-FR": "Identifiant de votre compte Cloudflare. Optionnel s’il est fourni via CLOUDFLARE_ACCOUNT_ID.",
+    "it-IT": "ID del tuo account Cloudflare. Opzionale se fornito tramite la variabile CLOUDFLARE_ACCOUNT_ID.",
+    "es-ES": "ID de tu cuenta Cloudflare. Opcional si se proporciona mediante CLOUDFLARE_ACCOUNT_ID.",
+    "de-DE": "Ihre Cloudflare-Konto-ID. Optional, sofern per Umgebungsvariable CLOUDFLARE_ACCOUNT_ID gesetzt."
   },
   "settings.cfAccountPlaceholder": {
     "en-US": "32 hex characters",
@@ -7247,6 +7423,14 @@
     "es-ES": "Fecha de compatibilidad",
     "de-DE": "Kompatibilitätsdatum"
   },
+  "settings.compatDateTooltip": {
+    "en-US": "Cloudflare Workers runtime compatibility_date (YYYY-MM-DD) locking API behavior during deploys.",
+    "pt-BR": "Data de compatibilidade do runtime Cloudflare Workers (AAAA-MM-DD) usada para fixar o comportamento das APIs.",
+    "fr-FR": "Date de compatibilité du runtime Cloudflare Workers (AAAA-MM-JJ) figeant le comportement des API.",
+    "it-IT": "Data di compatibilità del runtime Cloudflare Workers (AAAA-MM-GG) che fissa il comportamento delle API.",
+    "es-ES": "Fecha de compatibilidad del runtime Cloudflare Workers (AAAA-MM-DD) que fija el comportamiento de las API.",
+    "de-DE": "Kompatibilitätsdatum der Cloudflare-Workers-Laufzeit (JJJJ-MM-TT) zur Fixierung des API-Verhaltens."
+  },
   "settings.compatFlags": {
     "en-US": "Compatibility Flags",
     "pt-BR": "Flags de Compatibilidade",
@@ -7255,6 +7439,14 @@
     "es-ES": "Banderas de compatibilidad",
     "de-DE": "Kompatibilitäts-Flags"
   },
+  "settings.compatFlagsTooltip": {
+    "en-US": "Comma-separated Workers runtime compatibility flags (for example, nodejs_compat).",
+    "pt-BR": "Flags de compatibilidade do runtime Workers separadas por vírgula (por exemplo, nodejs_compat).",
+    "fr-FR": "Indicateurs de compatibilité Workers séparés par des virgules (par exemple, nodejs_compat).",
+    "it-IT": "Flag di compatibilità del runtime Workers separati da virgola (es. nodejs_compat).",
+    "es-ES": "Banderas de compatibilidad de Workers separadas por comas (por ejemplo, nodejs_compat).",
+    "de-DE": "Kommagetrennte Kompatibilitäts-Flags der Workers-Laufzeit (z. B. nodejs_compat)."
+  },
   "settings.workerJwtIssuer": {
     "en-US": "Worker JWT Issuer (Optional)",
     "pt-BR": "Emissor JWT do Worker (Opcional)",
@@ -7262,6 +7454,14 @@
     "it-IT": "Emittente JWT del Worker (Facoltativo)",
     "es-ES": "Emisor JWT del Worker (Opcional)",
     "de-DE": "Worker-JWT-Aussteller (Optional)"
+  },
+  "settings.workerJwtIssuerTooltip": {
+    "en-US": "Optional override for IAM_JWT_ISSUER in the Worker environment. Leave blank to inherit the global token issuer.",
+    "pt-BR": "Substituição opcional para IAM_JWT_ISSUER no Worker. Deixe em branco para herdar o emissor global.",
+    "fr-FR": "Remplacement optionnel pour IAM_JWT_ISSUER dans le Worker. Vide = émetteur global par défaut.",
+    "it-IT": "Override opzionale per IAM_JWT_ISSUER nel Worker. Lascia vuoto per ereditare l’emittente globale.",
+    "es-ES": "Sobrescritura opcional para IAM_JWT_ISSUER en el Worker. Vacío hereda el emisor global.",
+    "de-DE": "Optionale Überschreibung für IAM_JWT_ISSUER im Worker. Leer erbt den globalen Token-Aussteller."
   },
   "settings.globalDefaultPlaceholder": {
     "en-US": "Global default ({issuer})",
@@ -7279,6 +7479,14 @@
     "es-ES": "Ruta personalizada / Dominio (Opcional)",
     "de-DE": "Benutzerdefinierte Route / Domain (Optional)"
   },
+  "settings.customRouteTooltip": {
+    "en-US": "Custom domain or route pattern mapped to the Worker (for example, iam.example.com).",
+    "pt-BR": "Domínio personalizado ou padrão de rota vinculado ao Worker (por exemplo, iam.sua-empresa.com).",
+    "fr-FR": "Domaine personnalisé ou route associée au Worker (par exemple, iam.exemple.com).",
+    "it-IT": "Dominio personalizzato o route collegata al Worker (es. iam.azienda.com).",
+    "es-ES": "Dominio personalizado o ruta asignada al Worker (por ejemplo, iam.empresa.com).",
+    "de-DE": "Eigene Domain oder Route für den Worker (z. B. iam.unternehmen.de)."
+  },
   "settings.enableWorkersDev": {
     "en-US": "Enable *.workers.dev subdomain (workers_dev = true)",
     "pt-BR": "Habilitar subdomínio *.workers.dev (workers_dev = true)",
@@ -7286,6 +7494,14 @@
     "it-IT": "Abilita sottodominio *.workers.dev (workers_dev = true)",
     "es-ES": "Habilitar subdominio *.workers.dev (workers_dev = true)",
     "de-DE": "Subdomain *.workers.dev aktivieren (workers_dev = true)"
+  },
+  "settings.enableWorkersDevTooltip": {
+    "en-US": "Publishes the Worker on the default *.workers.dev subdomain in addition to any custom route.",
+    "pt-BR": "Publica o Worker no subdomínio padrão *.workers.dev além de eventuais rotas personalizadas.",
+    "fr-FR": "Publie le Worker sur le sous-domaine *.workers.dev en plus des routes personnalisées.",
+    "it-IT": "Pubblica il Worker sul sottodominio *.workers.dev oltre alle eventuali route personalizzate.",
+    "es-ES": "Publica el Worker en el subdominio *.workers.dev además de las rutas personalizadas.",
+    "de-DE": "Veröffentlicht den Worker zusätzlich unter der Standard-Subdomain *.workers.dev."
   },
   "settings.d1KvTitle": {
     "en-US": "D1 Database & Workers KV",
@@ -7319,6 +7535,46 @@
     "es-ES": "Nombre de la base",
     "de-DE": "Datenbankname"
   },
+  "settings.d1BindingTooltip": {
+    "en-US": "JavaScript binding variable name exposed on env for accessing the Cloudflare D1 database (default: DB).",
+    "pt-BR": "Nome do binding JavaScript exposto em env para acessar o banco Cloudflare D1 (padrão: DB).",
+    "fr-FR": "Nom du binding JavaScript exposé dans env pour accéder à la base Cloudflare D1 (défaut : DB).",
+    "it-IT": "Nome del binding JavaScript esposto in env per accedere al database Cloudflare D1 (predefinito: DB).",
+    "es-ES": "Nombre del binding JavaScript expuesto en env para acceder a Cloudflare D1 (por defecto: DB).",
+    "de-DE": "JavaScript-Binding-Name in env für den Zugriff auf die Cloudflare-D1-Datenbank (Standard: DB)."
+  },
+  "settings.dbNameTooltip": {
+    "en-US": "Name of the Cloudflare D1 database referenced by Wrangler commands and migrations.",
+    "pt-BR": "Nome do banco Cloudflare D1 utilizado nos comandos Wrangler e na aplicação de migrações SQL.",
+    "fr-FR": "Nom de la base Cloudflare D1 référencée par les commandes Wrangler et migrations.",
+    "it-IT": "Nome del database Cloudflare D1 usato nei comandi Wrangler e nelle migrazioni SQL.",
+    "es-ES": "Nombre de la base Cloudflare D1 referenciada por los comandos Wrangler y migraciones.",
+    "de-DE": "Name der Cloudflare-D1-Datenbank für Wrangler-Befehle und SQL-Migrationen."
+  },
+  "settings.d1DatabaseIdTooltip": {
+    "en-US": "UUID returned by Wrangler when creating the D1 database (npx wrangler d1 create).",
+    "pt-BR": "UUID retornado pelo Wrangler ao criar o banco D1 (npx wrangler d1 create).",
+    "fr-FR": "UUID retourné par Wrangler lors de la création de la base D1 (npx wrangler d1 create).",
+    "it-IT": "UUID restituito da Wrangler alla creazione del database D1 (npx wrangler d1 create).",
+    "es-ES": "UUID devuelto por Wrangler al crear la base D1 (npx wrangler d1 create).",
+    "de-DE": "UUID, die Wrangler beim Erstellen der D1-Datenbank zurückgibt (npx wrangler d1 create)."
+  },
+  "settings.kvBindingTooltip": {
+    "en-US": "JavaScript binding variable name exposed on env for accessing the Workers KV namespace (default: IAM_KV).",
+    "pt-BR": "Nome do binding JavaScript exposto em env para acessar o namespace Workers KV (padrão: IAM_KV).",
+    "fr-FR": "Nom du binding JavaScript exposé dans env pour accéder au namespace Workers KV (défaut : IAM_KV).",
+    "it-IT": "Nome del binding JavaScript esposto in env per accedere al namespace Workers KV (predefinito: IAM_KV).",
+    "es-ES": "Nombre del binding JavaScript expuesto en env para acceder al namespace Workers KV (por defecto: IAM_KV).",
+    "de-DE": "JavaScript-Binding-Name in env für den Zugriff auf den Workers-KV-Namespace (Standard: IAM_KV)."
+  },
+  "settings.kvNamespaceIdTooltip": {
+    "en-US": "Hexadecimal ID of the Cloudflare Workers KV namespace storing edge cache and ephemeral keys.",
+    "pt-BR": "ID hexadecimal do namespace Workers KV onde ficam cache de edge e chaves efêmeras.",
+    "fr-FR": "Identifiant hexadécimal du namespace Workers KV stockant le cache edge et les clés éphémères.",
+    "it-IT": "ID esadecimale del namespace Workers KV che archivia cache edge e chiavi effimere.",
+    "es-ES": "ID hexadecimal del namespace Workers KV que almacena caché edge y claves efímeras.",
+    "de-DE": "Hexadezimale ID des Workers-KV-Namespaces für Edge-Cache und kurzlebige Schlüssel."
+  },
   "settings.deployBundleTitle": {
     "en-US": "Deployment Bundle & Automation Scripts",
     "pt-BR": "Pacote de Deploy & Scripts Automatizados",
@@ -7343,6 +7599,14 @@
     "es-ES": "Nombre del archivo paquete (.zip)",
     "de-DE": "Bundle-Dateiname (.zip)"
   },
+  "settings.bundleNameTooltip": {
+    "en-US": "Base filename (without .zip extension) for the exported Cloudflare deployment bundle.",
+    "pt-BR": "Nome base do arquivo (sem a extensão .zip) gerado ao exportar o pacote de deploy Cloudflare.",
+    "fr-FR": "Nom de base du fichier (sans l’extension .zip) du paquet de déploiement Cloudflare exporté.",
+    "it-IT": "Nome base del file (senza estensione .zip) del pacchetto di deploy Cloudflare esportato.",
+    "es-ES": "Nombre base del archivo (sin la extensión .zip) del paquete de despliegue Cloudflare exportado.",
+    "de-DE": "Basisdateiname (ohne .zip) für das exportierte Cloudflare-Deployment-Paket."
+  },
   "settings.wranglerEnv": {
     "en-US": "Wrangler Environment (--env, Optional)",
     "pt-BR": "Ambiente Wrangler (--env, Opcional)",
@@ -7350,6 +7614,14 @@
     "it-IT": "Ambiente Wrangler (--env, Facoltativo)",
     "es-ES": "Entorno Wrangler (--env, Opcional)",
     "de-DE": "Wrangler-Umgebung (--env, Optional)"
+  },
+  "settings.wranglerEnvTooltip": {
+    "en-US": "Target Wrangler environment name passed with --env (for example, staging or production). Leave blank for default.",
+    "pt-BR": "Ambiente alvo passado com --env ao Wrangler (ex.: staging ou production). Deixe em branco para usar o padrão.",
+    "fr-FR": "Environnement cible passé via --env à Wrangler. Laissez vide pour l’environnement par défaut.",
+    "it-IT": "Ambiente di destinazione passato con --env a Wrangler. Lascia vuoto per quello predefinito.",
+    "es-ES": "Entorno destino pasado con --env a Wrangler. Déjelo vacío para usar el predeterminado.",
+    "de-DE": "Zielumgebung für den Wrangler-Parameter --env. Leer lassen für die Standardumgebung."
   },
   "settings.includeDeploySh": {
     "en-US": "Include automated shell script (deploy.sh)",
@@ -7359,6 +7631,14 @@
     "es-ES": "Incluir script shell automatizado (deploy.sh)",
     "de-DE": "Automatisiertes Shell-Skript einbinden (deploy.sh)"
   },
+  "settings.includeDeployShTooltip": {
+    "en-US": "Includes an executable deploy.sh script inside the ZIP bundle to apply the D1 schema and publish the Worker.",
+    "pt-BR": "Inclui o script executável deploy.sh no ZIP para aplicar o schema D1 e publicar o Worker.",
+    "fr-FR": "Inclut un script exécutable deploy.sh dans le ZIP pour appliquer le schéma D1 et déployer le Worker.",
+    "it-IT": "Include uno script deploy.sh eseguibile nello ZIP per applicare lo schema D1 e pubblicare il Worker.",
+    "es-ES": "Incluye un script ejecutable deploy.sh en el ZIP para aplicar el esquema D1 y publicar el Worker.",
+    "de-DE": "Fügt ein ausführbares deploy.sh-Skript zum ZIP hinzu, um das D1-Schema anzuwenden und den Worker bereitzustellen."
+  },
   "settings.includeReadme": {
     "en-US": "Include provisioning guide (README.md)",
     "pt-BR": "Incluir guia de provisionamento (README.md)",
@@ -7366,6 +7646,14 @@
     "it-IT": "Includi guida di provisioning (README.md)",
     "es-ES": "Incluir guía de aprovisionamiento (README.md)",
     "de-DE": "Bereitstellungsanleitung einbinden (README.md)"
+  },
+  "settings.includeReadmeTooltip": {
+    "en-US": "Includes a README guide inside the ZIP bundle detailing prerequisites, bindings, and deployment steps.",
+    "pt-BR": "Inclui um arquivo README no ZIP com pré-requisitos, bindings e o passo a passo de deploy.",
+    "fr-FR": "Inclut un guide README dans le ZIP détaillant les prérequis, bindings et étapes de déploiement.",
+    "it-IT": "Include una guida README nello ZIP con prerequisiti, binding e passaggi di deploy.",
+    "es-ES": "Incluye una guía README en el ZIP con requisitos previos, bindings y pasos de despliegue.",
+    "de-DE": "Fügt eine README-Anleitung mit Voraussetzungen, Bindings und Deployment-Schritten in das ZIP ein."
   },
   "settings.wranglerPreview": {
     "en-US": "Preview of wrangler.toml & CLI parameters",
@@ -7663,6 +7951,14 @@
     "es-ES": "Edge Cache TTL predeterminado (seg)",
     "de-DE": "Standard-Edge-Cache-TTL (Sek.)"
   },
+  "settings.defaultEdgeTtlTooltip": {
+    "en-US": "Default cache lifetime in seconds for responses cached at the edge (0 disables TTL caching).",
+    "pt-BR": "Tempo padrão de cache em segundos para respostas armazenadas no edge (0 desativa o TTL).",
+    "fr-FR": "Durée de cache par défaut en secondes en périphérie (0 désactive la mise en cache TTL).",
+    "it-IT": "Durata predefinita della cache in secondi sull’edge (0 disattiva il TTL).",
+    "es-ES": "Tiempo predeterminado de caché en segundos en el edge (0 desactiva el TTL).",
+    "de-DE": "Standard-Cache-Dauer in Sekunden am Edge (0 deaktiviert das TTL-Caching)."
+  },
   "settings.auditFlushBatch": {
     "en-US": "Flush Batch Size (Audit Logs)",
     "pt-BR": "Tamanho do Lote de Flush (Audit Logs)",
@@ -7670,6 +7966,14 @@
     "it-IT": "Dimensione batch (Log di audit)",
     "es-ES": "Tamaño del lote (Registros de auditoría)",
     "de-DE": "Batch-Größe (Audit-Logs)"
+  },
+  "settings.auditFlushBatchTooltip": {
+    "en-US": "Maximum number of audit events flushed together per batch write to storage.",
+    "pt-BR": "Quantidade máxima de eventos de auditoria gravados em lote por operação de flush no armazenamento.",
+    "fr-FR": "Nombre maximal d’événements d’audit envoyés ensemble par lot lors de l’écriture.",
+    "it-IT": "Numero massimo di eventi di audit scritti insieme per ciascun batch.",
+    "es-ES": "Cantidad máxima de eventos de auditoría escritos por lote en cada flush.",
+    "de-DE": "Maximale Anzahl an Audit-Ereignissen, die pro Batch gemeinsam geschrieben werden."
   },
   "settings.auditRetention": {
     "en-US": "Audit Trail Retention (days)",
@@ -7679,6 +7983,14 @@
     "es-ES": "Retención de la pista de auditoría (días)",
     "de-DE": "Audit-Aufbewahrung (Tage)"
   },
+  "settings.auditRetentionTooltip": {
+    "en-US": "Number of days audit records are retained before becoming eligible for cleanup or archival (7 to 3650).",
+    "pt-BR": "Quantidade de dias que os registros de auditoria ficam retidos antes de limpeza ou arquivamento (7 a 3650).",
+    "fr-FR": "Nombre de jours de conservation des journaux d’audit avant purge ou archivage (7 à 3650).",
+    "it-IT": "Numero di giorni di conservazione dei log di audit prima della pulizia o archiviazione (7–3650).",
+    "es-ES": "Número de días que se conservan los registros de auditoría antes de purga o archivo (7 a 3650).",
+    "de-DE": "Aufbewahrungsdauer von Audit-Protokollen in Tagen vor Bereinigung oder Archivierung (7 bis 3650)."
+  },
   "settings.edgeCacheEnabled": {
     "en-US": "Distributed Edge Cache enabled",
     "pt-BR": "Edge Cache distribuído habilitado",
@@ -7686,6 +7998,14 @@
     "it-IT": "Cache Edge distribuita attiva",
     "es-ES": "Edge Cache distribuido activado",
     "de-DE": "Verteilter Edge Cache aktiv"
+  },
+  "settings.edgeCacheEnabledTooltip": {
+    "en-US": "Enables caching of JWKS, discovery metadata, and eligible read responses at the edge layer.",
+    "pt-BR": "Ativa o cache de JWKS, metadados discovery e leituras elegíveis na camada de edge.",
+    "fr-FR": "Active la mise en cache des JWKS, métadonnées discovery et lectures éligibles en périphérie.",
+    "it-IT": "Abilita la cache per JWKS, metadati discovery e letture idonee sullo strato edge.",
+    "es-ES": "Activa la caché para JWKS, metadados discovery y lecturas elegibles en la capa edge.",
+    "de-DE": "Aktiviert das Edge-Caching für JWKS, Discovery-Metadaten und geeignete Leseanfragen."
   },
   "settings.piiMaskingEnabled": {
     "en-US": "Mask PII (email/IP) in logs",
@@ -7695,6 +8015,14 @@
     "es-ES": "Enmascarar PII (correo/IP) en registros",
     "de-DE": "PII (E-Mail/IP) in Logs maskieren"
   },
+  "settings.piiMaskingEnabledTooltip": {
+    "en-US": "Masks sensitive personal fields (such as emails, phones, and tokens) inside audit logs and diagnostics.",
+    "pt-BR": "Mascara dados pessoais sensíveis (como e-mails, telefones e tokens) nos logs de auditoria e diagnósticos.",
+    "fr-FR": "Masque les données personnelles sensibles (e-mails, téléphones, jetons) dans les journaux d’audit.",
+    "it-IT": "Maschera i dati personali sensibili (email, telefoni, token) nei log di audit e diagnostica.",
+    "es-ES": "Enmascara datos personales sensibles (correos, teléfonos y tokens) en los registros de auditoría.",
+    "de-DE": "Maskiert sensible personenbezogene Daten (z. B. E-Mails, Telefonnummern, Tokens) in Audit-Logs."
+  },
   "settings.telemetryStreamEnabled": {
     "en-US": "Real-time SSE broadcast active",
     "pt-BR": "Broadcast SSE em tempo real ativo",
@@ -7702,6 +8030,14 @@
     "it-IT": "Streaming SSE in tempo reale attivo",
     "es-ES": "Transmisión SSE en tiempo real activa",
     "de-DE": "Echtzeit-SSE-Broadcast aktiv"
+  },
+  "settings.telemetryStreamEnabledTooltip": {
+    "en-US": "Streams real-time audit and error telemetry updates to connected consoles via Server-Sent Events (SSE).",
+    "pt-BR": "Transmite eventos de auditoria e erros em tempo real para consoles conectadas via Server-Sent Events (SSE).",
+    "fr-FR": "Diffuse en temps réel les événements d’audit et d’erreur vers les consoles via Server-Sent Events (SSE).",
+    "it-IT": "Trasmette in tempo reale eventi di audit ed errori alle console connesse tramite Server-Sent Events (SSE).",
+    "es-ES": "Transmite eventos de auditoría y errores en tiempo real a las consolas mediante Server-Sent Events (SSE).",
+    "de-DE": "Überträgt Audit- und Fehlerereignisse in Echtzeit per Server-Sent Events (SSE) an verbundene Konsolen."
   },
   "settings.healthSoundTitle": {
     "en-US": "System Health Audio Alert",
@@ -7726,6 +8062,14 @@
     "it-IT": "Testa suono",
     "es-ES": "Probar sonido",
     "de-DE": "Ton testen"
+  },
+  "settings.testSoundTooltip": {
+    "en-US": "Plays a short preview of the degraded-health alert chime using your browser audio output.",
+    "pt-BR": "Reproduz uma prévia curta do alerta sonoro de degradação usando a saída de áudio do navegador.",
+    "fr-FR": "Joue un court aperçu de l’alerte sonore de dégradation via la sortie audio du navigateur.",
+    "it-IT": "Riproduce una breve anteprima dell’avviso sonoro di degrado tramite l’audio del browser.",
+    "es-ES": "Reproduce una vista previa corta de la alerta sonora de degradación mediante el audio del navegador.",
+    "de-DE": "Spielt eine kurze Vorschau des Warntons über die Audioausgabe des Browsers ab."
   },
   "settings.healthSoundAria": {
     "en-US": "Enable audio notifications when system health becomes degraded or critical",
@@ -7759,6 +8103,14 @@
     "es-ES": "Versión predeterminada de política de privacidad",
     "de-DE": "Standardversion der Datenschutzrichtlinie"
   },
+  "settings.defaultPrivacyVerTooltip": {
+    "en-US": "Identifier or semantic version of the active privacy policy recorded on new user consents (for example, v1.0).",
+    "pt-BR": "Versão ou identificador da política de privacidade ativa registrada nos novos consentimentos (ex.: v1.0).",
+    "fr-FR": "Version de la politique de confidentialité active enregistrée sur les nouveaux consentements.",
+    "it-IT": "Versione dell’informativa privacy attiva registrata sui nuovi consensi utente.",
+    "es-ES": "Versión de la política de privacidad activa registrada en los nuevos consentimientos.",
+    "de-DE": "Version der aktiven Datenschutzrichtlinie, die bei neuen Einwilligungen gespeichert wird."
+  },
   "settings.requireConsentCheck": {
     "en-US": "Require explicit consent per system",
     "pt-BR": "Exigir consentimento explícito por sistema",
@@ -7766,6 +8118,14 @@
     "it-IT": "Richiedi consenso esplicito per sistema",
     "es-ES": "Exigir consentimiento explícito por sistema",
     "de-DE": "Explizite Einwilligung je System verlangen"
+  },
+  "settings.requireConsentCheckTooltip": {
+    "en-US": "Prompts users to explicitly accept privacy terms before accessing each registered system for the first time.",
+    "pt-BR": "Exige que o usuário aceite explicitamente os termos de privacidade antes do primeiro acesso a cada sistema.",
+    "fr-FR": "Demande aux utilisateurs d’accepter explicitement les conditions avant le premier accès à chaque système.",
+    "it-IT": "Richiede agli utenti di accettare esplicitamente i termini prima del primo accesso a ogni sistema.",
+    "es-ES": "Solicita a los usuarios aceptar explícitamente los términos antes del primer acceso a cada sistema.",
+    "de-DE": "Fordert Benutzer vor dem ersten Zugriff auf jedes System zur expliziten Zustimmung auf."
   },
   "settings.allowExportCheck": {
     "en-US": "Allow JSON data export by user",
@@ -7775,6 +8135,14 @@
     "es-ES": "Permitir exportación de datos JSON por el usuario",
     "de-DE": "JSON-Datenexport durch Benutzer erlauben"
   },
+  "settings.allowExportCheckTooltip": {
+    "en-US": "Allows end users to download a portable JSON copy of their stored personal data from the profile panel.",
+    "pt-BR": "Permite que o titular baixe uma cópia portátil em JSON dos próprios dados pessoais pelo painel de perfil.",
+    "fr-FR": "Permet aux utilisateurs de télécharger une copie JSON portable de leurs données depuis leur profil.",
+    "it-IT": "Consente agli utenti di scaricare una copia JSON portabile dei propri dati dal profilo.",
+    "es-ES": "Permite a los usuarios descargar una copia JSON portable de sus datos desde el perfil.",
+    "de-DE": "Ermöglicht Benutzern den Download einer portablen JSON-Kopie ihrer Daten im Profil."
+  },
   "settings.allowErasureCheck": {
     "en-US": "Allow self-service account anonymization",
     "pt-BR": "Permitir anonimização pelo próprio titular",
@@ -7782,6 +8150,14 @@
     "it-IT": "Consenti anonimizzazione autonoma",
     "es-ES": "Permitir anonimización autónoma de la cuenta",
     "de-DE": "Eigenständige Kontoanonymisierung erlauben"
+  },
+  "settings.allowErasureCheckTooltip": {
+    "en-US": "Allows end users to request self-service anonymization/erasure of their personal data (right to be forgotten).",
+    "pt-BR": "Permite que o titular solicite a anonimização ou eliminação dos próprios dados (direito ao esquecimento).",
+    "fr-FR": "Permet aux utilisateurs de demander l’anonymisation ou la suppression de leurs données personnelles.",
+    "it-IT": "Consente agli utenti di richiedere l’anonimizzazione o la cancellazione dei propri dati personali.",
+    "es-ES": "Permite a los usuarios solicitar la anonimización o eliminación de sus datos personales.",
+    "de-DE": "Ermöglicht Benutzern, die Anonymisierung oder Löschung ihrer personenbezogenen Daten anzufordern."
   },
   "settings.confirmProdTitle": {
     "en-US": "Enable Production Environment",
@@ -9743,6 +10119,14 @@
     "es-ES": "Filtrar por clave o frase...",
     "de-DE": "Nach Schlüssel oder Text filtern..."
   },
+  "translations.searchTooltip": {
+    "en-US": "Filter translation entries by key name, context label, or text in any configured language.",
+    "pt-BR": "Filtra entradas de tradução por nome da chave, contexto ou texto em qualquer idioma configurado.",
+    "fr-FR": "Filtre les traductions par nom de clé, contexte ou texte dans n’importe quelle langue.",
+    "it-IT": "Filtra le traduzioni per nome chiave, contesto o testo in qualsiasi lingua configurata.",
+    "es-ES": "Filtra las traducciones por clave, contexto o texto en cualquier idioma configurado.",
+    "de-DE": "Filtert Übersetzungen nach Schlüsselname, Kontext oder Text in jeder konfigurierten Sprache."
+  },
   "translations.reloadBtn": {
     "en-US": "Reload",
     "pt-BR": "Recarregar",
@@ -10679,6 +11063,14 @@
     "es-ES": "Todos los contextos",
     "de-DE": "Alle Kontexte"
   },
+  "translations.contextFilterTooltip": {
+    "en-US": "Restrict the editor table to a specific menu or module context.",
+    "pt-BR": "Restringe a lista de traduções a um menu ou contexto de módulo específico.",
+    "fr-FR": "Limite le tableau d’édition à un menu ou contexte de module précis.",
+    "it-IT": "Limita la tabella di modifica a un menu o contesto di modulo specifico.",
+    "es-ES": "Restringe la tabla de edición a un menú o contexto de módulo específico.",
+    "de-DE": "Beschränkt die Bearbeitungstabelle auf einen bestimmten Menü- oder Modulkontext."
+  },
   "translations.expandAll": {
     "en-US": "Expand all",
     "pt-BR": "Expandir todos",
@@ -11606,6 +11998,54 @@
     "it-IT": "Apri nel Designer DN",
     "es-ES": "Abrir en el Diseñador",
     "de-DE": "Im DN-Designer öffnen"
+  },
+  "dnDesigner.dnFieldLabel": {
+    "en-US": "Distinguished Name (DN)",
+    "pt-BR": "Distinguished Name (DN)",
+    "fr-FR": "Nom distingué (DN)",
+    "it-IT": "Distinguished Name (DN)",
+    "es-ES": "Nombre Distinguido (DN)",
+    "de-DE": "Distinguished Name (DN)"
+  },
+  "dnDesigner.dnFieldTooltip": {
+    "en-US": "Enter an RFC 4514 or OpenSSL subject DN directly, or click DN Designer to build and validate it visually in a popup.",
+    "pt-BR": "Informe um subject DN RFC 4514 ou OpenSSL diretamente, ou clique em Designer de DN para montá-lo e validá-lo visualmente em um popup.",
+    "fr-FR": "Saisissez un DN RFC 4514 ou OpenSSL directement, ou ouvrez le concepteur de DN dans une fenêtre contextuelle.",
+    "it-IT": "Inserisci direttamente un DN RFC 4514 o OpenSSL oppure apri il Designer DN in una finestra popup.",
+    "es-ES": "Ingrese un DN RFC 4514 u OpenSSL directamente o abra el Diseñador de DN en una ventana emergente.",
+    "de-DE": "Geben Sie einen RFC-4514- oder OpenSSL-DN direkt ein oder öffnen Sie den DN-Designer im Popup."
+  },
+  "dnDesigner.openPopupBtn": {
+    "en-US": "DN Designer",
+    "pt-BR": "Designer de DN",
+    "fr-FR": "Concepteur DN",
+    "it-IT": "Designer DN",
+    "es-ES": "Diseñador DN",
+    "de-DE": "DN-Designer"
+  },
+  "dnDesigner.modalTitle": {
+    "en-US": "Distinguished Name Designer",
+    "pt-BR": "Designer de Distinguished Name",
+    "fr-FR": "Concepteur de nom distingué",
+    "it-IT": "Designer Distinguished Name",
+    "es-ES": "Diseñador de Nombre Distinguido",
+    "de-DE": "Distinguished-Name-Designer"
+  },
+  "dnDesigner.applyDnBtn": {
+    "en-US": "Apply DN",
+    "pt-BR": "Aplicar DN",
+    "fr-FR": "Appliquer le DN",
+    "it-IT": "Applica DN",
+    "es-ES": "Aplicar DN",
+    "de-DE": "DN übernehmen"
+  },
+  "dnDesigner.cancelBtn": {
+    "en-US": "Cancel",
+    "pt-BR": "Cancelar",
+    "fr-FR": "Annuler",
+    "it-IT": "Annulla",
+    "es-ES": "Cancelar",
+    "de-DE": "Abbrechen"
   },
   "pki.kpi.activeCas": {
     "en-US": "Active CAs",

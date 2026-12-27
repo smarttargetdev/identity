@@ -18,7 +18,7 @@ import {
   ExecutionEnvironment,
   type PlatformSystemSettings,
 } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface EnvironmentModeConfigProps {
   draft: PlatformSystemSettings;
@@ -29,6 +29,12 @@ const ENVIRONMENT_DESC_KEYS: Record<ExecutionEnvironment, I18nKey> = {
   [ExecutionEnvironment.DEVELOPMENT]: 'settings.envDevDesc',
   [ExecutionEnvironment.STAGING]: 'settings.envHomologDesc',
   [ExecutionEnvironment.PRODUCTION]: 'settings.envProdDesc',
+};
+
+const ENVIRONMENT_TOOLTIP_KEYS: Record<ExecutionEnvironment, I18nKey> = {
+  [ExecutionEnvironment.DEVELOPMENT]: 'settings.envDevTooltip',
+  [ExecutionEnvironment.STAGING]: 'settings.envHomologTooltip',
+  [ExecutionEnvironment.PRODUCTION]: 'settings.envProdTooltip',
 };
 
 export const EnvironmentModeConfig: React.FC<EnvironmentModeConfigProps> = ({
@@ -50,33 +56,41 @@ export const EnvironmentModeConfig: React.FC<EnvironmentModeConfigProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {EXECUTION_ENVIRONMENTS_META.map((envOpt) => {
           const selected = draft.executionEnvironment === envOpt.value;
+          const isProd = envOpt.value === ExecutionEnvironment.PRODUCTION;
           return (
-            <button
-              key={envOpt.value}
-              type="button"
-              onClick={() =>
-                onChangeDraft({
-                  ...draft,
-                  executionEnvironment: envOpt.value,
-                  executionEnvironmentLabel: envOpt.label,
-                })
-              }
-              className={`text-left p-3.5 rounded-md border transition-colors ${
-                selected
-                  ? 'bg-[#F6821F]/15 border-[#F6821F] text-white'
-                  : 'bg-[#090D16] border-slate-800 text-slate-300 hover:border-slate-600'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold">{formatEnvironment(envOpt.value)}</span>
-                <span className="text-[10px] font-mono tabular-nums text-slate-400">
-                  #{envOpt.value} · {envOpt.code}
-                </span>
+            <div key={envOpt.value} className="relative">
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeDraft({
+                    ...draft,
+                    executionEnvironment: envOpt.value,
+                    executionEnvironmentLabel: envOpt.label,
+                  })
+                }
+                className={`w-full h-full text-left p-3.5 pr-9 rounded-md border transition-colors ${
+                  selected
+                    ? 'bg-[#F6821F]/15 border-[#F6821F] text-white'
+                    : 'bg-[#090D16] border-slate-800 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold">{formatEnvironment(envOpt.value)}</span>
+                  <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                    #{envOpt.value} · {envOpt.code}
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  {t(ENVIRONMENT_DESC_KEYS[envOpt.value])}
+                </div>
+              </button>
+              <div className="absolute top-3 right-2.5">
+                <InfoTooltip
+                  align={isProd ? TooltipAlign.RIGHT : TooltipAlign.LEFT}
+                  text={t(ENVIRONMENT_TOOLTIP_KEYS[envOpt.value])}
+                />
               </div>
-              <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                {t(ENVIRONMENT_DESC_KEYS[envOpt.value])}
-              </div>
-            </button>
+            </div>
           );
         })}
       </div>

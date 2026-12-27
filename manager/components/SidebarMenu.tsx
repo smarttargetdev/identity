@@ -130,8 +130,8 @@ export const SETTINGS_SUBMENUS: Array<{
   labelKey: I18nKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: SettingsSection.SETTINGS_ENVIRONMENT, navTab: NavTab.SETTINGS_ENVIRONMENT, labelKey: 'nav.sub.settingsEnv', icon: Server },
   { id: SettingsSection.SETTINGS_PLATFORM, navTab: NavTab.SETTINGS_PLATFORM, labelKey: 'nav.sub.settingsPlatform', icon: Globe },
+  { id: SettingsSection.SETTINGS_ENVIRONMENT, navTab: NavTab.SETTINGS_ENVIRONMENT, labelKey: 'nav.sub.settingsEnv', icon: Server },
   { id: SettingsSection.SETTINGS_INFRA, navTab: NavTab.SETTINGS_INFRA, labelKey: 'nav.sub.settingsInfra', icon: Code2 },
   { id: SettingsSection.SETTINGS_AUTH, navTab: NavTab.SETTINGS_AUTH, labelKey: 'nav.sub.settingsAuth', icon: Lock },
   { id: SettingsSection.SETTINGS_EDGE, navTab: NavTab.SETTINGS_EDGE, labelKey: 'nav.sub.settingsEdge', icon: Database },
@@ -621,7 +621,7 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
                         const subLabel = t(sub.labelKey);
                         const isSubActive =
                           activeTab === sub.navTab ||
-                          (activeTab === NavTab.SETTINGS && sub.id === SettingsSection.SETTINGS_ENVIRONMENT);
+                          (activeTab === NavTab.SETTINGS && sub.id === SettingsSection.SETTINGS_PLATFORM);
                         return (
                           <SidebarCollapsedTooltip
                             key={sub.id}

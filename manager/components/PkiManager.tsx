@@ -34,7 +34,10 @@ import { InfoTooltip } from './InfoTooltip';
 import { ToastVariant } from './DashboardLayout';
 import {
   DistinguishedNameDesigner,
+  DistinguishedNameDesignerModal,
+  extractCoreDnFields,
   formatRfc4514Dn,
+  parseDistinguishedNameInput,
   type DnCoreFields,
 } from './DistinguishedNameDesigner';
 import {
@@ -341,8 +344,61 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
   const [verifySerialResponse, setVerifySerialResponse] = useState<Record<string, unknown> | null>(null);
   const [verifying, setVerifying] = useState(false);
 
-  // DN Designer Seed State (populated when jumping from Issue/CA modals)
+  // DN Designer Seed & Popup State
   const [dnSeedFields, setDnSeedFields] = useState<DnCoreFields | null>(null);
+  const [issueDnCustom, setIssueDnCustom] = useState<string | null>(null);
+  const [caDnCustom, setCaDnCustom] = useState<string | null>(null);
+  const [dnPopupTarget, setDnPopupTarget] = useState<'certificate' | 'ca' | null>(null);
+
+  const formattedIssueDn = useMemo(
+    () =>
+      issueDnCustom !== null
+        ? issueDnCustom
+        : formatRfc4514Dn([
+            { type: 'CN', value: issueCn },
+            { type: 'OU', value: issueOu },
+            { type: 'O', value: issueOrg },
+            { type: 'C', value: issueCountry },
+          ]),
+    [issueDnCustom, issueCn, issueOu, issueOrg, issueCountry]
+  );
+
+  const formattedCaDn = useMemo(
+    () =>
+      caDnCustom !== null
+        ? caDnCustom
+        : formatRfc4514Dn([
+            { type: 'CN', value: caCn || caName },
+            { type: 'OU', value: caOu },
+            { type: 'O', value: caOrg },
+            { type: 'C', value: caCountry },
+          ]),
+    [caDnCustom, caCn, caName, caOu, caOrg, caCountry]
+  );
+
+  const handleIssueDnChange = (raw: string) => {
+    setIssueDnCustom(raw);
+    const parsed = parseDistinguishedNameInput(raw);
+    if (parsed.length > 0) {
+      const core = extractCoreDnFields(parsed);
+      if (core.commonName) setIssueCn(core.commonName);
+      if (core.organization) setIssueOrg(core.organization);
+      if (core.organizationalUnit) setIssueOu(core.organizationalUnit);
+      if (core.country) setIssueCountry(core.country);
+    }
+  };
+
+  const handleCaDnChange = (raw: string) => {
+    setCaDnCustom(raw);
+    const parsed = parseDistinguishedNameInput(raw);
+    if (parsed.length > 0) {
+      const core = extractCoreDnFields(parsed);
+      if (core.commonName) setCaCn(core.commonName);
+      if (core.organization) setCaOrg(core.organization);
+      if (core.organizationalUnit) setCaOu(core.organizationalUnit);
+      if (core.country) setCaCountry(core.country);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -469,6 +525,7 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
     setIssueOrg('Smart Target IAM Authority');
     setIssueOu('IAM Workloads & Identities');
     setIssueCountry('BR');
+    setIssueDnCustom(null);
     setIssueUseCsr(false);
     setIssueCsrPem('');
     if (systems[0]) {
@@ -487,12 +544,14 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
   const openCreateCaModal = () => {
     setCaName('');
     setCaSlug('');
-    setCaType(CertificateAuthorityType.INTERMEDIATE);
+    const hasActiveCas = activeCas.length > 0;
+    setCaType(hasActiveCas ? CertificateAuthorityType.INTERMEDIATE : CertificateAuthorityType.ROOT);
     setCaParentId(activeCas.find((c) => c.caType === CertificateAuthorityType.ROOT)?.id || activeCas[0]?.id || '');
     setCaCn('');
     setCaOrg('Smart Target IAM Authority');
     setCaOu('Enterprise Issuing Authority');
     setCaCountry('BR');
+    setCaDnCustom(null);
     setCaAlgorithm(PkiKeyAlgorithm.ECDSA_P256);
     setCaValidityDays(1825);
     setCaModalOpen(true);
@@ -1577,7 +1636,10 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                     type="text"
                     required
                     value={issueCn}
-                    onChange={(e) => setIssueCn(e.target.value)}
+                    onChange={(e) => {
+                      setIssueCn(e.target.value);
+                      setIssueDnCustom(null);
+                    }}
                     placeholder="api.service.local"
                     className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                   />
@@ -1617,7 +1679,10 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                   <input
                     type="text"
                     value={issueOrg}
-                    onChange={(e) => setIssueOrg(e.target.value)}
+                    onChange={(e) => {
+                      setIssueOrg(e.target.value);
+                      setIssueDnCustom(null);
+                    }}
                     className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white"
                   />
                 </div>
@@ -1627,42 +1692,37 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                     type="text"
                     maxLength={2}
                     value={issueCountry}
-                    onChange={(e) => setIssueCountry(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      setIssueCountry(e.target.value.toUpperCase());
+                      setIssueDnCustom(null);
+                    }}
                     className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#090D16] border border-slate-800/90">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-medium text-slate-400">
-                    {t('dnDesigner.livePreviewLabel')}
-                  </div>
-                  <div className="text-[11px] font-mono text-emerald-300 truncate">
-                    {formatRfc4514Dn([
-                      { type: 'CN', value: issueCn },
-                      { type: 'OU', value: issueOu },
-                      { type: 'O', value: issueOrg },
-                      { type: 'C', value: issueCountry },
-                    ]) || '—'}
-                  </div>
+              <div className="space-y-1">
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+                  <span>{t('dnDesigner.dnFieldLabel')}</span>
+                  <InfoTooltip text={t('dnDesigner.dnFieldTooltip')} />
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={formattedIssueDn}
+                    onChange={(e) => handleIssueDnChange(e.target.value)}
+                    placeholder="CN=api.service.local, OU=Platform, O=Smart Target IAM Authority, C=BR"
+                    className="flex-1 min-w-0 bg-[#090D16] border border-slate-700 focus:border-[#F6821F] rounded px-3 py-2 text-xs font-mono text-emerald-300 placeholder:text-slate-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setDnPopupTarget('certificate')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 rounded transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-[#F6821F]" />
+                    <span>{t('dnDesigner.openPopupBtn')}</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDnSeedFields({
-                      commonName: issueCn,
-                      organization: issueOrg,
-                      organizationalUnit: issueOu,
-                      country: issueCountry,
-                    });
-                    setIssueModalOpen(false);
-                    setSubTab('dn-designer');
-                  }}
-                  className="text-[11px] font-medium text-[#F6821F] hover:text-[#ff983f] whitespace-nowrap cursor-pointer"
-                >
-                  {t('dnDesigner.openInDesigner')}
-                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1835,7 +1895,10 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                   type="text"
                   required
                   value={caCn}
-                  onChange={(e) => setCaCn(e.target.value)}
+                  onChange={(e) => {
+                    setCaCn(e.target.value);
+                    setCaDnCustom(null);
+                  }}
                   className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                 />
               </div>
@@ -1873,14 +1936,20 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                 <input
                   type="text"
                   value={caOrg}
-                  onChange={(e) => setCaOrg(e.target.value)}
+                  onChange={(e) => {
+                    setCaOrg(e.target.value);
+                    setCaDnCustom(null);
+                  }}
                   placeholder={t('pki.field.organization')}
                   className="bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white"
                 />
                 <input
                   type="text"
                   value={caOu}
-                  onChange={(e) => setCaOu(e.target.value)}
+                  onChange={(e) => {
+                    setCaOu(e.target.value);
+                    setCaDnCustom(null);
+                  }}
                   placeholder="OU"
                   className="bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs text-white"
                 />
@@ -1888,42 +1957,37 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                   type="text"
                   maxLength={2}
                   value={caCountry}
-                  onChange={(e) => setCaCountry(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    setCaCountry(e.target.value.toUpperCase());
+                    setCaDnCustom(null);
+                  }}
                   placeholder={t('pki.field.country')}
                   className="bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#090D16] border border-slate-800/90">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-medium text-slate-400">
-                    {t('dnDesigner.livePreviewLabel')}
-                  </div>
-                  <div className="text-[11px] font-mono text-emerald-300 truncate">
-                    {formatRfc4514Dn([
-                      { type: 'CN', value: caCn || caName },
-                      { type: 'OU', value: caOu },
-                      { type: 'O', value: caOrg },
-                      { type: 'C', value: caCountry },
-                    ]) || '—'}
-                  </div>
+              <div className="space-y-1">
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+                  <span>{t('dnDesigner.dnFieldLabel')}</span>
+                  <InfoTooltip text={t('dnDesigner.dnFieldTooltip')} />
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={formattedCaDn}
+                    onChange={(e) => handleCaDnChange(e.target.value)}
+                    placeholder="CN=Enterprise Root CA G1, OU=Trust Services, O=Smart Target IAM Authority, C=BR"
+                    className="flex-1 min-w-0 bg-[#090D16] border border-slate-700 focus:border-[#F6821F] rounded px-3 py-2 text-xs font-mono text-emerald-300 placeholder:text-slate-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setDnPopupTarget('ca')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 rounded transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-[#F6821F]" />
+                    <span>{t('dnDesigner.openPopupBtn')}</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDnSeedFields({
-                      commonName: caCn || caName,
-                      organization: caOrg,
-                      organizationalUnit: caOu,
-                      country: caCountry,
-                    });
-                    setCaModalOpen(false);
-                    setSubTab('dn-designer');
-                  }}
-                  className="text-[11px] font-medium text-[#F6821F] hover:text-[#ff983f] whitespace-nowrap cursor-pointer"
-                >
-                  {t('dnDesigner.openInDesigner')}
-                </button>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
@@ -2240,6 +2304,44 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
           </div>
         </div>
       )}
+
+      {/* Popup Modal: Distinguished Name Designer */}
+      <DistinguishedNameDesignerModal
+        open={dnPopupTarget !== null}
+        initialDnString={dnPopupTarget === 'certificate' ? formattedIssueDn : formattedCaDn}
+        initialFields={
+          dnPopupTarget === 'certificate'
+            ? {
+                commonName: issueCn,
+                organization: issueOrg,
+                organizationalUnit: issueOu,
+                country: issueCountry,
+              }
+            : {
+                commonName: caCn || caName,
+                organization: caOrg,
+                organizationalUnit: caOu,
+                country: caCountry,
+              }
+        }
+        onClose={() => setDnPopupTarget(null)}
+        onNotify={(msg) => onNotify(msg)}
+        onApply={(fields, formattedDn) => {
+          if (dnPopupTarget === 'certificate') {
+            setIssueDnCustom(formattedDn);
+            if (fields.commonName) setIssueCn(fields.commonName);
+            if (fields.organization) setIssueOrg(fields.organization);
+            if (fields.organizationalUnit) setIssueOu(fields.organizationalUnit);
+            if (fields.country) setIssueCountry(fields.country);
+          } else if (dnPopupTarget === 'ca') {
+            setCaDnCustom(formattedDn);
+            if (fields.commonName) setCaCn(fields.commonName);
+            if (fields.organization) setCaOrg(fields.organization);
+            if (fields.organizationalUnit) setCaOu(fields.organizationalUnit);
+            if (fields.country) setCaCountry(fields.country);
+          }
+        }}
+      />
     </div>
   );
 };

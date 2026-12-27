@@ -14,7 +14,7 @@ import { Layers } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { I18nKey } from '../../libraries/I18n';
 import { IdentifierSeparator, type PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 import { CompactCombo } from './SettingsCombo';
 
 interface IdentifierPrefixesConfigProps {
@@ -53,9 +53,12 @@ export const IdentifierPrefixesConfig: React.FC<IdentifierPrefixesConfigProps> =
           <div className="text-xs font-semibold text-white">{t('settings.systemIdentifier')}</div>
           <div className="flex items-end gap-3">
             <div className="flex-1 min-w-0">
-              <label htmlFor="system-id-prefix" className="block text-xs font-medium text-slate-300 mb-1.5">
-                {t('settings.prefix')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label htmlFor="system-id-prefix" className="block text-xs font-medium text-slate-300">
+                  {t('settings.prefix')}
+                </label>
+                <InfoTooltip text={t('settings.systemPrefixTooltip')} />
+              </div>
               <input
                 id="system-id-prefix"
                 type="text"
@@ -72,9 +75,12 @@ export const IdentifierPrefixesConfig: React.FC<IdentifierPrefixesConfigProps> =
               />
             </div>
             <div className="w-20 shrink-0">
-              <label htmlFor="system-id-separator" className="block text-xs font-medium text-slate-300 mb-1.5">
-                {t('settings.separator')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label htmlFor="system-id-separator" className="block text-xs font-medium text-slate-300">
+                  {t('settings.separator')}
+                </label>
+                <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.systemSeparatorTooltip')} />
+              </div>
               <CompactCombo
                 id="system-id-separator"
                 value={draft.systemIdSeparator}
@@ -100,9 +106,12 @@ export const IdentifierPrefixesConfig: React.FC<IdentifierPrefixesConfigProps> =
           <div className="text-xs font-semibold text-white">{t('settings.clientIdentifier')}</div>
           <div className="flex items-end gap-3">
             <div className="flex-1 min-w-0">
-              <label htmlFor="client-id-prefix" className="block text-xs font-medium text-slate-300 mb-1.5">
-                {t('settings.prefix')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label htmlFor="client-id-prefix" className="block text-xs font-medium text-slate-300">
+                  {t('settings.prefix')}
+                </label>
+                <InfoTooltip text={t('settings.clientPrefixTooltip')} />
+              </div>
               <input
                 id="client-id-prefix"
                 type="text"
@@ -119,9 +128,12 @@ export const IdentifierPrefixesConfig: React.FC<IdentifierPrefixesConfigProps> =
               />
             </div>
             <div className="w-20 shrink-0">
-              <label htmlFor="client-id-separator" className="block text-xs font-medium text-slate-300 mb-1.5">
-                {t('settings.separator')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label htmlFor="client-id-separator" className="block text-xs font-medium text-slate-300">
+                  {t('settings.separator')}
+                </label>
+                <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.clientSeparatorTooltip')} />
+              </div>
               <CompactCombo
                 id="client-id-separator"
                 value={draft.clientIdSeparator}
@@ -144,7 +156,7 @@ export const IdentifierPrefixesConfig: React.FC<IdentifierPrefixesConfigProps> =
         </div>
       </div>
 
-      <div className="pt-2 border-t border-slate-800/80">
+      <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2">
         <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
           <input
             type="checkbox"
@@ -154,6 +166,7 @@ export const IdentifierPrefixesConfig: React.FC<IdentifierPrefixesConfigProps> =
           />
           <span>{t('settings.normalizeCheck')}</span>
         </label>
+        <InfoTooltip text={t('settings.normalizeCheckTooltip')} />
       </div>
     </section>
   );

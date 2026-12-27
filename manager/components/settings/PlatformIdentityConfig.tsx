@@ -13,7 +13,7 @@ import React from 'react';
 import { Globe, Link2 } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface PlatformIdentityConfigProps {
   draft: PlatformSystemSettings;
@@ -61,9 +61,12 @@ export const PlatformIdentityConfig: React.FC<PlatformIdentityConfigProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="settings-platform-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.platformName')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-platform-name" className="block text-xs font-medium text-slate-300">
+              {t('settings.platformName')}
+            </label>
+            <InfoTooltip text={t('settings.platformNameTooltip')} />
+          </div>
           <input
             id="settings-platform-name"
             type="text"
@@ -74,9 +77,12 @@ export const PlatformIdentityConfig: React.FC<PlatformIdentityConfigProps> = ({
           />
         </div>
         <div>
-          <label htmlFor="settings-platform-namespace" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.platformNamespace')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-platform-namespace" className="block text-xs font-medium text-slate-300">
+              {t('settings.platformNamespace')}
+            </label>
+            <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.platformNamespaceTooltip')} />
+          </div>
           <input
             id="settings-platform-namespace"
             type="text"
@@ -93,9 +99,12 @@ export const PlatformIdentityConfig: React.FC<PlatformIdentityConfigProps> = ({
           />
         </div>
         <div>
-          <label htmlFor="settings-jwt-issuer" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.tokenIssuer')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-jwt-issuer" className="block text-xs font-medium text-slate-300">
+              {t('settings.tokenIssuer')}
+            </label>
+            <InfoTooltip text={t('settings.tokenIssuerTooltip')} />
+          </div>
           <input
             id="settings-jwt-issuer"
             type="text"
@@ -106,9 +115,12 @@ export const PlatformIdentityConfig: React.FC<PlatformIdentityConfigProps> = ({
           />
         </div>
         <div>
-          <label htmlFor="settings-app-base-url" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.authServerCallback')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-app-base-url" className="block text-xs font-medium text-slate-300">
+              {t('settings.authServerCallback')}
+            </label>
+            <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.authServerCallbackTooltip')} />
+          </div>
           <input
             id="settings-app-base-url"
             type="text"
@@ -119,9 +131,12 @@ export const PlatformIdentityConfig: React.FC<PlatformIdentityConfigProps> = ({
           />
         </div>
         <div className="md:col-span-2">
-          <label htmlFor="settings-platform-description" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.descriptionLabel')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-platform-description" className="block text-xs font-medium text-slate-300">
+              {t('settings.descriptionLabel')}
+            </label>
+            <InfoTooltip text={t('settings.descriptionLabelTooltip')} />
+          </div>
           <textarea
             id="settings-platform-description"
             rows={3}

@@ -137,7 +137,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.settings'), detail: t(settingsSub.labelKey) };
     }
     if (activeTab === NavTab.SETTINGS) {
-      return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.settings'), detail: t('nav.sub.settingsEnv') };
+      return { group: t(GROUP_LABEL_KEYS[NavGroup.ADMIN]), section: t('nav.settings'), detail: t('nav.sub.settingsPlatform') };
     }
     if (activeTab === NavTab.PROFILE) {
       return { group: t(GROUP_LABEL_KEYS[NavGroup.SELF]), section: t('nav.profile'), detail: null };

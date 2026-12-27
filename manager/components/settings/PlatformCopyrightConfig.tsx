@@ -13,7 +13,7 @@ import React from 'react';
 import { Copyright } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface PlatformCopyrightConfigProps {
   draft: PlatformSystemSettings;
@@ -38,9 +38,12 @@ export const PlatformCopyrightConfig: React.FC<PlatformCopyrightConfigProps> = (
 
       <div className="flex items-end gap-3">
         <div className="flex-1 min-w-0">
-          <label htmlFor="settings-company-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.company')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-company-name" className="block text-xs font-medium text-slate-300">
+              {t('settings.company')}
+            </label>
+            <InfoTooltip text={t('settings.companyTooltip')} />
+          </div>
           <input
             id="settings-company-name"
             type="text"
@@ -51,9 +54,12 @@ export const PlatformCopyrightConfig: React.FC<PlatformCopyrightConfigProps> = (
           />
         </div>
         <div className="w-28 shrink-0">
-          <label htmlFor="settings-copyright-year" className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.year')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label htmlFor="settings-copyright-year" className="block text-xs font-medium text-slate-300">
+              {t('settings.year')}
+            </label>
+            <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.yearTooltip')} />
+          </div>
           <input
             id="settings-copyright-year"
             type="text"

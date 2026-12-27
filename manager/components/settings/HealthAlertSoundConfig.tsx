@@ -14,7 +14,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import { HealthAlertLevel, playHealthAlertSound } from '../../libraries/HealthAlertAudio';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface HealthAlertSoundConfigProps {
   draft: PlatformSystemSettings;
@@ -43,14 +43,17 @@ export const HealthAlertSoundConfig: React.FC<HealthAlertSoundConfigProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => void playHealthAlertSound(HealthAlertLevel.DEGRADED)}
-            disabled={!draft.healthAlertSoundEnabled}
-            className="px-2.5 py-1 text-[11px] font-medium bg-[#090D16] hover:bg-slate-800 disabled:opacity-40 border border-slate-700 text-slate-200 rounded-md transition-colors cursor-pointer"
-          >
-            {t('settings.testSound')}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void playHealthAlertSound(HealthAlertLevel.DEGRADED)}
+              disabled={!draft.healthAlertSoundEnabled}
+              className="px-2.5 py-1 text-[11px] font-medium bg-[#090D16] hover:bg-slate-800 disabled:opacity-40 border border-slate-700 text-slate-200 rounded-md transition-colors cursor-pointer"
+            >
+              {t('settings.testSound')}
+            </button>
+            <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.testSoundTooltip')} />
+          </div>
           <button
             type="button"
             role="switch"

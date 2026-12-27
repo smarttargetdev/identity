@@ -13,7 +13,7 @@ import React from 'react';
 import { Database } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface CloudflareStorageBindingsConfigProps {
   draft: PlatformSystemSettings;
@@ -41,7 +41,10 @@ export const CloudflareStorageBindingsConfig: React.FC<CloudflareStorageBindings
           <div className="text-xs font-semibold text-white">{t('settings.d1CardTitle')}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Binding</label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label className="block text-xs font-medium text-slate-300">Binding</label>
+                <InfoTooltip text={t('settings.d1BindingTooltip')} />
+              </div>
               <input
                 type="text"
                 required
@@ -57,9 +60,12 @@ export const CloudflareStorageBindingsConfig: React.FC<CloudflareStorageBindings
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                {t('settings.dbName')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label className="block text-xs font-medium text-slate-300">
+                  {t('settings.dbName')}
+                </label>
+                <InfoTooltip text={t('settings.dbNameTooltip')} />
+              </div>
               <input
                 type="text"
                 required
@@ -76,7 +82,10 @@ export const CloudflareStorageBindingsConfig: React.FC<CloudflareStorageBindings
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Database ID</label>
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label className="block text-xs font-medium text-slate-300">Database ID</label>
+              <InfoTooltip text={t('settings.d1DatabaseIdTooltip')} />
+            </div>
             <input
               type="text"
               required
@@ -96,7 +105,10 @@ export const CloudflareStorageBindingsConfig: React.FC<CloudflareStorageBindings
         <div className="bg-[#090D16]/60 border border-slate-800/80 rounded-md p-4 space-y-3">
           <div className="text-xs font-semibold text-white">Cloudflare Workers KV</div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Binding</label>
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label className="block text-xs font-medium text-slate-300">Binding</label>
+              <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.kvBindingTooltip')} />
+            </div>
             <input
               type="text"
               required
@@ -112,7 +124,10 @@ export const CloudflareStorageBindingsConfig: React.FC<CloudflareStorageBindings
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Namespace ID</label>
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <label className="block text-xs font-medium text-slate-300">Namespace ID</label>
+              <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.kvNamespaceIdTooltip')} />
+            </div>
             <input
               type="text"
               required

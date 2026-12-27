@@ -13,7 +13,7 @@ import React from 'react';
 import { FileCode2 } from 'lucide-react';
 import { useLocale } from '../../hooks/UseLocale';
 import type { PlatformSystemSettings } from '../../domains/Identity';
-import { InfoTooltip } from '../InfoTooltip';
+import { InfoTooltip, TooltipAlign } from '../InfoTooltip';
 
 interface DeployBundleConfigProps {
   draft: PlatformSystemSettings;
@@ -38,9 +38,12 @@ export const DeployBundleConfig: React.FC<DeployBundleConfigProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.bundleName')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label className="block text-xs font-medium text-slate-300">
+              {t('settings.bundleName')}
+            </label>
+            <InfoTooltip text={t('settings.bundleNameTooltip')} />
+          </div>
           <input
             type="text"
             required
@@ -56,9 +59,12 @@ export const DeployBundleConfig: React.FC<DeployBundleConfigProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings.wranglerEnv')}
-          </label>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <label className="block text-xs font-medium text-slate-300">
+              {t('settings.wranglerEnv')}
+            </label>
+            <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.wranglerEnvTooltip')} />
+          </div>
           <input
             type="text"
             value={draft.infraWranglerEnv}
@@ -75,24 +81,30 @@ export const DeployBundleConfig: React.FC<DeployBundleConfigProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
-        <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={draft.infraIncludeDeployScript}
-            onChange={(e) => onChangeDraft({ ...draft, infraIncludeDeployScript: e.target.checked })}
-            className="rounded border-slate-700 bg-[#090D16]"
-          />
-          <span>{t('settings.includeDeploySh')}</span>
-        </label>
-        <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={draft.infraIncludeReadme}
-            onChange={(e) => onChangeDraft({ ...draft, infraIncludeReadme: e.target.checked })}
-            className="rounded border-slate-700 bg-[#090D16]"
-          />
-          <span>{t('settings.includeReadme')}</span>
-        </label>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.infraIncludeDeployScript}
+              onChange={(e) => onChangeDraft({ ...draft, infraIncludeDeployScript: e.target.checked })}
+              className="rounded border-slate-700 bg-[#090D16]"
+            />
+            <span>{t('settings.includeDeploySh')}</span>
+          </label>
+          <InfoTooltip text={t('settings.includeDeployShTooltip')} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.infraIncludeReadme}
+              onChange={(e) => onChangeDraft({ ...draft, infraIncludeReadme: e.target.checked })}
+              className="rounded border-slate-700 bg-[#090D16]"
+            />
+            <span>{t('settings.includeReadme')}</span>
+          </label>
+          <InfoTooltip align={TooltipAlign.RIGHT} text={t('settings.includeReadmeTooltip')} />
+        </div>
       </div>
 
       <div className="bg-[#090D16] border border-slate-800 rounded-md p-4 space-y-2">
