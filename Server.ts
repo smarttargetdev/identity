@@ -33,9 +33,11 @@ import {
 import {
   AuditStatus,
   CertificateStatus,
+  DEFAULT_OAUTH_SCOPE_STRING,
   EdgeCacheStatus,
   MfaChallengeMethod,
   RevocationReason,
+  formatOAuthScope,
   getExecutionEnvironmentDescription,
 } from './infrastructure/Enums.ts';
 import {
@@ -148,7 +150,7 @@ function createSessionAndAudit(params: {
     jti,
     authMethod,
     maskIp(req.ip),
-    String(req.headers['user-agent'] || 'SecureIdentityGateClient/1.0').slice(0, 120),
+    String(req.headers['user-agent'] || 'IdentityAuthorityClient/1.0').slice(0, 120),
     expiresAt,
     now
   );
@@ -713,7 +715,20 @@ async function startServer() {
       .all() as SystemRow[];
 
     const idps = db
-      .prepare('SELECT id, name, provider_type, issuer_url, scopes, simulation_mode, enabled FROM identity_providers WHERE enabled = 1')
+      .prepare(
+        `SELECT id, name, full_name, provider_type, issuer_url, scopes, simulation_mode, enabled
+         FROM identity_providers
+         WHERE enabled = 1
+         ORDER BY enabled DESC,
+           simulation_mode ASC,
+           CASE provider_type
+             WHEN 'google' THEN 1
+             WHEN 'microsoft' THEN 2
+             WHEN 'github' THEN 3
+             WHEN 'enterprise' THEN 4
+             ELSE 5
+           END, name ASC`
+      )
       .all();
 
     res.json({
@@ -742,12 +757,14 @@ async function startServer() {
   app.post('/api/auth/login', async (req, res) => {
     const started = performance.now();
     const settings = getPlatformSettings();
-    const { email, password, systemSlug, isTestAccount } = (req.body || {}) as {
+    const { email, password, systemSlug, isTestAccount, scope } = (req.body || {}) as {
       email?: string;
       password?: string;
       systemSlug?: string;
       isTestAccount?: boolean;
+      scope?: string;
     };
+    const resolvedScope = formatOAuthScope(scope);
 
     if (!email || !password) {
       res.status(400).json({ error: 'E-mail e senha são obrigatórios.' });
@@ -848,8 +865,8 @@ async function startServer() {
         const mfaToken = `${mfaPrefix}${crypto.randomBytes(24).toString('hex')}`;
         const expiresAt = new Date(Date.now() + settings.oauthCodeTtlSeconds * 1000).toISOString();
         db.prepare(
-          'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, expires_at) VALUES (?, ?, ?, ?, ?)'
-        ).run(mfaToken, user.id, system.id, 'pwd', expiresAt);
+          'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(mfaToken, user.id, system.id, 'pwd', resolvedScope, expiresAt);
         dbStats.totalWrites += 1;
 
         recordStructuredAudit({
@@ -877,7 +894,7 @@ async function startServer() {
         return;
       }
 
-      const issued = await issueSystemJwt({ user, system, amr: ['pwd'] });
+      const issued = await issueSystemJwt({ user, system, amr: ['pwd'], scope: resolvedScope });
       createSessionAndAudit({
         user,
         system,
@@ -898,7 +915,7 @@ async function startServer() {
         status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
-        details: { ttlSeconds: system.jwt_ttl_seconds, alg: system.signing_alg, roles: issued.resolved.roles, dbScope },
+        details: { ttlSeconds: system.jwt_ttl_seconds, alg: system.signing_alg, roles: issued.resolved.roles, scope: issued.scope, dbScope },
       });
 
       res.json({
@@ -907,6 +924,7 @@ async function startServer() {
         tokenType: 'Bearer',
         expiresIn: system.jwt_ttl_seconds,
         expiresAt: issued.expiresAt,
+        scope: issued.scope,
         system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
         user: {
           id: user.id,
@@ -1096,7 +1114,7 @@ async function startServer() {
       const challenge = db
         .prepare('SELECT * FROM mfa_challenges WHERE token = ? AND verified_at IS NULL')
         .get(mfaToken) as
-        | { token: string; user_id: string; system_id: string; auth_method: string; oauth_code: string | null; expires_at: string }
+        | { token: string; user_id: string; system_id: string; auth_method: string; oauth_code: string | null; scope?: string | null; expires_at: string }
         | undefined;
 
       if (!challenge || new Date(challenge.expires_at).getTime() < Date.now()) {
@@ -1168,7 +1186,7 @@ async function startServer() {
       dbStats.totalWrites += 1;
 
       const amr = [challenge.auth_method, `mfa:${method}`];
-      const issued = await issueSystemJwt({ user, system, amr });
+      const issued = await issueSystemJwt({ user, system, amr, scope: challenge.scope ?? undefined });
       createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: amr.join('+'), req });
 
       recordStructuredAudit({
@@ -1182,7 +1200,7 @@ async function startServer() {
         status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
-        details: { method, amr, ttlSeconds: system.jwt_ttl_seconds, dbScope },
+        details: { method, amr, ttlSeconds: system.jwt_ttl_seconds, scope: issued.scope, dbScope },
       });
 
       res.json({
@@ -1192,6 +1210,7 @@ async function startServer() {
         tokenType: 'Bearer',
         expiresIn: system.jwt_ttl_seconds,
         expiresAt: issued.expiresAt,
+        scope: issued.scope,
         system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
         user: {
           id: user.id,
@@ -1213,7 +1232,7 @@ async function startServer() {
     const {
       clientId,
       redirectUri,
-      scope = 'openid profile email',
+      scope = DEFAULT_OAUTH_SCOPE_STRING,
       codeChallenge,
       codeChallengeMethod = 'S256',
       email,
@@ -1229,6 +1248,7 @@ async function startServer() {
       password?: string;
       isTestAccount?: boolean;
     };
+    const resolvedScope = formatOAuthScope(scope);
 
     if (!clientId || !email || !password) {
       res.status(400).json({ error: 'clientId, email e password são obrigatórios no fluxo OAuth.' });
@@ -1290,7 +1310,7 @@ async function startServer() {
         system.id,
         user.id,
         finalRedirect,
-        scope,
+        resolvedScope,
         codeChallenge || null,
         codeChallengeMethod,
         mustChallengeMfa ? 0 : 1,
@@ -1302,8 +1322,8 @@ async function startServer() {
         const mfaPrefix = dbScope === 'test' ? 'mfa_test_' : 'mfa_';
         const mfaToken = `${mfaPrefix}${crypto.randomBytes(24).toString('hex')}`;
         db.prepare(
-          'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, oauth_code, expires_at) VALUES (?, ?, ?, ?, ?, ?)'
-        ).run(mfaToken, user.id, system.id, 'oauth_code', code, expiresAt);
+          'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, oauth_code, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        ).run(mfaToken, user.id, system.id, 'oauth_code', code, resolvedScope, expiresAt);
 
         res.json({
           requiresMfa: true,
@@ -1327,7 +1347,7 @@ async function startServer() {
         status: AuditStatus.SUCCESS,
         durationMs: performance.now() - started,
         ip: req.ip,
-        details: { pkce: Boolean(codeChallenge), scope, dbScope },
+        details: { pkce: Boolean(codeChallenge), scope: resolvedScope, dbScope },
       });
 
       res.json({
@@ -1349,6 +1369,7 @@ async function startServer() {
       code_verifier?: string;
       username?: string;
       password?: string;
+      scope?: string;
       isTestAccount?: boolean;
     };
     const {
@@ -1358,6 +1379,7 @@ async function startServer() {
       code_verifier,
       username,
       password,
+      scope,
       isTestAccount,
     } = body;
 
@@ -1378,6 +1400,7 @@ async function startServer() {
           | {
               code: string;
               user_id: string;
+              scope?: string | null;
               code_challenge: string | null;
               code_challenge_method: string | null;
               mfa_verified: number;
@@ -1412,7 +1435,13 @@ async function startServer() {
 
         db.prepare('UPDATE oauth_codes SET consumed_at = ? WHERE code = ?').run(new Date().toISOString(), code);
         const user = db.prepare('SELECT * FROM users WHERE id = ?').get(codeRow.user_id) as UserRow;
-        const issued = await issueSystemJwt({ user, system, amr: ['oauth_code', ...(user.totp_enabled || user.phone_verified ? ['mfa'] : [])] });
+        const resolvedScope = formatOAuthScope(codeRow.scope ?? scope);
+        const issued = await issueSystemJwt({
+          user,
+          system,
+          amr: ['oauth_code', ...(user.totp_enabled || user.phone_verified ? ['mfa'] : [])],
+          scope: resolvedScope,
+        });
         createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: 'oauth_code', req });
 
         recordStructuredAudit({
@@ -1426,14 +1455,14 @@ async function startServer() {
           status: AuditStatus.SUCCESS,
           durationMs: performance.now() - started,
           ip: req.ip,
-          details: { grantType: grant_type, alg: system.signing_alg, ttl: system.jwt_ttl_seconds, dbScope },
+          details: { grantType: grant_type, alg: system.signing_alg, ttl: system.jwt_ttl_seconds, scope: issued.scope, dbScope },
         });
 
         res.json({
           access_token: issued.token,
           token_type: 'Bearer',
           expires_in: system.jwt_ttl_seconds,
-          scope: 'openid profile email',
+          scope: issued.scope,
         });
         return;
       }
@@ -1454,12 +1483,14 @@ async function startServer() {
           });
           return;
         }
-        const issued = await issueSystemJwt({ user, system, amr: ['pwd'] });
+        const resolvedScope = formatOAuthScope(scope);
+        const issued = await issueSystemJwt({ user, system, amr: ['pwd'], scope: resolvedScope });
         createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: 'oauth_password', req });
         res.json({
           access_token: issued.token,
           token_type: 'Bearer',
           expires_in: system.jwt_ttl_seconds,
+          scope: issued.scope,
         });
         return;
       }
@@ -1578,11 +1609,13 @@ async function startServer() {
     externalEmail: string;
     externalName?: string;
     systemSlug?: string;
+    scope?: string;
     isSimulation: boolean;
     req: express.Request;
     started: number;
   }): Promise<{ status: number; body: Record<string, unknown> }> {
-    const { providerType, externalSubject, externalEmail, externalName, systemSlug, isSimulation, req, started } = params;
+    const { providerType, externalSubject, externalEmail, externalName, systemSlug, scope, isSimulation, req, started } = params;
+    const resolvedScope = formatOAuthScope(scope);
     const system = getSystemBySlugOrId(systemSlug);
     if (!system) {
       return { status: 404, body: { error: 'Sistema nao encontrado.' } };
@@ -1677,8 +1710,8 @@ async function startServer() {
       const mfaToken = `mfa_${crypto.randomBytes(24).toString('hex')}`;
       const expiresAt = new Date(Date.now() + settings.oauthCodeTtlSeconds * 1000).toISOString();
       db.prepare(
-        'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, expires_at) VALUES (?, ?, ?, ?, ?)'
-      ).run(mfaToken, user.id, system.id, `idp:${providerType}`, expiresAt);
+        'INSERT INTO mfa_challenges (token, user_id, system_id, auth_method, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?)'
+      ).run(mfaToken, user.id, system.id, `idp:${providerType}`, resolvedScope, expiresAt);
 
       return {
         status: 200,
@@ -1693,7 +1726,7 @@ async function startServer() {
       };
     }
 
-    const issued = await issueSystemJwt({ user, system, amr: [`idp:${providerType}`] });
+    const issued = await issueSystemJwt({ user, system, amr: [`idp:${providerType}`], scope: resolvedScope });
     createSessionAndAudit({ user, system, jti: issued.jti, expiresAt: issued.expiresAt, authMethod: `idp:${providerType}`, req });
 
     recordStructuredAudit({
@@ -1707,7 +1740,7 @@ async function startServer() {
       status: AuditStatus.SUCCESS,
       durationMs: performance.now() - started,
       ip: req.ip,
-      details: { providerType, jitProvisioned, simulation: isSimulation },
+      details: { providerType, jitProvisioned, simulation: isSimulation, scope: issued.scope },
     });
 
     return {
@@ -1718,6 +1751,7 @@ async function startServer() {
         tokenType: 'Bearer',
         expiresIn: system.jwt_ttl_seconds,
         expiresAt: issued.expiresAt,
+        scope: issued.scope,
         system: { id: system.id, name: system.name, slug: system.slug, signingAlg: system.signing_alg },
         user: {
           id: user.id,
@@ -1981,7 +2015,7 @@ async function startServer() {
 
   app.post('/api/auth/idp/complete', async (req, res) => {
     const started = performance.now();
-    const { ticket, systemSlug } = (req.body || {}) as { ticket?: string; systemSlug?: string };
+    const { ticket, systemSlug, scope } = (req.body || {}) as { ticket?: string; systemSlug?: string; scope?: string };
     if (!ticket) {
       res.status(400).json({ error: 'Ticket OAuth obrigatorio.' });
       return;
@@ -2002,6 +2036,7 @@ async function startServer() {
       externalEmail: ticketData.externalEmail,
       externalName: ticketData.externalName,
       systemSlug: systemSlug || ticketData.systemSlug,
+      scope,
       isSimulation: false,
       req,
       started,
@@ -2011,11 +2046,12 @@ async function startServer() {
 
   app.post('/api/auth/idp/simulate', async (req, res) => {
     const started = performance.now();
-    const { providerType, externalEmail, externalName, systemSlug } = (req.body || {}) as {
+    const { providerType, externalEmail, externalName, systemSlug, scope } = (req.body || {}) as {
       providerType?: string;
       externalEmail?: string;
       externalName?: string;
       systemSlug?: string;
+      scope?: string;
     };
 
     if (!providerType || !externalEmail) {
@@ -2040,6 +2076,7 @@ async function startServer() {
       externalEmail,
       externalName,
       systemSlug,
+      scope,
       isSimulation: true,
       req,
       started,
@@ -2104,6 +2141,7 @@ async function startServer() {
         system: pickStr('sistema', 'system', 'systemSlug', 'system_slug', 'clientId', 'client_id') || undefined,
         redirectUri: pickStr('redirectUri', 'redirect_uri', 'callbackUrl') || undefined,
         state: pickStr('state') || undefined,
+        scope: pickStr('scope') || undefined,
       };
       const safeJson = JSON.stringify(bootstrapPayload)
         .replace(/</g, '\\u003c')
@@ -2229,6 +2267,6 @@ startServer().catch((err) => {
     operationOrRoute: 'startServer',
     statusCode: 500,
   });
-  console.error('Failed to start Secure Identity server:', err);
+  console.error('Failed to start Identity Authority server:', err);
   process.exit(1);
 });

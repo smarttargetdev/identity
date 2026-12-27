@@ -14,11 +14,15 @@ import { KeyRound, Smartphone, Lock, ArrowRight, Globe, AlertCircle, CheckCircle
 import {
   type AuthSessionState,
   ExecutionEnvironment,
+  getIdentityProviderFullName,
+  getIdentityProviderProtocolLabel,
   MfaChallengeMethod,
   type PublicPlatformConfig,
+  sortIdentityProviders,
 } from '../domains/Identity';
 import { useLocale } from '../hooks/UseLocale';
 import { AuthGateTrailer } from './AuthGateTrailer';
+import { InfoTooltip } from './InfoTooltip';
 import { BrandHeader } from './BrandHeader';
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle, ThemeTooltipAlign } from './ThemeToggle';
@@ -41,6 +45,7 @@ interface PublicSystemItem {
 interface PublicIdpItem {
   id: string;
   name: string;
+  full_name?: string;
   provider_type: string;
   simulation_mode: number;
 }
@@ -83,7 +88,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   const [systems, setSystems] = useState<PublicSystemItem[]>([]);
   const [idps, setIdps] = useState<PublicIdpItem[]>([]);
   const selectedSlug = LOGIN_SYSTEM_SLUG;
-  const [platformName, setPlatformName] = useState('Secure Identity Authority');
+  const [platformName, setPlatformName] = useState('Identity Authority');
   const [platformVersion, setPlatformVersion] = useState<PublicPlatformConfig['version']>();
   const [companyName, setCompanyName] = useState('Smart Target');
   const [copyrightYear, setCopyrightYear] = useState('2026');
@@ -238,8 +243,8 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   }, []);
 
   const currentSystem = systems.find((s) => s.slug === selectedSlug);
-  const availableIdps = idps.filter(
-    (idp) => !currentSystem || currentSystem.allowedIdps.includes(idp.provider_type)
+  const availableIdps = sortIdentityProviders(
+    idps.filter((idp) => !currentSystem || currentSystem.allowedIdps.includes(idp.provider_type))
   );
   const findMatchedQuickAccount = (value: string) => {
     const needle = value.trim().toLowerCase();
@@ -520,8 +525,9 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
 
                 <div ref={userComboRef} className="relative">
                   <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="login-user-input" className="block text-xs font-medium text-slate-300">
-                      {t('login.userLabel')}
+                    <label htmlFor="login-user-input" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300">
+                      <span>{t('login.userLabel')}</span>
+                      <InfoTooltip text={t('login.userTooltip')} />
                     </label>
                     {isQuickAccount && matchedQuickAccount && (
                       <span className="text-[11px] text-[#F6821F] font-medium">
@@ -582,40 +588,56 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     <div className="absolute z-30 left-0 right-0 mt-1.5 bg-[#090D16] border border-slate-700/90 rounded-md shadow-xl overflow-hidden max-h-80 overflow-y-auto">
                       {availableIdps.length > 0 && (
                         <>
-                          <div className="px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80">
+                          <div className="px-3 py-1 text-[11px] font-bold text-[#F6821F] bg-slate-800/80 border-b border-slate-700/80">
                             {t('login.idpHeader')}
                           </div>
                           <div className="divide-y divide-slate-800/60">
-                            {availableIdps.map((idp) => (
-                              <button
-                                key={idp.id}
-                                type="button"
-                                title={
-                                  idp.simulation_mode
-                                    ? t('login.idpSimulated', { name: idp.name })
-                                    : t('login.idpProduction', { name: idp.name })
-                                }
-                                onClick={() => {
-                                  setUserDropdownOpen(false);
-                                  void handleTriggerIdp(idp);
-                                }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-left text-slate-200 hover:bg-slate-800/60 transition-colors"
-                              >
-                                <Globe
-                                  className={`w-3.5 h-3.5 shrink-0 ${
-                                    idp.simulation_mode ? 'text-slate-400' : 'text-emerald-400'
-                                  }`}
-                                />
-                                <span className="text-xs font-medium text-white truncate">{idp.name}</span>
-                              </button>
-                            ))}
+                            {availableIdps.map((idp) => {
+                              const fullName = idp.full_name || getIdentityProviderFullName(idp.provider_type, idp.name);
+                              const protocolLabel = getIdentityProviderProtocolLabel(idp.provider_type);
+                              const isSimulated = Boolean(idp.simulation_mode);
+                              const statusLabel = isSimulated ? t('idp.statusSimulated') : t('idp.statusEnabled');
+                              return (
+                                <button
+                                  key={idp.id}
+                                  type="button"
+                                  title={
+                                    isSimulated
+                                      ? t('login.idpSimulated', { name: fullName })
+                                      : t('login.idpProduction', { name: fullName })
+                                  }
+                                  onClick={() => {
+                                    setUserDropdownOpen(false);
+                                    void handleTriggerIdp(idp);
+                                  }}
+                                  className="w-full flex items-start gap-2.5 px-3 py-1 text-left text-slate-200 hover:bg-[#F6821F]/[0.07] transition-colors"
+                                >
+                                  <Globe
+                                    className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                                      isSimulated ? 'text-blue-400' : 'text-emerald-400'
+                                    }`}
+                                  />
+                                  <div className="min-w-0 leading-tight">
+                                    <div className="text-xs font-bold text-white leading-tight truncate">{idp.name}</div>
+                                    <div className="text-[11px] text-slate-400 leading-tight truncate">{protocolLabel}</div>
+                                    <div
+                                      className={`text-[10px] font-medium leading-tight truncate ${
+                                        isSimulated ? 'text-blue-400' : 'text-emerald-400'
+                                      }`}
+                                    >
+                                      {statusLabel}
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
                         </>
                       )}
 
                       <div
-                        className={`px-3 py-1.5 text-[11px] font-medium text-[#F6821F] bg-slate-900/80 border-b border-slate-800/80 ${
-                          availableIdps.length > 0 ? 'border-t border-slate-800/80' : ''
+                        className={`px-3 py-1 text-[11px] font-bold text-[#F6821F] bg-slate-800/80 border-b border-slate-700/80 ${
+                          availableIdps.length > 0 ? 'border-t border-slate-700/80' : ''
                         }`}
                       >
                         {t('login.testAccounts')}
@@ -628,20 +650,20 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                               key={acc.id}
                               type="button"
                               onClick={() => handleSelectQuickAccount(acc)}
-                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left transition-colors ${
+                              className={`w-full flex items-center justify-between gap-2 px-3 py-1 text-left transition-colors ${
                                 isSelected
                                   ? 'bg-[#F6821F]/15 text-white'
-                                  : 'hover:bg-slate-800/60 text-slate-200'
+                                  : 'hover:bg-[#F6821F]/[0.07] text-slate-200'
                               }`}
                             >
-                              <div className="min-w-0 space-y-0.5">
-                                <div className="text-xs font-bold text-white truncate">
+                              <div className="min-w-0 leading-tight">
+                                <div className="text-xs font-bold text-white leading-tight truncate">
                                   {acc.displayName}
                                 </div>
-                                <div className="text-[11px] font-mono font-medium text-white truncate">
+                                <div className="text-[11px] text-slate-400 leading-tight truncate">
                                   {acc.loginIdentifier}
                                 </div>
-                                <div className="text-[10px] font-mono text-slate-400 truncate">
+                                <div className="text-[9px] font-['Courier_New',Courier,monospace] text-slate-500 leading-tight truncate">
                                   {acc.email}
                                 </div>
                               </div>
@@ -654,7 +676,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                       <button
                         type="button"
                         onClick={handleSwitchToManualEntry}
-                        className="w-full px-3 py-2 text-left text-xs font-medium text-[#F6821F] hover:text-[#ff983f] hover:bg-slate-800/60 border-t border-slate-800/80 transition-colors"
+                        className="w-full px-3 py-1 text-left text-[11px] font-bold text-[#F6821F] bg-slate-800/80 hover:text-[#ff983f] hover:bg-slate-700/80 border-t border-slate-700/80 transition-colors"
                       >
                         {t('login.enterCredentials')}
                       </button>
@@ -664,8 +686,9 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="login-password-input" className="block text-xs font-medium text-slate-300">
-                      {t('login.passwordLabel')}
+                    <label htmlFor="login-password-input" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300">
+                      <span>{t('login.passwordLabel')}</span>
+                      <InfoTooltip text={t('login.passwordTooltip')} />
                     </label>
                     {isQuickAccount && (
                       <span className="text-[11px] text-slate-400 flex items-center gap-1">

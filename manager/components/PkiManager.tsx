@@ -33,6 +33,11 @@ import type { I18nKey } from '../libraries/I18n';
 import { InfoTooltip } from './InfoTooltip';
 import { ToastVariant } from './DashboardLayout';
 import {
+  DistinguishedNameDesigner,
+  formatRfc4514Dn,
+  type DnCoreFields,
+} from './DistinguishedNameDesigner';
+import {
   CertificateAuthorityStatus,
   CertificateAuthorityType,
   CertificateProfile,
@@ -59,7 +64,7 @@ interface PkiManagerProps {
   onNotify: (msg: string, variant?: ToastVariant) => void;
 }
 
-type PkiSubTab = 'certificates' | 'cas' | 'crl' | 'verify';
+type PkiSubTab = 'certificates' | 'cas' | 'crl' | 'verify' | 'dn-designer';
 
 const PKI_PROFILE_LABEL_KEYS: Record<CertificateProfile, I18nKey> = {
   [CertificateProfile.SERVER_TLS]: 'pki.profile.server_tls',
@@ -335,6 +340,9 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
   const [verifyResult, setVerifyResult] = useState<CertificateVerificationResult | null>(null);
   const [verifySerialResponse, setVerifySerialResponse] = useState<Record<string, unknown> | null>(null);
   const [verifying, setVerifying] = useState(false);
+
+  // DN Designer Seed State (populated when jumping from Issue/CA modals)
+  const [dnSeedFields, setDnSeedFields] = useState<DnCoreFields | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -869,6 +877,7 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
             { id: 'cas', labelKey: 'pki.tab.cas', count: cas.length },
             { id: 'crl', labelKey: 'pki.tab.crl', count: revocations.length },
             { id: 'verify', labelKey: 'pki.tab.verify', count: undefined },
+            { id: 'dn-designer', labelKey: 'pki.tab.dnDesigner', count: undefined },
           ] as Array<{ id: PkiSubTab; labelKey: I18nKey; count?: number }>
         ).map((tab) => {
           const active = subTab === tab.id;
@@ -1409,6 +1418,33 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
         </div>
       )}
 
+      {/* Tab 5: Distinguished Name Designer */}
+      {subTab === 'dn-designer' && (
+        <DistinguishedNameDesigner
+          initialFields={dnSeedFields}
+          canWritePki={canWritePki}
+          onNotify={(msg) => onNotify(msg)}
+          onApplyToCertificate={(fields) => {
+            if (!issueCaId && activeCas[0]) setIssueCaId(activeCas[0].id);
+            setIssueCn(fields.commonName);
+            if (fields.organization) setIssueOrg(fields.organization);
+            if (fields.organizationalUnit) setIssueOu(fields.organizationalUnit);
+            if (fields.country) setIssueCountry(fields.country);
+            setIssueModalOpen(true);
+          }}
+          onApplyToCa={(fields) => {
+            if (caType === CertificateAuthorityType.INTERMEDIATE && !caParentId && activeCas[0]) {
+              setCaParentId(activeCas[0].id);
+            }
+            setCaCn(fields.commonName);
+            if (fields.organization) setCaOrg(fields.organization);
+            if (fields.organizationalUnit) setCaOu(fields.organizationalUnit);
+            if (fields.country) setCaCountry(fields.country);
+            setCaModalOpen(true);
+          }}
+        />
+      )}
+
       {/* Modal: Issue Certificate */}
       {issueModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
@@ -1595,6 +1631,38 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                     className="w-full bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                   />
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#090D16] border border-slate-800/90">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-medium text-slate-400">
+                    {t('dnDesigner.livePreviewLabel')}
+                  </div>
+                  <div className="text-[11px] font-mono text-emerald-300 truncate">
+                    {formatRfc4514Dn([
+                      { type: 'CN', value: issueCn },
+                      { type: 'OU', value: issueOu },
+                      { type: 'O', value: issueOrg },
+                      { type: 'C', value: issueCountry },
+                    ]) || '—'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDnSeedFields({
+                      commonName: issueCn,
+                      organization: issueOrg,
+                      organizationalUnit: issueOu,
+                      country: issueCountry,
+                    });
+                    setIssueModalOpen(false);
+                    setSubTab('dn-designer');
+                  }}
+                  className="text-[11px] font-medium text-[#F6821F] hover:text-[#ff983f] whitespace-nowrap cursor-pointer"
+                >
+                  {t('dnDesigner.openInDesigner')}
+                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1824,6 +1892,38 @@ export const PkiManager: React.FC<PkiManagerProps> = ({
                   placeholder={t('pki.field.country')}
                   className="bg-[#090D16] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white"
                 />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#090D16] border border-slate-800/90">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-medium text-slate-400">
+                    {t('dnDesigner.livePreviewLabel')}
+                  </div>
+                  <div className="text-[11px] font-mono text-emerald-300 truncate">
+                    {formatRfc4514Dn([
+                      { type: 'CN', value: caCn || caName },
+                      { type: 'OU', value: caOu },
+                      { type: 'O', value: caOrg },
+                      { type: 'C', value: caCountry },
+                    ]) || '—'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDnSeedFields({
+                      commonName: caCn || caName,
+                      organization: caOrg,
+                      organizationalUnit: caOu,
+                      country: caCountry,
+                    });
+                    setCaModalOpen(false);
+                    setSubTab('dn-designer');
+                  }}
+                  className="text-[11px] font-medium text-[#F6821F] hover:text-[#ff983f] whitespace-nowrap cursor-pointer"
+                >
+                  {t('dnDesigner.openInDesigner')}
+                </button>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">

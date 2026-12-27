@@ -12,10 +12,18 @@
 import React, { useEffect, useState } from 'react';
 import { Globe, Play, CheckCircle2, KeyRound, Save, X, SlidersHorizontal } from 'lucide-react';
 import { gqlRequest } from '../libraries/GraphqlClient';
-import { InfoTooltip } from './InfoTooltip';
+import { InfoTooltip, TooltipAlign } from './InfoTooltip';
 import { useLocale } from '../hooks/UseLocale';
 import { ToastVariant } from './DashboardLayout';
-import { MfaChallengeMethod, type IamSystem, type IdentityProvider } from '../domains/Identity';
+import {
+  getIdentityProviderClientConsoleUrl,
+  getIdentityProviderFullName,
+  getIdentityProviderProtocolLabel,
+  MfaChallengeMethod,
+  sortIdentityProviders,
+  type IamSystem,
+  type IdentityProvider,
+} from '../domains/Identity';
 
 interface IdpAndOAuthSandboxProps {
   token: string;
@@ -28,6 +36,7 @@ const IDP_QUERY = `
     identityProviders {
       id
       name
+      fullName
       providerType
       issuerUrl
       authUrl
@@ -80,7 +89,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
         query: IDP_QUERY,
         operationName: 'IdpAndSystems',
       });
-      setIdps(data.identityProviders);
+      setIdps(sortIdentityProviders(data.identityProviders));
       setSystems(data.systems);
       if (data.systems[0]) setSandboxClientId(data.systems[0].clientId);
     } catch (err) {
@@ -101,13 +110,14 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
         operationName: 'UpdateIdp',
         query: `
           mutation UpdateIdp($id: ID!, $input: IdpUpdateInput!) {
-            updateIdentityProvider(id: $id, input: $input) { id name enabled }
+            updateIdentityProvider(id: $id, input: $input) { id name fullName enabled }
           }
         `,
         variables: {
           id: editingIdp.id,
           input: {
             name: editingIdp.name,
+            fullName: editingIdp.fullName,
             issuerUrl: editingIdp.issuerUrl,
             authUrl: editingIdp.authUrl,
             tokenUrl: editingIdp.tokenUrl,
@@ -223,16 +233,36 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
 
       {/* Identity Providers Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {idps.map((idp) => (
+        {sortIdentityProviders(idps).map((idp) => {
+          const fullName = idp.fullName || getIdentityProviderFullName(idp.providerType, idp.name);
+          const protocolLabel = getIdentityProviderProtocolLabel(idp.providerType);
+          const statusLabel = !idp.enabled
+            ? t('idp.statusDisabled')
+            : idp.simulationMode
+              ? t('idp.statusSimulated')
+              : t('idp.statusEnabled');
+          const statusColor = !idp.enabled
+            ? 'text-slate-500'
+            : idp.simulationMode
+              ? 'text-blue-400'
+              : 'text-emerald-400';
+          return (
           <div key={idp.id} className="bg-[#111827] border border-slate-800/90 rounded-lg p-4 space-y-3">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Globe className="w-4 h-4 text-[#F6821F]" />
-                <div>
-                  <div className="text-sm font-semibold text-white">{idp.name}</div>
-                  <div className="text-[11px] font-mono text-slate-400">
-                    {idp.providerType} · {idp.enabled ? t('idp.enabled') : t('idp.disabled')} ·{' '}
-                    {idp.simulationMode ? t('idp.simSandbox') : t('idp.prodOauth')}
+              <div className="flex items-start gap-2.5 min-w-0">
+                <Globe className={`w-4 h-4 shrink-0 mt-0.5 ${statusColor}`} />
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-bold text-white truncate" title={fullName}>
+                      {idp.name}
+                    </span>
+                    <InfoTooltip text={fullName} />
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate">
+                    {protocolLabel}
+                  </div>
+                  <div className={`text-[10px] font-medium truncate ${statusColor}`}>
+                    {statusLabel}
                   </div>
                 </div>
               </div>
@@ -253,7 +283,8 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
               <div className="truncate">{t('idp.scopesLabel')}: {idp.scopes}</div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Live OAuth 2.0 + PKCE Sandbox */}
@@ -406,7 +437,10 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
             <form onSubmit={handleSaveIdp} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">{t('idp.displayNameLabel')}</label>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>{t('idp.displayNameLabel')}</span>
+                    <InfoTooltip text={t('idp.displayNameTooltip')} />
+                  </label>
                   <input
                     type="text"
                     required
@@ -416,7 +450,42 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Client ID</label>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>{t('idp.fullNameLabel')}</span>
+                    <InfoTooltip align={TooltipAlign.RIGHT} text={t('idp.fullNameTooltip')} />
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingIdp.fullName}
+                    onChange={(e) => setEditingIdp({ ...editingIdp, fullName: e.target.value })}
+                    className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>Client ID</span>
+                    {(() => {
+                      const consoleUrl = getIdentityProviderClientConsoleUrl(editingIdp.providerType);
+                      return (
+                        <InfoTooltip
+                          text={
+                            consoleUrl
+                              ? t('idp.clientIdTooltip')
+                              : `${t('idp.clientIdTooltip')} ${t('idp.clientIdEnterpriseHint')}`
+                          }
+                          link={
+                            consoleUrl
+                              ? {
+                                  href: consoleUrl,
+                                  label: t('idp.clientIdConsoleLink', { provider: editingIdp.name }),
+                                }
+                              : undefined
+                          }
+                        />
+                      );
+                    })()}
+                  </label>
                   <input
                     type="text"
                     value={editingIdp.clientId}
@@ -425,7 +494,10 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Issuer URL</label>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>Issuer URL</span>
+                    <InfoTooltip align={TooltipAlign.RIGHT} text={t('idp.issuerUrlTooltip')} />
+                  </label>
                   <input
                     type="text"
                     value={editingIdp.issuerUrl}
@@ -434,7 +506,10 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Authorization URL</label>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>Authorization URL</span>
+                    <InfoTooltip text={t('idp.authUrlTooltip')} />
+                  </label>
                   <input
                     type="text"
                     value={editingIdp.authUrl}
@@ -443,7 +518,10 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Token URL</label>
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>Token URL</span>
+                    <InfoTooltip align={TooltipAlign.RIGHT} text={t('idp.tokenUrlTooltip')} />
+                  </label>
                   <input
                     type="text"
                     value={editingIdp.tokenUrl}
@@ -451,8 +529,11 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                     className="w-full bg-[#090D16] border border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-white"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">UserInfo URL</label>
+                <div className="sm:col-span-2">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                    <span>UserInfo URL</span>
+                    <InfoTooltip text={t('idp.userinfoUrlTooltip')} />
+                  </label>
                   <input
                     type="text"
                     value={editingIdp.userinfoUrl}
@@ -463,7 +544,10 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">{t('idp.scopesInputLabel')}</label>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300 mb-1">
+                  <span>{t('idp.scopesInputLabel')}</span>
+                  <InfoTooltip text={t('idp.scopesTooltip')} />
+                </label>
                 <input
                   type="text"
                   value={editingIdp.scopes}
@@ -472,8 +556,8 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-slate-800 text-xs text-slate-300">
-                <label className="flex items-center gap-2 cursor-pointer">
+              <div className="flex items-center gap-6 flex-nowrap pt-2 border-t border-slate-800 text-xs text-slate-300">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={editingIdp.enabled}
@@ -481,8 +565,9 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
                   <span>{t('idp.providerEnabledCheck')}</span>
+                  <InfoTooltip text={t('idp.enabledTooltip')} />
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={editingIdp.simulationMode}
@@ -490,6 +575,7 @@ export const IdpAndOAuthSandbox: React.FC<IdpAndOAuthSandboxProps> = ({
                     className="rounded border-slate-700 bg-[#090D16]"
                   />
                   <span>{t('idp.simModeCheck')}</span>
+                  <InfoTooltip text={t('idp.simulatedTooltip')} />
                 </label>
               </div>
 

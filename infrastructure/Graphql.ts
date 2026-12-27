@@ -41,6 +41,7 @@ import {
   DeviceStatus,
   DeviceType,
   EdgeCacheStatus,
+  getIdentityProviderFullName,
   HealthTransitionStatus,
   PkiKeyAlgorithm,
   RevocationReason,
@@ -230,6 +231,7 @@ const schema = buildSchema(`
   type IdentityProvider {
     id: ID!
     name: String!
+    fullName: String!
     providerType: String!
     issuerUrl: String!
     authUrl: String!
@@ -605,6 +607,7 @@ const schema = buildSchema(`
 
   input IdpUpdateInput {
     name: String
+    fullName: String
     issuerUrl: String
     authUrl: String
     tokenUrl: String
@@ -1417,6 +1420,7 @@ function mapIdp(row: IdentityProviderRow) {
   return {
     id: row.id,
     name: row.name,
+    fullName: row.full_name || getIdentityProviderFullName(row.provider_type, row.name),
     providerType: row.provider_type,
     issuerUrl: row.issuer_url,
     authUrl: row.auth_url,
@@ -1887,7 +1891,20 @@ const rootValue = {
   identityProviders: (_args: unknown, ctx: GraphQLRequestContext) => {
     requireAuth(ctx);
     ctx.trackRead();
-    const rows = db.prepare('SELECT * FROM identity_providers ORDER BY name ASC').all() as IdentityProviderRow[];
+    const rows = db
+      .prepare(
+        `SELECT * FROM identity_providers
+         ORDER BY enabled DESC,
+           simulation_mode ASC,
+           CASE provider_type
+             WHEN 'google' THEN 1
+             WHEN 'microsoft' THEN 2
+             WHEN 'github' THEN 3
+             WHEN 'enterprise' THEN 4
+             ELSE 5
+           END, name ASC`
+      )
+      .all() as IdentityProviderRow[];
     return rows.map(mapIdp);
   },
 
@@ -2516,7 +2533,7 @@ const rootValue = {
   deleteSystem: ({ id }: { id: string }, ctx: GraphQLRequestContext) => {
     const jwt = requirePermission(ctx, 'iam:systems:write');
     if (id === 'secure-identity') {
-      throw new Error('PROTECTED_RESOURCE: O sistema principal Secure Identity Authority nao pode ser removido.');
+      throw new Error('PROTECTED_RESOURCE: O sistema principal Identity Authority nao pode ser removido.');
     }
     const existing = db.prepare('SELECT * FROM systems WHERE id = ?').get(id) as SystemRow | undefined;
     if (!existing) throw new Error('NOT_FOUND: Sistema nao encontrado.');
@@ -3414,11 +3431,12 @@ const rootValue = {
     const now = new Date().toISOString();
     db.prepare(`
       UPDATE identity_providers SET
-        name = ?, issuer_url = ?, auth_url = ?, token_url = ?, userinfo_url = ?,
+        name = ?, full_name = ?, issuer_url = ?, auth_url = ?, token_url = ?, userinfo_url = ?,
         client_id = ?, scopes = ?, simulation_mode = ?, enabled = ?, updated_at = ?
       WHERE id = ?
     `).run(
       String(input.name ?? existing.name),
+      String(input.fullName ?? (existing.full_name || getIdentityProviderFullName(existing.provider_type, existing.name))),
       String(input.issuerUrl ?? existing.issuer_url),
       String(input.authUrl ?? existing.auth_url),
       String(input.tokenUrl ?? existing.token_url),

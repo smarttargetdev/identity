@@ -323,7 +323,7 @@ export default function Application() {
   const canWriteUsers = hasPermission('iam:users:write');
   const canWriteSystems = hasPermission('iam:systems:write');
   const canWriteRoles = hasPermission('iam:roles:write');
-  const platformName = publicConfig?.platformName || 'Secure Identity Authority';
+  const platformName = publicConfig?.platformName || 'Identity Authority';
   const platformVersion = publicConfig?.version ?? null;
   const companyName = publicConfig?.companyName || 'Smart Target';
   const copyrightYear = publicConfig?.copyrightYear || '2026';

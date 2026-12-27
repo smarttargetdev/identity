@@ -887,6 +887,86 @@
     "es-ES": "Seleccione un sistema para consultar sus políticas de seguridad y configuración de TTL.",
     "de-DE": "Wählen Sie ein System aus, um dessen Sicherheitsrichtlinien und TTL-Konfiguration anzuzeigen."
   },
+  "trailer.systemTooltip": {
+    "en-US": "Target application or console where authentication and access token issuance apply.",
+    "pt-BR": "Sistema ou aplicação alvo para onde a autenticação e a emissão do token serão realizadas.",
+    "fr-FR": "Application ou console cible pour l'authentification et l'émission du jeton.",
+    "it-IT": "Sistema o applicazione di destinazione per l'autenticazione e l'emissione del token.",
+    "es-ES": "Sistema o aplicación de destino para la autenticación y emisión del token.",
+    "de-DE": "Zielsystem oder Anwendung für Anmeldung und Token-Ausstellung."
+  },
+  "trailer.environmentTooltip": {
+    "en-US": "Active runtime environment controlling policies, sandboxes, and quick test accounts.",
+    "pt-BR": "Ambiente de execução ativo que controla políticas, sandboxes e contas de teste.",
+    "fr-FR": "Environnement d'exécution actif régissant les politiques et les comptes de test.",
+    "it-IT": "Ambiente di esecuzione attivo che controlla politiche, sandbox e account di test.",
+    "es-ES": "Entorno de ejecución activo que controla políticas, sandboxes y cuentas de prueba.",
+    "de-DE": "Aktive Laufzeitumgebung für Richtlinien, Sandboxes und Testkonten."
+  },
+  "trailer.signingAlgTooltip": {
+    "en-US": "Cryptographic algorithm used to sign JWT tokens (RS256 asymmetric or HS256 symmetric).",
+    "pt-BR": "Algoritmo criptográfico usado para assinar os tokens JWT (RS256 assimétrico ou HS256 simétrico).",
+    "fr-FR": "Algorithme cryptographique utilisé pour signer les jetons JWT (RS256 ou HS256).",
+    "it-IT": "Algoritmo crittografico usato per firmare i token JWT (RS256 o HS256).",
+    "es-ES": "Algoritmo criptográfico utilizado para firmar los tokens JWT (RS256 o HS256).",
+    "de-DE": "Kryptografischer Algorithmus zum Signieren von JWT-Tokens (RS256 oder HS256)."
+  },
+  "trailer.tokenTtlTooltip": {
+    "en-US": "Maximum validity duration of issued JWT access tokens before re-authentication is required.",
+    "pt-BR": "Tempo máximo de validade do token JWT emitido antes de exigir nova autenticação.",
+    "fr-FR": "Durée maximale de validité des jetons JWT émis avant nouvelle authentification.",
+    "it-IT": "Durata massima di validità dei token JWT emessi prima di richiedere un nuovo accesso.",
+    "es-ES": "Duración máxima de validez del token JWT emitido antes de requerir nueva autenticación.",
+    "de-DE": "Maximale Gültigkeitsdauer ausgestellter JWT-Tokens vor erneuter Anmeldung."
+  },
+  "trailer.cacheTtlTooltip": {
+    "en-US": "Edge cache duration for authorization and GraphQL query responses scoped to this system.",
+    "pt-BR": "Tempo de retenção em cache na borda para consultas GraphQL e autorizações deste sistema.",
+    "fr-FR": "Durée de mise en cache en périphérie pour les requêtes GraphQL et autorisations de ce système.",
+    "it-IT": "Durata della cache edge per le query GraphQL e le autorizzazioni di questo sistema.",
+    "es-ES": "Duración en caché de borde para consultas GraphQL y autorizaciones de este sistema.",
+    "de-DE": "Edge-Cache-Dauer für GraphQL-Abfragen und Autorisierungen dieses Systems."
+  },
+  "trailer.secureAuthTooltip": {
+    "en-US": "Second-factor authentication policy (2FA/MFA) and methods enabled for this system.",
+    "pt-BR": "Política de autenticação em dois fatores (2FA/MFA) e métodos permitidos para este sistema.",
+    "fr-FR": "Politique d'authentification à deux facteurs (2FA/MFA) et méthodes autorisées.",
+    "it-IT": "Politica di autenticazione a due fattori (2FA/MFA) e metodi abilitati per questo sistema.",
+    "es-ES": "Política de autenticación en dos factores (2FA/MFA) y métodos habilitados para este sistema.",
+    "de-DE": "Zwei-Faktor-Authentifizierungsrichtlinie (2FA/MFA) und zulässige Methoden."
+  },
+  "trailer.clientIdTooltip": {
+    "en-US": "Public OAuth 2.0 / OIDC client identifier associated with this system.",
+    "pt-BR": "Identificador público OAuth 2.0 / OIDC (Client ID) associado a este sistema.",
+    "fr-FR": "Identifiant client public OAuth 2.0 / OIDC associé à ce système.",
+    "it-IT": "Identificativo client pubblico OAuth 2.0 / OIDC associato a questo sistema.",
+    "es-ES": "Identificador de cliente público OAuth 2.0 / OIDC asociado a este sistema.",
+    "de-DE": "Öffentliche OAuth-2.0-/OIDC-Client-ID dieses Systems."
+  },
+  "login.userTooltip": {
+    "en-US": "Enter your login or e-mail address, or select an identity provider or test account.",
+    "pt-BR": "Informe seu login ou e-mail, ou selecione um provedor de identidade ou conta de teste.",
+    "fr-FR": "Saisissez votre identifiant ou e-mail, ou choisissez un fournisseur ou un compte de test.",
+    "it-IT": "Inserisci il tuo login o e-mail, oppure seleziona un provider o un account di test.",
+    "es-ES": "Ingrese su usuario o correo, o seleccione un proveedor de identidad o cuenta de prueba.",
+    "de-DE": "Geben Sie Ihren Benutzernamen oder Ihre E-Mail ein oder wählen Sie einen Anbieter."
+  },
+  "login.passwordTooltip": {
+    "en-US": "Account password used to validate your credentials. Automatically filled for quick test accounts.",
+    "pt-BR": "Senha da conta usada para validar suas credenciais. Preenchida automaticamente para contas de teste.",
+    "fr-FR": "Mot de passe du compte utilisé pour valider vos identifiants.",
+    "it-IT": "Password dell'account usata per verificare le credenziali.",
+    "es-ES": "Contraseña de la cuenta usada para validar sus credenciales.",
+    "de-DE": "Kontopasswort zur Überprüfung Ihrer Anmeldedaten."
+  },
+  "token.systemTooltip": {
+    "en-US": "Select the target system that will be set as the audience (aud) of the issued JWT token.",
+    "pt-BR": "Selecione o sistema alvo que será definido como audiência (aud) no token JWT emitido.",
+    "fr-FR": "Sélectionnez le système cible défini comme audience (aud) du jeton JWT émis.",
+    "it-IT": "Seleziona il sistema di destinazione definito come audience (aud) del token JWT emesso.",
+    "es-ES": "Seleccione el sistema de destino que se definirá como audiencia (aud) del token JWT emitido.",
+    "de-DE": "Wählen Sie das Zielsystem als Audience (aud) des ausgestellten JWT-Tokens."
+  },
   "login.headerProtocols": {
     "en-US": "OAuth 2.0 / OIDC",
     "pt-BR": "OAuth 2.0 / OIDC",
@@ -1558,6 +1638,134 @@
     "it-IT": "Genera nuovo token",
     "es-ES": "Generar nuevo token",
     "de-DE": "Neues Token erzeugen"
+  },
+  "token.scopesLabel": {
+    "en-US": "Default OAuth 2.0 Scopes",
+    "pt-BR": "Escopos OAuth 2.0 padrão",
+    "fr-FR": "Portées OAuth 2.0 par défaut",
+    "it-IT": "Ambiti OAuth 2.0 predefiniti",
+    "es-ES": "Ámbitos OAuth 2.0 predeterminados",
+    "de-DE": "Standard-OAuth-2.0-Scopes"
+  },
+  "token.scopesTooltip": {
+    "en-US": "Customize which OAuth 2.0 scopes are included in issued tokens by default. Changes are saved in this browser and sent in the JWT scope claim.",
+    "pt-BR": "Personalize quais escopos OAuth 2.0 serão incluídos por padrão nos tokens emitidos. As alterações ficam salvas neste navegador e são enviadas na claim scope do JWT.",
+    "fr-FR": "Personnalisez les portées OAuth 2.0 incluses par défaut dans les jetons émis. Les modifications sont enregistrées dans ce navigateur et ajoutées à la claim scope du JWT.",
+    "it-IT": "Personalizza quali ambiti OAuth 2.0 includere per impostazione predefinita nei token emessi. Le modifiche vengono salvate in questo browser e inviate nella claim scope del JWT.",
+    "es-ES": "Personalice qué ámbitos OAuth 2.0 se incluyen de forma predeterminada en los tokens emitidos. Los cambios se guardan en este navegador y se envían en la claim scope del JWT.",
+    "de-DE": "Passen Sie an, welche OAuth-2.0-Scopes standardmäßig in ausgestellte Tokens aufgenommen werden. Änderungen werden in diesem Browser gespeichert und im JWT-Claim scope gesendet."
+  },
+  "token.scopesResetBtn": {
+    "en-US": "Reset defaults",
+    "pt-BR": "Restaurar padrão",
+    "fr-FR": "Réinitialiser",
+    "it-IT": "Ripristina predefiniti",
+    "es-ES": "Restablecer",
+    "de-DE": "Zurücksetzen"
+  },
+  "token.scopesCustomPlaceholder": {
+    "en-US": "Add custom scope (e.g. api:read)",
+    "pt-BR": "Adicionar escopo personalizado (ex.: api:read)",
+    "fr-FR": "Ajouter une portée (ex. api:read)",
+    "it-IT": "Aggiungi ambito personalizzato (es. api:read)",
+    "es-ES": "Agregar ámbito personalizado (ej. api:read)",
+    "de-DE": "Eigenen Scope hinzufügen (z. B. api:read)"
+  },
+  "token.scopesAddBtn": {
+    "en-US": "Add",
+    "pt-BR": "Adicionar",
+    "fr-FR": "Ajouter",
+    "it-IT": "Aggiungi",
+    "es-ES": "Agregar",
+    "de-DE": "Hinzufügen"
+  },
+  "token.scopesRemoveAria": {
+    "en-US": "Remove scope {scope}",
+    "pt-BR": "Remover escopo {scope}",
+    "fr-FR": "Supprimer la portée {scope}",
+    "it-IT": "Rimuovi ambito {scope}",
+    "es-ES": "Eliminar ámbito {scope}",
+    "de-DE": "Scope {scope} entfernen"
+  },
+  "token.scopesInvalidErr": {
+    "en-US": "Use only letters, numbers, and . _ : / - (no spaces).",
+    "pt-BR": "Use apenas letras, números e . _ : / - (sem espaços).",
+    "fr-FR": "Utilisez uniquement des lettres, chiffres et . _ : / - (sans espaces).",
+    "it-IT": "Usa solo lettere, numeri e . _ : / - (senza spazi).",
+    "es-ES": "Use solo letras, números y . _ : / - (sin espacios).",
+    "de-DE": "Nur Buchstaben, Ziffern sowie . _ : / - (ohne Leerzeichen)."
+  },
+  "token.scopesDuplicateErr": {
+    "en-US": "This scope is already in the list.",
+    "pt-BR": "Este escopo já está na lista.",
+    "fr-FR": "Cette portée est déjà dans la liste.",
+    "it-IT": "Questo ambito è già nell'elenco.",
+    "es-ES": "Este ámbito ya está en la lista.",
+    "de-DE": "Dieser Scope ist bereits in der Liste."
+  },
+  "token.scopesEmptyHint": {
+    "en-US": "Select at least one scope to issue a token.",
+    "pt-BR": "Selecione ao menos um escopo para emitir o token.",
+    "fr-FR": "Sélectionnez au moins une portée pour émettre un jeton.",
+    "it-IT": "Seleziona almeno un ambito per emettere un token.",
+    "es-ES": "Seleccione al menos un ámbito para emitir un token.",
+    "de-DE": "Wählen Sie mindestens einen Scope aus, um ein Token auszustellen."
+  },
+  "token.scopesSelectedCount": {
+    "en-US": "{count} active",
+    "pt-BR": "{count} ativo(s)",
+    "fr-FR": "{count} actif(s)",
+    "it-IT": "{count} attivo/i",
+    "es-ES": "{count} activo(s)",
+    "de-DE": "{count} aktiv"
+  },
+  "token.scopeDescOpenid": {
+    "en-US": "Enables OpenID Connect identity authentication and subject claim (sub).",
+    "pt-BR": "Habilita a autenticação de identidade OpenID Connect e a claim sub.",
+    "fr-FR": "Active l'authentification d'identité OpenID Connect et la claim sub.",
+    "it-IT": "Abilita l'autenticazione OpenID Connect e la claim sub.",
+    "es-ES": "Habilita la autenticación OpenID Connect y la claim sub.",
+    "de-DE": "Aktiviert die OpenID-Connect-Identitätsauthentifizierung und den Claim sub."
+  },
+  "token.scopeDescProfile": {
+    "en-US": "Includes basic user profile information such as display name.",
+    "pt-BR": "Inclui informações básicas do perfil do usuário, como o nome de exibição.",
+    "fr-FR": "Inclut les informations de profil de base telles que le nom affiché.",
+    "it-IT": "Include le informazioni di base del profilo come il nome visualizzato.",
+    "es-ES": "Incluye información básica del perfil como el nombre para mostrar.",
+    "de-DE": "Enthält grundlegende Profilinformationen wie den Anzeigenamen."
+  },
+  "token.scopeDescEmail": {
+    "en-US": "Includes the user's email address claim in the issued token.",
+    "pt-BR": "Inclui a claim de endereço de e-mail do usuário no token emitido.",
+    "fr-FR": "Inclut la claim d'adresse e-mail de l'utilisateur dans le jeton émis.",
+    "it-IT": "Include la claim dell'indirizzo e-mail nel token emesso.",
+    "es-ES": "Incluye la claim del correo electrónico del usuario en el token emitido.",
+    "de-DE": "Enthält den E-Mail-Adressen-Claim des Benutzers im ausgestellten Token."
+  },
+  "token.scopeDescOfflineAccess": {
+    "en-US": "Requests offline access capability in the token scope claim.",
+    "pt-BR": "Solicita acesso offline na claim de escopo do token.",
+    "fr-FR": "Demande l'accès hors ligne dans la claim de portée du jeton.",
+    "it-IT": "Richiede la capacità di accesso offline nella claim scope del token.",
+    "es-ES": "Solicita acceso sin conexión en la claim de ámbito del token.",
+    "de-DE": "Fordert Offline-Zugriff im Scope-Claim des Tokens an."
+  },
+  "token.scopeDescCustom": {
+    "en-US": "Custom OAuth 2.0 scope.",
+    "pt-BR": "Escopo OAuth 2.0 personalizado.",
+    "fr-FR": "Portée OAuth 2.0 personnalisée.",
+    "it-IT": "Ambito OAuth 2.0 personalizzato.",
+    "es-ES": "Ámbito OAuth 2.0 personalizado.",
+    "de-DE": "Benutzerdefinierter OAuth-2.0-Scope."
+  },
+  "token.scopeClaimLabel": {
+    "en-US": "Scope",
+    "pt-BR": "Escopo",
+    "fr-FR": "Portée",
+    "it-IT": "Ambito",
+    "es-ES": "Ámbito",
+    "de-DE": "Scope"
   },
   "token.accessTokenLabel": {
     "en-US": "Access Token (JWT)",
@@ -5016,12 +5224,12 @@
     "de-DE": "Identity Providers"
   },
   "idp.tooltip": {
-    "en-US": "Configure Google, GitHub, generic OIDC, and Microsoft Entra ID / SAML providers in dedicated popups and test Authorization Code + PKCE live.",
-    "pt-BR": "Configure provedores Google, GitHub, OIDC genérico e Microsoft Entra ID / SAML em popups dedicados e teste o fluxo Authorization Code + PKCE ao vivo.",
-    "fr-FR": "Configurez Google, GitHub, OIDC générique et Microsoft Entra ID / SAML dans des fenêtres dédiées et testez Authorization Code + PKCE en direct.",
-    "it-IT": "Configura Google, GitHub, OIDC generico e Microsoft Entra ID / SAML in finestre dedicate e testa Authorization Code + PKCE in diretta.",
-    "es-ES": "Configure Google, GitHub, OIDC genérico y Microsoft Entra ID / SAML en diálogos dedicados y pruebe Authorization Code + PKCE en vivo.",
-    "de-DE": "Konfigurieren Sie Google, GitHub, generisches OIDC und Microsoft Entra ID / SAML in eigenen Dialogen und testen Sie Authorization Code + PKCE live."
+    "en-US": "Configure Google, Microsoft, Github, and Empresarial providers in dedicated popups and test Authorization Code + PKCE live.",
+    "pt-BR": "Configure provedores Google, Microsoft, Github e Empresarial em popups dedicados e teste o fluxo Authorization Code + PKCE ao vivo.",
+    "fr-FR": "Configurez les fournisseurs Google, Microsoft, Github et Empresarial dans des fenêtres dédiées et testez Authorization Code + PKCE en direct.",
+    "it-IT": "Configura i provider Google, Microsoft, Github ed Empresarial in finestre dedicate e testa Authorization Code + PKCE in diretta.",
+    "es-ES": "Configure los proveedores Google, Microsoft, Github y Empresarial en diálogos dedicados y pruebe Authorization Code + PKCE en vivo.",
+    "de-DE": "Konfigurieren Sie Google-, Microsoft-, Github- und Empresarial-Anbieter in eigenen Dialogen und testen Sie Authorization Code + PKCE live."
   },
   "idp.errLoad": {
     "en-US": "Error loading external providers.",
@@ -5118,6 +5326,30 @@
     "it-IT": "disabilitato",
     "es-ES": "desactivado",
     "de-DE": "deaktiviert"
+  },
+  "idp.statusEnabled": {
+    "en-US": "Enabled",
+    "pt-BR": "Habilitado",
+    "fr-FR": "Activé",
+    "it-IT": "Abilitato",
+    "es-ES": "Habilitado",
+    "de-DE": "Aktiviert"
+  },
+  "idp.statusSimulated": {
+    "en-US": "Simulated",
+    "pt-BR": "Simulado",
+    "fr-FR": "Simulé",
+    "it-IT": "Simulato",
+    "es-ES": "Simulado",
+    "de-DE": "Simuliert"
+  },
+  "idp.statusDisabled": {
+    "en-US": "Disabled",
+    "pt-BR": "Desativado",
+    "fr-FR": "Désactivé",
+    "it-IT": "Disabilitato",
+    "es-ES": "Desactivado",
+    "de-DE": "Deaktiviert"
   },
   "idp.simSandbox": {
     "en-US": "simulated sandbox",
@@ -5263,13 +5495,93 @@
     "es-ES": "Configurar proveedor externo: {name}",
     "de-DE": "Externen Anbieter konfigurieren: {name}"
   },
+  "idp.fullNameLabel": {
+    "en-US": "Name",
+    "pt-BR": "Nome",
+    "fr-FR": "Nom",
+    "it-IT": "Nome",
+    "es-ES": "Nombre",
+    "de-DE": "Name"
+  },
+  "idp.fullNameTooltip": {
+    "en-US": "Full official name of the identity provider displayed in tooltips and technical documentation.",
+    "pt-BR": "Nome completo oficial do provedor de identidade exibido nos tooltips e documentação técnica.",
+    "fr-FR": "Nom officiel complet du fournisseur d'identité affiché dans les infobulles et la documentation technique.",
+    "it-IT": "Nome ufficiale completo del provider di identità visualizzato nei tooltip e nella documentazione tecnica.",
+    "es-ES": "Nombre oficial completo del proveedor de identidad mostrado en los tooltips y la documentación técnica.",
+    "de-DE": "Offizieller vollständiger Name des Identitätsanbieters in Tooltips und technischer Dokumentation."
+  },
   "idp.displayNameLabel": {
-    "en-US": "Display Name",
-    "pt-BR": "Nome de Exibição",
-    "fr-FR": "Nom affiché",
-    "it-IT": "Nome visualizzato",
-    "es-ES": "Nombre visible",
-    "de-DE": "Anzeigename"
+    "en-US": "Identifier",
+    "pt-BR": "Identificador",
+    "fr-FR": "Identifiant",
+    "it-IT": "Identificatore",
+    "es-ES": "Identificador",
+    "de-DE": "Kennung"
+  },
+  "idp.displayNameTooltip": {
+    "en-US": "Short display name shown on the login screen, token portal, and provider cards.",
+    "pt-BR": "Nome de exibição curto exibido na tela de login, no portal de token e nos cards de provedores.",
+    "fr-FR": "Nom court affiché sur l'écran de connexion, le portail de jetons et les cartes de fournisseurs.",
+    "it-IT": "Nome breve mostrato nella schermata di accesso, nel portale token e nelle schede dei provider.",
+    "es-ES": "Nombre corto mostrado en la pantalla de inicio de sesión, portal de tokens y tarjetas de proveedores.",
+    "de-DE": "Kurzname für Anmeldebildschirm, Token-Portal und Anbieterkarten."
+  },
+  "idp.clientIdTooltip": {
+    "en-US": "OAuth 2.0 / OIDC Client ID registered with the external identity provider. Click the info icon to open the provider console link.",
+    "pt-BR": "Identificador Client ID OAuth 2.0 / OIDC registrado no provedor externo. Clique no ícone para abrir o link de criação do cliente.",
+    "fr-FR": "Identifiant Client ID OAuth 2.0 / OIDC enregistré auprès du fournisseur externe. Cliquez sur l'icône pour ouvrir le lien de création.",
+    "it-IT": "Identificativo Client ID OAuth 2.0 / OIDC registrato presso il provider esterno. Clicca l'icona per aprire il link di creazione.",
+    "es-ES": "Identificador Client ID OAuth 2.0 / OIDC registrado en el proveedor externo. Haga clic en el icono para abrir el enlace de creación.",
+    "de-DE": "OAuth-2.0-/OIDC-Client-ID beim externen Anbieter. Klicken Sie auf das Symbol, um die Konsole zu öffnen."
+  },
+  "idp.clientIdConsoleLink": {
+    "en-US": "Create client in {provider}",
+    "pt-BR": "Criar cliente no {provider}",
+    "fr-FR": "Créer un client sur {provider}",
+    "it-IT": "Crea client su {provider}",
+    "es-ES": "Crear cliente en {provider}",
+    "de-DE": "Client bei {provider} erstellen"
+  },
+  "idp.clientIdEnterpriseHint": {
+    "en-US": "Create the OAuth 2.0 / OIDC client in your enterprise identity provider's admin console.",
+    "pt-BR": "Crie o cliente OAuth 2.0 / OIDC no painel administrativo do seu provedor de identidade empresarial.",
+    "fr-FR": "Créez le client OAuth 2.0 / OIDC dans la console d'administration de votre fournisseur d'entreprise.",
+    "it-IT": "Crea il client OAuth 2.0 / OIDC nella console di amministrazione del provider aziendale.",
+    "es-ES": "Cree el cliente OAuth 2.0 / OIDC en la consola administrativa de su proveedor empresarial.",
+    "de-DE": "Erstellen Sie den OAuth-2.0-/OIDC-Client in der Admin-Konsole Ihres Unternehmensanbieters."
+  },
+  "idp.issuerUrlTooltip": {
+    "en-US": "Base Issuer URL (iss claim) published by the provider for OIDC discovery.",
+    "pt-BR": "URL base do emissor (claim iss) publicada pelo provedor para descoberta OIDC.",
+    "fr-FR": "URL de base de l'émetteur (claim iss) publiée par le fournisseur pour la découverte OIDC.",
+    "it-IT": "URL base dell'emittente (claim iss) pubblicata dal provider per la discovery OIDC.",
+    "es-ES": "URL base del emisor (claim iss) publicada por el proveedor para descubrimiento OIDC.",
+    "de-DE": "Basis-Issuer-URL (iss-Claim), die vom Anbieter für die OIDC-Discovery veröffentlicht wird."
+  },
+  "idp.authUrlTooltip": {
+    "en-US": "Authorization endpoint where users are redirected to authenticate.",
+    "pt-BR": "Endpoint de autorização para onde os usuários são redirecionados para autenticação.",
+    "fr-FR": "Point de terminaison d'autorisation vers lequel les utilisateurs sont redirigés.",
+    "it-IT": "Endpoint di autorizzazione a cui gli utenti vengono reindirizzati per l'autenticazione.",
+    "es-ES": "Endpoint de autorización al que se redirige a los usuarios para autenticarse.",
+    "de-DE": "Autorisierungsendpunkt, zu dem Benutzer zur Anmeldung weitergeleitet werden."
+  },
+  "idp.tokenUrlTooltip": {
+    "en-US": "Token endpoint used to exchange authorization codes for access tokens.",
+    "pt-BR": "Endpoint de token usado para trocar códigos de autorização por tokens de acesso.",
+    "fr-FR": "Point de terminaison de jeton utilisé pour échanger les codes d'autorisation contre des jetons.",
+    "it-IT": "Endpoint dei token usato per scambiare i codici di autorizzazione con token di accesso.",
+    "es-ES": "Endpoint de token utilizado para intercambiar códigos de autorización por tokens de acceso.",
+    "de-DE": "Token-Endpunkt zum Austausch von Autorisierungscodes gegen Zugriffstoken."
+  },
+  "idp.userinfoUrlTooltip": {
+    "en-US": "UserInfo endpoint queried with the access token to fetch the user profile claims.",
+    "pt-BR": "Endpoint UserInfo consultado com o token de acesso para obter os dados do perfil do usuário.",
+    "fr-FR": "Point de terminaison UserInfo interrogé avec le jeton pour récupérer le profil utilisateur.",
+    "it-IT": "Endpoint UserInfo interrogato con il token di accesso per ottenere il profilo utente.",
+    "es-ES": "Endpoint UserInfo consultado con el token de acceso para obtener el perfil del usuario.",
+    "de-DE": "UserInfo-Endpunkt, der mit dem Zugriffstoken zum Abrufen der Profildaten genutzt wird."
   },
   "idp.scopesInputLabel": {
     "en-US": "Scopes (OIDC / OAuth 2.0)",
@@ -5279,21 +5591,45 @@
     "es-ES": "Scopes (OIDC / OAuth 2.0)",
     "de-DE": "Scopes (OIDC / OAuth 2.0)"
   },
+  "idp.scopesTooltip": {
+    "en-US": "Space-separated list of OAuth 2.0 / OIDC scopes requested during sign-in.",
+    "pt-BR": "Lista de escopos OAuth 2.0 / OIDC separados por espaço solicitados na autenticação.",
+    "fr-FR": "Liste des scopes OAuth 2.0 / OIDC séparés par des espaces demandés lors de la connexion.",
+    "it-IT": "Elenco di scope OAuth 2.0 / OIDC separati da spazi richiesti durante l'accesso.",
+    "es-ES": "Lista de scopes OAuth 2.0 / OIDC separados por espacios solicitados al iniciar sesión.",
+    "de-DE": "Durch Leerzeichen getrennte Liste der beim Login angeforderten OAuth-2.0-/OIDC-Scopes."
+  },
   "idp.providerEnabledCheck": {
-    "en-US": "Provider Enabled",
-    "pt-BR": "Provedor Habilitado",
-    "fr-FR": "Fournisseur activé",
-    "it-IT": "Provider abilitato",
-    "es-ES": "Proveedor activado",
-    "de-DE": "Anbieter aktiviert"
+    "en-US": "Enabled",
+    "pt-BR": "Habilitado",
+    "fr-FR": "Activé",
+    "it-IT": "Abilitato",
+    "es-ES": "Habilitado",
+    "de-DE": "Aktiviert"
+  },
+  "idp.enabledTooltip": {
+    "en-US": "Enables or disables this identity provider for authentication flows.",
+    "pt-BR": "Ativa ou desativa este provedor de identidade nos fluxos de autenticação.",
+    "fr-FR": "Active ou désactive ce fournisseur d'identité pour l'authentification.",
+    "it-IT": "Abilita o disabilita questo provider di identità per i flussi di autenticazione.",
+    "es-ES": "Activa o desactiva este proveedor de identidad en los flujos de autenticación.",
+    "de-DE": "Aktiviert oder deaktiviert diesen Identitätsanbieter für Anmeldevorgänge."
   },
   "idp.simModeCheck": {
-    "en-US": "Interactive Simulation Mode",
-    "pt-BR": "Modo Simulação Interativa",
-    "fr-FR": "Mode simulation interactif",
-    "it-IT": "Modalità simulazione interattiva",
-    "es-ES": "Modo simulación interactivo",
-    "de-DE": "Interaktiver Simulationsmodus"
+    "en-US": "Simulated",
+    "pt-BR": "Simulado",
+    "fr-FR": "Simulé",
+    "it-IT": "Simulato",
+    "es-ES": "Simulado",
+    "de-DE": "Simuliert"
+  },
+  "idp.simulatedTooltip": {
+    "en-US": "Runs an interactive local simulation instead of redirecting to the external OAuth provider.",
+    "pt-BR": "Executa uma simulação interativa local em vez de redirecionar para o provedor OAuth externo.",
+    "fr-FR": "Exécute une simulation locale interactive au lieu de rediriger vers le fournisseur externe.",
+    "it-IT": "Esegue una simulazione locale interattiva invece di reindirizzare al provider esterno.",
+    "es-ES": "Ejecuta una simulación local interactiva en lugar de redirigir al proveedor externo.",
+    "de-DE": "Führt eine interaktive lokale Simulation anstelle einer externen Weiterleitung aus."
   },
   "idp.cancel": {
     "en-US": "Cancel",
@@ -10600,12 +10936,12 @@
     "de-DE": "PKI & Zertifikate"
   },
   "nav.pki": {
-    "en-US": "Authority",
-    "pt-BR": "Autoridade",
-    "fr-FR": "Autorité",
+    "en-US": "Authorities",
+    "pt-BR": "Autoridades",
+    "fr-FR": "Autorités",
     "it-IT": "Autorità",
-    "es-ES": "Autoridad",
-    "de-DE": "Autorität"
+    "es-ES": "Autoridades",
+    "de-DE": "Autoritäten"
   },
   "pki.title": {
     "en-US": "Public Key Infrastructure (PKI)",
@@ -10838,6 +11174,438 @@
     "it-IT": "Verifica e OCSP",
     "es-ES": "Verificar y OCSP",
     "de-DE": "Prüfen & OCSP"
+  },
+  "pki.tab.dnDesigner": {
+    "en-US": "DN Designer",
+    "pt-BR": "Designer de DN",
+    "fr-FR": "Concepteur de DN",
+    "it-IT": "Designer DN",
+    "es-ES": "Diseñador de DN",
+    "de-DE": "DN-Designer"
+  },
+  "dnDesigner.presetsTitle": {
+    "en-US": "Templates & Presets",
+    "pt-BR": "Modelos e Predefinições",
+    "fr-FR": "Modèles et Préréglages",
+    "it-IT": "Modelli e Preimpostazioni",
+    "es-ES": "Plantillas y Preajustes",
+    "de-DE": "Vorlagen & Presets"
+  },
+  "dnDesigner.presetsTooltip": {
+    "en-US": "Start from a standard certificate subject template or save your own reusable Distinguished Name presets in this browser.",
+    "pt-BR": "Comece a partir de um modelo padrão de Subject ou salve suas próprias predefinições de Distinguished Name neste navegador.",
+    "fr-FR": "Partez d'un modèle standard ou enregistrez vos propres préréglages de nom distingué dans ce navigateur.",
+    "it-IT": "Parti da un modello standard o salva i tuoi preset di Distinguished Name in questo browser.",
+    "es-ES": "Comience desde una plantilla estándar o guarde sus propios preajustes de Nombre Distinguido en este navegador.",
+    "de-DE": "Starten Sie mit einer Standardvorlage oder speichern Sie eigene Distinguished-Name-Presets in diesem Browser."
+  },
+  "dnDesigner.presetServerTls": {
+    "en-US": "Server TLS",
+    "pt-BR": "TLS de Servidor",
+    "fr-FR": "TLS Serveur",
+    "it-IT": "TLS Server",
+    "es-ES": "TLS Servidor",
+    "de-DE": "Server-TLS"
+  },
+  "dnDesigner.presetRootCa": {
+    "en-US": "Root CA",
+    "pt-BR": "CA Raiz",
+    "fr-FR": "AC Racine",
+    "it-IT": "CA Radice",
+    "es-ES": "CA Raíz",
+    "de-DE": "Root-CA"
+  },
+  "dnDesigner.presetDeviceMtls": {
+    "en-US": "Device mTLS",
+    "pt-BR": "mTLS Dispositivo",
+    "fr-FR": "mTLS Appareil",
+    "it-IT": "mTLS Dispositivo",
+    "es-ES": "mTLS Dispositivo",
+    "de-DE": "Geräte-mTLS"
+  },
+  "dnDesigner.presetUserSmime": {
+    "en-US": "User S/MIME",
+    "pt-BR": "Usuário S/MIME",
+    "fr-FR": "Utilisateur S/MIME",
+    "it-IT": "Utente S/MIME",
+    "es-ES": "Usuario S/MIME",
+    "de-DE": "Benutzer S/MIME"
+  },
+  "dnDesigner.presetCodeSigning": {
+    "en-US": "Code Signing",
+    "pt-BR": "Assinatura de Código",
+    "fr-FR": "Signature de Code",
+    "it-IT": "Firma del Codice",
+    "es-ES": "Firma de Código",
+    "de-DE": "Code-Signierung"
+  },
+  "dnDesigner.savePresetPlaceholder": {
+    "en-US": "Save current DN as preset (e.g. Corp API)",
+    "pt-BR": "Salvar DN atual como modelo (ex.: API Corp)",
+    "fr-FR": "Enregistrer le DN actuel (ex. API Corp)",
+    "it-IT": "Salva DN corrente come preset (es. API Corp)",
+    "es-ES": "Guardar DN actual como plantilla (ej. API Corp)",
+    "de-DE": "Aktuellen DN als Preset speichern (z. B. Corp API)"
+  },
+  "dnDesigner.savePresetBtn": {
+    "en-US": "Save Preset",
+    "pt-BR": "Salvar Modelo",
+    "fr-FR": "Enregistrer",
+    "it-IT": "Salva Preset",
+    "es-ES": "Guardar",
+    "de-DE": "Speichern"
+  },
+  "dnDesigner.deletePresetAria": {
+    "en-US": "Delete preset {name}",
+    "pt-BR": "Excluir modelo {name}",
+    "fr-FR": "Supprimer le modèle {name}",
+    "it-IT": "Elimina preset {name}",
+    "es-ES": "Eliminar plantilla {name}",
+    "de-DE": "Preset {name} löschen"
+  },
+  "dnDesigner.resetBtn": {
+    "en-US": "Reset",
+    "pt-BR": "Restaurar",
+    "fr-FR": "Réinitialiser",
+    "it-IT": "Ripristina",
+    "es-ES": "Restablecer",
+    "de-DE": "Zurücksetzen"
+  },
+  "dnDesigner.builderTitle": {
+    "en-US": "RDN Attributes Builder",
+    "pt-BR": "Construtor de Atributos RDN",
+    "fr-FR": "Constructeur d'attributs RDN",
+    "it-IT": "Costruttore Attributi RDN",
+    "es-ES": "Constructor de Atributos RDN",
+    "de-DE": "RDN-Attribut-Editor"
+  },
+  "dnDesigner.builderTooltip": {
+    "en-US": "Order Relative Distinguished Names (RDNs) from most specific (CN) to broadest (C). Values are automatically escaped per RFC 4514.",
+    "pt-BR": "Ordene os Relative Distinguished Names (RDNs) do mais específico (CN) ao mais amplo (C). Os valores são escapados automaticamente conforme RFC 4514.",
+    "fr-FR": "Ordonnez les RDN du plus spécifique (CN) au plus général (C). Les valeurs sont échappées selon la RFC 4514.",
+    "it-IT": "Ordina gli RDN dal più specifico (CN) al più ampio (C). I valori sono formattati automaticamente secondo RFC 4514.",
+    "es-ES": "Ordene los RDN del más específico (CN) al más amplio (C). Los valores se escapan automáticamente según RFC 4514.",
+    "de-DE": "Ordnen Sie die RDNs vom spezifischsten (CN) zum allgemeinsten (C). Werte werden gemäß RFC 4514 automatisch maskiert."
+  },
+  "dnDesigner.statusValid": {
+    "en-US": "Valid DN",
+    "pt-BR": "DN Válido",
+    "fr-FR": "DN Valide",
+    "it-IT": "DN Valido",
+    "es-ES": "DN Válido",
+    "de-DE": "Gültiger DN"
+  },
+  "dnDesigner.statusNeedsAttention": {
+    "en-US": "Check fields",
+    "pt-BR": "Verifique os campos",
+    "fr-FR": "Vérifier les champs",
+    "it-IT": "Controlla i campi",
+    "es-ES": "Revisar campos",
+    "de-DE": "Felder prüfen"
+  },
+  "dnDesigner.errMissingCn": {
+    "en-US": "Common Name (CN) is recommended as the primary identifier for X.509 certificates.",
+    "pt-BR": "Common Name (CN) é recomendado como identificador principal para certificados X.509.",
+    "fr-FR": "Common Name (CN) est recommandé comme identifiant principal pour les certificats X.509.",
+    "it-IT": "Common Name (CN) è consigliato come identificatore principale per i certificati X.509.",
+    "es-ES": "Se recomienda Common Name (CN) como identificador principal para certificados X.509.",
+    "de-DE": "Common Name (CN) wird als primäre Kennung für X.509-Zertifikate empfohlen."
+  },
+  "dnDesigner.errEmptyValue": {
+    "en-US": "Value is required",
+    "pt-BR": "Valor obrigatório",
+    "fr-FR": "Valeur requise",
+    "it-IT": "Valore obbligatorio",
+    "es-ES": "Valor obligatorio",
+    "de-DE": "Wert erforderlich"
+  },
+  "dnDesigner.errTooLong": {
+    "en-US": "Max {max} characters",
+    "pt-BR": "Máximo de {max} caracteres",
+    "fr-FR": "Max {max} caractères",
+    "it-IT": "Max {max} caratteri",
+    "es-ES": "Máx. {max} caracteres",
+    "de-DE": "Max. {max} Zeichen"
+  },
+  "dnDesigner.errCountryCode": {
+    "en-US": "Use a 2-letter ISO code (e.g. BR, US)",
+    "pt-BR": "Use código ISO de 2 letras (ex.: BR, US)",
+    "fr-FR": "Code ISO à 2 lettres (ex. FR, US)",
+    "it-IT": "Usa codice ISO a 2 lettere (es. IT, US)",
+    "es-ES": "Use código ISO de 2 letras (ej. ES, US)",
+    "de-DE": "2-stelligen ISO-Code verwenden (z. B. DE, US)"
+  },
+  "dnDesigner.errEmail": {
+    "en-US": "Enter a valid email address",
+    "pt-BR": "Informe um e-mail válido",
+    "fr-FR": "Entrez une adresse e-mail valide",
+    "it-IT": "Inserisci un indirizzo e-mail valido",
+    "es-ES": "Ingrese un correo válido",
+    "de-DE": "Gültige E-Mail-Adresse eingeben"
+  },
+  "dnDesigner.attrTypeAria": {
+    "en-US": "RDN attribute type",
+    "pt-BR": "Tipo do atributo RDN",
+    "fr-FR": "Type d'attribut RDN",
+    "it-IT": "Tipo attributo RDN",
+    "es-ES": "Tipo de atributo RDN",
+    "de-DE": "RDN-Attributtyp"
+  },
+  "dnDesigner.moveUpAria": {
+    "en-US": "Move attribute up",
+    "pt-BR": "Mover atributo para cima",
+    "fr-FR": "Déplacer vers le haut",
+    "it-IT": "Sposta in alto",
+    "es-ES": "Mover arriba",
+    "de-DE": "Nach oben"
+  },
+  "dnDesigner.moveDownAria": {
+    "en-US": "Move attribute down",
+    "pt-BR": "Mover atributo para baixo",
+    "fr-FR": "Déplacer vers le bas",
+    "it-IT": "Sposta in basso",
+    "es-ES": "Mover abajo",
+    "de-DE": "Nach unten"
+  },
+  "dnDesigner.removeRowAria": {
+    "en-US": "Remove attribute",
+    "pt-BR": "Remover atributo",
+    "fr-FR": "Supprimer l'attribut",
+    "it-IT": "Rimuovi attributo",
+    "es-ES": "Eliminar atributo",
+    "de-DE": "Attribut entfernen"
+  },
+  "dnDesigner.addAttrLabel": {
+    "en-US": "Attribute to add",
+    "pt-BR": "Atributo a adicionar",
+    "fr-FR": "Attribut à ajouter",
+    "it-IT": "Attributo da aggiungere",
+    "es-ES": "Atributo a agregar",
+    "de-DE": "Hinzuzufügendes Attribut"
+  },
+  "dnDesigner.addAttrBtn": {
+    "en-US": "Add Attribute",
+    "pt-BR": "Adicionar Atributo",
+    "fr-FR": "Ajouter un attribut",
+    "it-IT": "Aggiungi Attributo",
+    "es-ES": "Agregar Atributo",
+    "de-DE": "Attribut hinzufügen"
+  },
+  "dnDesigner.importTitle": {
+    "en-US": "Parse Existing DN",
+    "pt-BR": "Importar / Analisar DN Existente",
+    "fr-FR": "Analyser un DN existant",
+    "it-IT": "Importa DN esistente",
+    "es-ES": "Analizar DN existente",
+    "de-DE": "Vorhandenen DN einlesen"
+  },
+  "dnDesigner.importTooltip": {
+    "en-US": "Paste an RFC 4514 comma-separated string or an OpenSSL slash-separated subject string to load its attributes into the designer.",
+    "pt-BR": "Cole uma string RFC 4514 separada por vírgulas ou um subject OpenSSL separado por barras para carregar os atributos no designer.",
+    "fr-FR": "Collez une chaîne RFC 4514 ou OpenSSL pour charger ses attributs dans le concepteur.",
+    "it-IT": "Incolla una stringa RFC 4514 o OpenSSL per caricarne gli attributi nel designer.",
+    "es-ES": "Pegue una cadena RFC 4514 u OpenSSL para cargar sus atributos en el diseñador.",
+    "de-DE": "Fügen Sie einen RFC-4514- oder OpenSSL-String ein, um die Attribute zu laden."
+  },
+  "dnDesigner.parseBtn": {
+    "en-US": "Parse",
+    "pt-BR": "Analisar",
+    "fr-FR": "Analyser",
+    "it-IT": "Analizza",
+    "es-ES": "Analizar",
+    "de-DE": "Einlesen"
+  },
+  "dnDesigner.errParseFailed": {
+    "en-US": "No recognized RDN attributes found. Use CN=..., O=..., C=BR or /C=BR/O=.../CN=...",
+    "pt-BR": "Nenhum atributo RDN reconhecido. Use CN=..., O=..., C=BR ou /C=BR/O=.../CN=...",
+    "fr-FR": "Aucun attribut RDN reconnu. Utilisez CN=..., O=..., C=FR ou /C=FR/O=.../CN=...",
+    "it-IT": "Nessun attributo RDN riconosciuto. Usa CN=..., O=..., C=IT o /C=IT/O=.../CN=...",
+    "es-ES": "No se reconocieron atributos RDN. Use CN=..., O=..., C=ES o /C=ES/O=.../CN=...",
+    "de-DE": "Keine erkannten RDN-Attribute. Nutzen Sie CN=..., O=..., C=DE oder /C=DE/O=.../CN=..."
+  },
+  "dnDesigner.previewTitle": {
+    "en-US": "Formatted Output",
+    "pt-BR": "Saída Formatada",
+    "fr-FR": "Sortie formatée",
+    "it-IT": "Output formattato",
+    "es-ES": "Salida formateada",
+    "de-DE": "Formatierte Ausgabe"
+  },
+  "dnDesigner.formatRfc4514": {
+    "en-US": "RFC 4514 String",
+    "pt-BR": "String RFC 4514",
+    "fr-FR": "Chaîne RFC 4514",
+    "it-IT": "Stringa RFC 4514",
+    "es-ES": "Cadena RFC 4514",
+    "de-DE": "RFC-4514-String"
+  },
+  "dnDesigner.formatRfc4514Tooltip": {
+    "en-US": "Standard LDAP / X.509 display order from most specific attribute to broadest.",
+    "pt-BR": "Ordem padrão LDAP / X.509 do atributo mais específico ao mais amplo.",
+    "fr-FR": "Ordre standard LDAP / X.509 du plus spécifique au plus général.",
+    "it-IT": "Ordine standard LDAP / X.509 dal più specifico al più ampio.",
+    "es-ES": "Orden estándar LDAP / X.509 del más específico al más amplio.",
+    "de-DE": "Standard-LDAP-/X.509-Reihenfolge vom spezifischsten zum allgemeinsten Attribut."
+  },
+  "dnDesigner.formatOpenSsl": {
+    "en-US": "OpenSSL Subject (-subj)",
+    "pt-BR": "Subject OpenSSL (-subj)",
+    "fr-FR": "Sujet OpenSSL (-subj)",
+    "it-IT": "Subject OpenSSL (-subj)",
+    "es-ES": "Subject OpenSSL (-subj)",
+    "de-DE": "OpenSSL-Subject (-subj)"
+  },
+  "dnDesigner.formatOpenSslTooltip": {
+    "en-US": "Slash-delimited root-to-leaf representation accepted by OpenSSL CLI commands.",
+    "pt-BR": "Representação delimitada por barras da raiz até a folha aceita pela CLI do OpenSSL.",
+    "fr-FR": "Représentation séparée par des barres obliques acceptée par OpenSSL.",
+    "it-IT": "Rappresentazione con barre accettata dai comandi CLI di OpenSSL.",
+    "es-ES": "Representación separada por barras aceptada por OpenSSL CLI.",
+    "de-DE": "Schrägstrich-Darstellung für OpenSSL-CLI-Befehle."
+  },
+  "dnDesigner.formatCanonical": {
+    "en-US": "ASN.1 / Canonical Order",
+    "pt-BR": "Ordem Canônica / ASN.1",
+    "fr-FR": "Ordre canonique / ASN.1",
+    "it-IT": "Ordine canonico / ASN.1",
+    "es-ES": "Orden canónico / ASN.1",
+    "de-DE": "Kanonische / ASN.1-Reihenfolge"
+  },
+  "dnDesigner.formatCanonicalTooltip": {
+    "en-US": "Reversed order matching how RDNSequence entries are encoded inside X.509 DER certificates.",
+    "pt-BR": "Ordem invertida correspondente à codificação RDNSequence dentro de certificados DER X.509.",
+    "fr-FR": "Ordre inversé correspondant à l'encodage RDNSequence des certificats DER X.509.",
+    "it-IT": "Ordine inverso corrispondente alla codifica RDNSequence nei certificati DER X.509.",
+    "es-ES": "Orden inverso correspondiente a la codificación RDNSequence en certificados DER X.509.",
+    "de-DE": "Umgekehrte Reihenfolge gemäß RDNSequence-Kodierung in X.509-DER-Zertifikaten."
+  },
+  "dnDesigner.formatOpenSslCli": {
+    "en-US": "OpenSSL CSR Command",
+    "pt-BR": "Comando CSR OpenSSL",
+    "fr-FR": "Commande CSR OpenSSL",
+    "it-IT": "Comando CSR OpenSSL",
+    "es-ES": "Comando CSR OpenSSL",
+    "de-DE": "OpenSSL-CSR-Befehl"
+  },
+  "dnDesigner.formatOpenSslCliTooltip": {
+    "en-US": "Ready-to-run OpenSSL command snippet using the designed subject DN.",
+    "pt-BR": "Comando OpenSSL pronto para uso com o Distinguished Name projetado.",
+    "fr-FR": "Commande OpenSSL prête à l'emploi avec le DN conçu.",
+    "it-IT": "Comando OpenSSL pronto all'uso con il DN progettato.",
+    "es-ES": "Comando OpenSSL listo para usar con el DN diseñado.",
+    "de-DE": "Sofort ausführbarer OpenSSL-Befehl mit dem erstellten DN."
+  },
+  "dnDesigner.copy": {
+    "en-US": "Copy",
+    "pt-BR": "Copiar",
+    "fr-FR": "Copier",
+    "it-IT": "Copia",
+    "es-ES": "Copiar",
+    "de-DE": "Kopieren"
+  },
+  "dnDesigner.copied": {
+    "en-US": "Copied",
+    "pt-BR": "Copiado",
+    "fr-FR": "Copié",
+    "it-IT": "Copiato",
+    "es-ES": "Copiado",
+    "de-DE": "Kopiert"
+  },
+  "dnDesigner.applyToCertBtn": {
+    "en-US": "Use in New Certificate",
+    "pt-BR": "Usar em Novo Certificado",
+    "fr-FR": "Utiliser dans un certificat",
+    "it-IT": "Usa in nuovo certificato",
+    "es-ES": "Usar en nuevo certificado",
+    "de-DE": "In neuem Zertifikat nutzen"
+  },
+  "dnDesigner.applyToCaBtn": {
+    "en-US": "Use in New CA",
+    "pt-BR": "Usar em Nova CA",
+    "fr-FR": "Utiliser dans une AC",
+    "it-IT": "Usa in nuova CA",
+    "es-ES": "Usar en nueva CA",
+    "de-DE": "In neuer CA nutzen"
+  },
+  "dnDesigner.applyExtraAttrsNote": {
+    "en-US": "Note: The built-in issuer embeds CN, OU, O, and C into signed certificates. Extra attributes remain in the exported RFC 4514 and OpenSSL outputs.",
+    "pt-BR": "Nota: O emissor integrado grava CN, OU, O e C nos certificados assinados. Os atributos extras permanecem nas saídas RFC 4514 e OpenSSL exportadas.",
+    "fr-FR": "Remarque : L'émetteur intégré inclut CN, OU, O et C. Les attributs supplémentaires restent dans les sorties RFC 4514 et OpenSSL.",
+    "it-IT": "Nota: L'emittente integrato include CN, OU, O e C. Gli attributi extra restano negli output RFC 4514 e OpenSSL.",
+    "es-ES": "Nota: El emisor integrado incluye CN, OU, O y C. Los atributos adicionales permanecen en las salidas RFC 4514 y OpenSSL.",
+    "de-DE": "Hinweis: Der integrierte Aussteller übernimmt CN, OU, O und C. Zusätzliche Attribute bleiben in RFC-4514- und OpenSSL-Ausgaben erhalten."
+  },
+  "dnDesigner.asn1Title": {
+    "en-US": "ASN.1 RDNSequence Order",
+    "pt-BR": "Ordem RDNSequence ASN.1",
+    "fr-FR": "Ordre RDNSequence ASN.1",
+    "it-IT": "Ordine RDNSequence ASN.1",
+    "es-ES": "Orden RDNSequence ASN.1",
+    "de-DE": "ASN.1-RDNSequence-Reihenfolge"
+  },
+  "dnDesigner.asn1Tooltip": {
+    "en-US": "Shows the encoded ASN.1 SET order and string type (PrintableString, IA5String, or UTF8String) used in X.509 certificates.",
+    "pt-BR": "Exibe a ordem SET ASN.1 codificada e o tipo de string (PrintableString, IA5String ou UTF8String) usado em certificados X.509.",
+    "fr-FR": "Affiche l'ordre SET ASN.1 et le type de chaîne utilisés dans les certificats X.509.",
+    "it-IT": "Mostra l'ordine SET ASN.1 e il tipo di stringa usati nei certificati X.509.",
+    "es-ES": "Muestra el orden SET ASN.1 y el tipo de cadena usados en certificados X.509.",
+    "de-DE": "Zeigt die kodierte ASN.1-SET-Reihenfolge und den Stringtyp für X.509-Zertifikate."
+  },
+  "dnDesigner.emptyPreview": {
+    "en-US": "Add attributes to preview the Distinguished Name.",
+    "pt-BR": "Adicione atributos para visualizar o Distinguished Name.",
+    "fr-FR": "Ajoutez des attributs pour prévisualiser le nom distingué.",
+    "it-IT": "Aggiungi attributi per visualizzare il Distinguished Name.",
+    "es-ES": "Agregue atributos para previsualizar el Nombre Distinguido.",
+    "de-DE": "Attribute hinzufügen, um den Distinguished Name anzuzeigen."
+  },
+  "dnDesigner.notifyPresetSaved": {
+    "en-US": "Saved DN preset \"{name}\".",
+    "pt-BR": "Modelo de DN \"{name}\" salvo.",
+    "fr-FR": "Modèle DN « {name} » enregistré.",
+    "it-IT": "Preset DN \"{name}\" salvato.",
+    "es-ES": "Plantilla DN \"{name}\" guardada.",
+    "de-DE": "DN-Preset \"{name}\" gespeichert."
+  },
+  "dnDesigner.notifyParsed": {
+    "en-US": "Parsed {count} RDN attribute(s) into the designer.",
+    "pt-BR": "{count} atributo(s) RDN carregado(s) no designer.",
+    "fr-FR": "{count} attribut(s) RDN chargé(s).",
+    "it-IT": "{count} attributo/i RDN caricato/i.",
+    "es-ES": "{count} atributo(s) RDN cargado(s).",
+    "de-DE": "{count} RDN-Attribut(e) eingelesen."
+  },
+  "dnDesigner.notifyCopied": {
+    "en-US": "Distinguished Name copied to clipboard.",
+    "pt-BR": "Distinguished Name copiado para a área de transferência.",
+    "fr-FR": "Nom distingué copié.",
+    "it-IT": "Distinguished Name copiato negli appunti.",
+    "es-ES": "Nombre Distinguido copiado al portapapeles.",
+    "de-DE": "Distinguished Name in die Zwischenablage kopiert."
+  },
+  "dnDesigner.errClipboard": {
+    "en-US": "Could not copy to clipboard.",
+    "pt-BR": "Não foi possível copiar para a área de transferência.",
+    "fr-FR": "Impossible de copier dans le presse-papiers.",
+    "it-IT": "Impossibile copiare negli appunti.",
+    "es-ES": "No se pudo copiar al portapapeles.",
+    "de-DE": "Kopieren in die Zwischenablage fehlgeschlagen."
+  },
+  "dnDesigner.livePreviewLabel": {
+    "en-US": "Subject DN Preview",
+    "pt-BR": "Prévia do Subject DN",
+    "fr-FR": "Aperçu du Subject DN",
+    "it-IT": "Anteprima Subject DN",
+    "es-ES": "Vista previa del Subject DN",
+    "de-DE": "Subject-DN-Vorschau"
+  },
+  "dnDesigner.openInDesigner": {
+    "en-US": "Open in DN Designer",
+    "pt-BR": "Abrir no Designer de DN",
+    "fr-FR": "Ouvrir dans le concepteur",
+    "it-IT": "Apri nel Designer DN",
+    "es-ES": "Abrir en el Diseñador",
+    "de-DE": "Im DN-Designer öffnen"
   },
   "pki.kpi.activeCas": {
     "en-US": "Active CAs",

@@ -26,6 +26,7 @@ import {
   ClaimValueType,
   DeviceStatus,
   DeviceType,
+  getIdentityProviderFullName,
   IdentityProviderType,
   MfaPreferredMethod,
   PkiKeyAlgorithm,
@@ -125,6 +126,7 @@ export interface UserSystemBindingRow {
 export interface IdentityProviderRow {
   id: string;
   name: string;
+  full_name: string;
   provider_type: IdentityProviderType;
   issuer_url: string;
   auth_url: string;
@@ -428,6 +430,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS identity_providers (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  full_name TEXT NOT NULL DEFAULT '',
   provider_type TEXT NOT NULL UNIQUE,
   issuer_url TEXT NOT NULL,
   auth_url TEXT NOT NULL,
@@ -538,6 +541,7 @@ CREATE TABLE IF NOT EXISTS mfa_challenges (
   system_id TEXT NOT NULL,
   auth_method TEXT NOT NULL,
   oauth_code TEXT,
+  scope TEXT NOT NULL DEFAULT 'openid profile email offline_access',
   expires_at TEXT NOT NULL,
   verified_at TEXT
 );
@@ -835,6 +839,39 @@ function ensureUserColumnsAndBackfill(targetDb: Database.Database): void {
 ensureUserColumnsAndBackfill(mainDb);
 ensureUserColumnsAndBackfill(testDb);
 
+function ensureIdentityProviderColumnsAndBackfill(targetDb: Database.Database): void {
+  const cols = targetDb.prepare('PRAGMA table_info(identity_providers)').all() as Array<{ name: string }>;
+  const colNames = new Set(cols.map((c) => c.name));
+  if (!colNames.has('full_name')) {
+    targetDb.exec("ALTER TABLE identity_providers ADD COLUMN full_name TEXT NOT NULL DEFAULT '';");
+  }
+  const rows = targetDb
+    .prepare('SELECT id, name, full_name, provider_type FROM identity_providers')
+    .all() as Array<{ id: string; name: string; full_name: string | null; provider_type: string }>;
+  const updateStmt = targetDb.prepare('UPDATE identity_providers SET full_name = ? WHERE id = ?');
+  for (const row of rows) {
+    if (!row.full_name || !row.full_name.trim()) {
+      updateStmt.run(getIdentityProviderFullName(row.provider_type, row.name), row.id);
+    }
+  }
+}
+
+ensureIdentityProviderColumnsAndBackfill(mainDb);
+ensureIdentityProviderColumnsAndBackfill(testDb);
+
+function ensureMfaChallengeColumns(targetDb: Database.Database): void {
+  const cols = targetDb.prepare('PRAGMA table_info(mfa_challenges)').all() as Array<{ name: string }>;
+  const colNames = new Set(cols.map((c) => c.name));
+  if (!colNames.has('scope')) {
+    targetDb.exec(
+      "ALTER TABLE mfa_challenges ADD COLUMN scope TEXT NOT NULL DEFAULT 'openid profile email offline_access';"
+    );
+  }
+}
+
+ensureMfaChallengeColumns(mainDb);
+ensureMfaChallengeColumns(testDb);
+
 function hashPasswordSync(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -941,14 +978,14 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
 
   insertSystem.run(
     sysCoreId,
-    'Secure Identity Authority',
+    'Identity Authority',
     'secure-identity',
     'Painel principal de governanca IAM, emissao de tokens e gestao multi-sistema.',
     'secure-identity',
     sha256('csec_vektor_core_demo_secret'),
     JSON.stringify(['https://idp.edge.local/callback', 'http://localhost:3000/oauth/sandbox']),
     JSON.stringify(['authorization_code', 'password', 'refresh_token', 'client_credentials']),
-    JSON.stringify(['google', 'github', 'enterprise', 'microsoft']),
+    JSON.stringify(['google', 'microsoft', 'github', 'enterprise']),
     3600,
     'RS256',
     crypto.randomBytes(32).toString('hex'),
@@ -1013,13 +1050,14 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
 
   const insertIdp = targetDb.prepare(`
     INSERT INTO identity_providers (
-      id, name, provider_type, issuer_url, auth_url, token_url, userinfo_url,
+      id, name, full_name, provider_type, issuer_url, auth_url, token_url, userinfo_url,
       client_id, scopes, simulation_mode, enabled, metadata_json, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   insertIdp.run(
     'idp-google',
+    'Google',
     'Google OAuth 2.0 / OIDC',
     'google',
     'https://accounts.google.com',
@@ -1035,7 +1073,25 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
   );
 
   insertIdp.run(
+    'idp-entra-saml',
+    'Microsoft',
+    'Microsoft Entra ID & SAML 2.0',
+    'microsoft',
+    'https://login.microsoftonline.com/common/v2.0',
+    'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+    'https://graph.microsoft.com/oidc/userinfo',
+    'entra-saml-sim-app',
+    'openid profile email User.Read',
+    1,
+    1,
+    JSON.stringify({ samlAssertionConsumer: '/api/auth/idp/microsoft/callback', acsBinding: 'HTTP-POST' }),
+    now
+  );
+
+  insertIdp.run(
     'idp-github',
+    'Github',
     'GitHub OAuth 2.0',
     'github',
     'https://github.com',
@@ -1052,7 +1108,8 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
 
   insertIdp.run(
     'idp-oidc-generic',
-    'OIDC Enterprise Generico',
+    'Empresarial',
+    'OIDC Enterprise Genérico',
     'enterprise',
     'https://idp.enterprise.internal',
     'https://idp.enterprise.internal/oauth2/authorize',
@@ -1066,29 +1123,13 @@ export function seedInitialData(targetDb: Database.Database = mainDb): void {
     now
   );
 
-  insertIdp.run(
-    'idp-entra-saml',
-    'Microsoft Entra ID & SAML 2.0',
-    'microsoft',
-    'https://login.microsoftonline.com/common/v2.0',
-    'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-    'https://login.microsoftonline.com/common/oauth2/v2.0/token',
-    'https://graph.microsoft.com/oidc/userinfo',
-    'entra-saml-sim-app',
-    'openid profile email User.Read',
-    1,
-    1,
-    JSON.stringify({ samlAssertionConsumer: '/api/auth/idp/microsoft/callback', acsBinding: 'HTTP-POST' }),
-    now
-  );
-
   // Roles & Permissions
   const insertRole = targetDb.prepare('INSERT INTO roles (id, system_id, name, description, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?)');
   const insertPerm = targetDb.prepare('INSERT INTO permissions (id, system_id, code, description, created_at) VALUES (?, ?, ?, ?, ?)');
   const insertRolePerm = targetDb.prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)');
   const insertClaim = targetDb.prepare('INSERT INTO custom_claims (id, role_id, claim_key, claim_value, value_type) VALUES (?, ?, ?, ?, ?)');
 
-  // Secure Identity Gate Core Roles
+  // Identity Authority Core Roles
   insertRole.run('role-core-admin', sysCoreId, 'super_admin', 'Administrador global da plataforma IAM', 0, now);
   insertRole.run('role-core-operator', sysCoreId, 'iam_operator', 'Operador de usuarios e auditoria', 1, now);
 
@@ -1319,7 +1360,7 @@ function runIdempotentMigrations(targetDb: Database.Database): void {
     }
   }
 
-  targetDb.prepare("UPDATE systems SET name = 'Secure Identity Authority' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate', 'Secure Identity Platform', 'Secure Identity')").run();
+  targetDb.prepare("UPDATE systems SET name = 'Identity Authority' WHERE id = 'secure-identity' AND name IN ('Vektor Core Console', 'Smarties Gate Core', 'Smarties Secure Gate Core', 'Secure Gate', 'Identity Secure Gate', 'Identity Provider', 'Secure Identity Gate', 'Secure Identity Platform', 'Secure Identity', 'Secure Identity Authority')").run();
   targetDb.prepare("UPDATE systems SET slug = 'secure-identity' WHERE id = 'secure-identity' AND slug IN ('vektor-core', 'secure-gate', 'identity-gate', 'identity-provider', 'secure-identity-gate')").run();
   targetDb.prepare("UPDATE systems SET client_id = 'secure-identity' WHERE id = 'secure-identity' AND client_id IN ('cid_secure_gate', 'cid_identity_provider', 'cid_secure_identity_gate')").run();
   targetDb.prepare("UPDATE systems SET slug = 'edgepay-gateway' WHERE id = 'sys-edgepay-gw' AND slug = 'edgepay-api'").run();
@@ -1357,6 +1398,10 @@ function runIdempotentMigrations(targetDb: Database.Database): void {
   targetDb.prepare(
     "UPDATE identity_providers SET provider_type = 'microsoft', metadata_json = REPLACE(metadata_json, '/api/auth/idp/entra_saml/callback', '/api/auth/idp/microsoft/callback') WHERE provider_type = 'entra_saml'"
   ).run();
+  targetDb.prepare("UPDATE identity_providers SET name = 'Google' WHERE provider_type = 'google' AND name != 'Google' AND name IN ('Google OAuth 2.0 / OIDC', 'Google OAuth 2.0', 'Google OAuth')").run();
+  targetDb.prepare("UPDATE identity_providers SET name = 'Microsoft' WHERE provider_type = 'microsoft' AND name != 'Microsoft' AND name IN ('Microsoft Entra ID & SAML 2.0', 'Microsoft Entra ID', 'Microsoft / Entra ID')").run();
+  targetDb.prepare("UPDATE identity_providers SET name = 'Github' WHERE provider_type = 'github' AND name != 'Github' AND name IN ('GitHub OAuth 2.0', 'GitHub OAuth', 'GitHub')").run();
+  targetDb.prepare("UPDATE identity_providers SET name = 'Empresarial' WHERE provider_type = 'enterprise' AND name != 'Empresarial' AND name IN ('OIDC Enterprise Generico', 'OIDC Enterprise Genérico', 'Enterprise', 'Enterprise OIDC')").run();
   targetDb.prepare("UPDATE external_identities SET provider_type = 'enterprise' WHERE provider_type = 'oidc_generic'").run();
   targetDb.prepare("UPDATE external_identities SET provider_type = 'microsoft' WHERE provider_type = 'entra_saml'").run();
 

@@ -16,6 +16,7 @@ import { useLocale } from '../hooks/UseLocale';
 import { InfoTooltip } from './InfoTooltip';
 import { ToastVariant } from './DashboardLayout';
 import {
+  getIdentityProviderFullName,
   IdentifierSeparator,
   IdentityProviderType,
   SigningAlgorithm,
@@ -666,22 +667,23 @@ export const SystemsManager: React.FC<SystemsManagerProps> = ({
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-slate-400">{t('systems.idpsLabel')}</span>
                   {[
-                    IdentityProviderType.GOOGLE,
-                    IdentityProviderType.GITHUB,
-                    IdentityProviderType.ENTERPRISE,
-                    IdentityProviderType.MICROSOFT,
-                  ].map((idp) => (
+                    { type: IdentityProviderType.GOOGLE, label: 'Google' },
+                    { type: IdentityProviderType.MICROSOFT, label: 'Microsoft' },
+                    { type: IdentityProviderType.GITHUB, label: 'Github' },
+                    { type: IdentityProviderType.ENTERPRISE, label: 'Empresarial' },
+                  ].map(({ type: idp, label }) => (
                     <button
                       key={idp}
                       type="button"
+                      title={getIdentityProviderFullName(idp, label)}
                       onClick={() => toggleIdp(idp)}
-                      className={`px-2 py-1 rounded border text-[11px] font-mono ${
+                      className={`px-2 py-1 rounded border text-[11px] font-medium ${
                         allowedIdps.includes(idp)
                           ? 'bg-[#F6821F]/15 border-[#F6821F] text-white'
                           : 'bg-[#090D16] border-slate-800 text-slate-500'
                       }`}
                     >
-                      {idp}
+                      {label}
                     </button>
                   ))}
                 </div>

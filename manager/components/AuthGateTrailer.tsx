@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { ExecutionEnvironment, MfaChallengeMethod, SigningAlgorithm } from '../domains/Identity';
 import { useLocale } from '../hooks/UseLocale';
+import { InfoTooltip } from './InfoTooltip';
 
 export interface AuthGateTrailerSystem {
   name?: string;
@@ -129,19 +130,26 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
     >
       <div className="py-1">
         {/* System (Collapse Toggle) */}
-        <button
-          type="button"
+        <div
           onClick={() => setCollapsed((prev) => !prev)}
-          aria-expanded={!collapsed}
-          className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left rounded-t-lg hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+          className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left rounded-t-lg hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
             <AppWindow className="w-3.5 h-3.5 text-[#D96B0D] dark:text-[#F6821F] shrink-0" />
             <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
               {t('trailer.system')}
             </span>
+            <InfoTooltip text={t('trailer.systemTooltip')} />
           </div>
-          <div className="flex items-center justify-end gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={(ev) => {
+              ev.stopPropagation();
+              setCollapsed((prev) => !prev);
+            }}
+            aria-expanded={!collapsed}
+            className="flex items-center justify-end gap-2 min-w-0 focus:outline-none"
+          >
             <span className="text-xs font-semibold text-slate-900 dark:text-white truncate text-right">
               {systemDisplayName}
             </span>
@@ -150,8 +158,8 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
                 collapsed ? '' : 'rotate-180'
               }`}
             />
-          </div>
-        </button>
+          </button>
+        </div>
 
         {/* Execution Environment */}
         <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -160,6 +168,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
             <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
               {t('trailer.environment')}
             </span>
+            <InfoTooltip text={t('trailer.environmentTooltip')} />
           </div>
           <div className="flex items-center justify-end shrink-0">
             {envLabel ? (
@@ -193,6 +202,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
                 {t('trailer.signingAlg')}
               </span>
+              <InfoTooltip text={t('trailer.signingAlgTooltip')} />
             </div>
             {(() => {
               const isHmac = system.signingAlg === SigningAlgorithm.HS256;
@@ -224,6 +234,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
                 {t('trailer.tokenTtl')}
               </span>
+              <InfoTooltip text={t('trailer.tokenTtlTooltip')} />
             </div>
             <span className="font-mono tabular-nums text-xs font-semibold text-slate-900 dark:text-white text-right shrink-0">
               {formatDuration(system.jwtTtlSeconds)}
@@ -237,6 +248,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
                 {t('trailer.cacheTtl')}
               </span>
+              <InfoTooltip text={t('trailer.cacheTtlTooltip')} />
             </div>
             <span className="font-mono tabular-nums text-xs font-semibold text-slate-900 dark:text-white text-right shrink-0">
               {system.edgeCacheTtl > 0
@@ -252,6 +264,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
               <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
                 {t('trailer.secureAuth')}
               </span>
+              <InfoTooltip text={t('trailer.secureAuthTooltip')} />
             </div>
             <div
               className="flex flex-wrap items-center justify-end gap-1.5"
@@ -283,6 +296,7 @@ export const AuthGateTrailer: React.FC<AuthGateTrailerProps> = ({
                 <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
                   {t('trailer.clientId')}
                 </span>
+                <InfoTooltip text={t('trailer.clientIdTooltip')} />
               </div>
               <span className="font-mono text-xs text-slate-700 dark:text-slate-300 truncate text-right">
                 {system.clientId}

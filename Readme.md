@@ -1,4 +1,4 @@
-# Identity Secure Gate (ISG) — Plataforma de Identidade, OAuth 2.0, RBAC e Governança na Borda
+# Identity Authority — Plataforma de Identidade, OAuth 2.0, RBAC e Governança na Borda
 
 Plataforma completa de **Identity and Access Management (IAM)** construída com **React** + **Node.js**, otimizada para **alta taxa de leitura e baixa taxa de gravação** sobre **SQLite (WAL) / Cloudflare D1**, com API **GraphQL** centralizada, **cache distribuído na borda** sensível à expiração de tokens JWT e versões de permissão, **autenticação de dois fatores (TOTP + SMS)**, federação com **provedores externos (IdPs)**, telemetria em tempo real e conformidade **LGPD / GDPR**.
 
@@ -23,7 +23,7 @@ Plataforma completa de **Identity and Access Management (IAM)** construída com 
 
 ## Visão Geral e Stack Tecnológica
 
-O **Identity Secure Gate (ISG)** centraliza autenticação, autorização e auditoria para múltiplos sistemas clientes em um único plano de controle:
+O **Identity Authority** centraliza autenticação, autorização e auditoria para múltiplos sistemas clientes em um único plano de controle:
 
 | Camada | Tecnologias | Responsabilidade |
 | :--- | :--- | :--- |
@@ -204,7 +204,7 @@ flowchart TB
 sequenceDiagram
     autonumber
     actor U as Usuário / App Cliente
-    participant API as Backend Identity Secure Gate (ISG) / Worker
+    participant API as Backend Identity Authority / Worker
     participant DB as SQLite / D1
     participant MFA as TOTP / SMS OTP
 
@@ -277,7 +277,7 @@ erDiagram
 
 | Sistema | Slug | Algoritmo / TTL JWT | Edge Cache TTL | Política 2FA |
 | :--- | :--- | :--- | :--- | :--- |
-| **Identity Secure Gate** | `secure-gate` | `RS256` · `3600s` | `120s` | Opcional / Perfil |
+| **Identity Authority** | `secure-identity` | `RS256` · `3600s` | `120s` | Opcional / Perfil |
 | **EdgePay Gateway** | `edgepay-gateway` | `RS256` · `900s` | `45s` | **Obrigatório** |
 | **Atlas Analytics** | `atlas-analytics` | `HS256` · `7200s` | `300s` | Opcional / Perfil |
 

@@ -24,7 +24,7 @@ import {
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
 import { db, getCurrentDbScope, runWithDbScope, type DbScope, type SystemRow, type UserRow } from './Database.ts';
-import { ClaimValueType, SigningAlgorithm } from './Enums.ts';
+import { ClaimValueType, SigningAlgorithm, formatOAuthScope } from './Enums.ts';
 import { getPlatformSettings } from './Settings.ts';
 
 const MASTER_SECRET = process.env.IAM_MASTER_SECRET || 'smarties-gate-edge-master-secret-2026-dev-32b';
@@ -181,7 +181,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
   otpauthUri: string;
   qrSvg: string;
 }> {
-  const issuerName = getPlatformSettings().platformName || 'Secure Identity Authority';
+  const issuerName = getPlatformSettings().platformName || 'Identity Authority';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     label: email,
@@ -206,7 +206,7 @@ export async function generateTotpEnrollment(email: string): Promise<{
 export function verifyTotpToken(secretBase32: string, code: string): boolean {
   const cleanCode = code.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return false;
-  const issuerName = getPlatformSettings().platformName || 'Secure Identity Authority';
+  const issuerName = getPlatformSettings().platformName || 'Identity Authority';
   const totp = new OTPAuth.TOTP({
     issuer: issuerName,
     algorithm: 'SHA1',
@@ -310,6 +310,7 @@ export interface VerifiedJwtContext {
   perm_ver: number;
   pol_ver: number;
   amr: string[];
+  scope: string;
   dbScope: DbScope;
 }
 
@@ -317,14 +318,17 @@ export async function issueSystemJwt(params: {
   user: UserRow;
   system: SystemRow;
   amr: string[];
+  scope?: string;
 }): Promise<{
   token: string;
   jti: string;
   expiresAt: string;
   expEpoch: number;
+  scope: string;
   resolved: ResolvedUserClaims;
 }> {
   const { user, system, amr } = params;
+  const resolvedScope = formatOAuthScope(params.scope);
   const resolved = resolveUserSystemClaims(user.id, system.id);
   const jti = `jti_${crypto.randomUUID()}`;
   const nowSec = Math.floor(Date.now() / 1000);
@@ -343,6 +347,7 @@ export async function issueSystemJwt(params: {
     perm_ver: user.perm_version,
     pol_ver: system.policy_version,
     amr,
+    scope: resolvedScope,
     scope_hash: resolved.roleScopeHash,
     db_scope: dbScope,
   };
@@ -373,7 +378,7 @@ export async function issueSystemJwt(params: {
       .sign(privateKey);
   }
 
-  return { token, jti, expiresAt, expEpoch, resolved };
+  return { token, jti, expiresAt, expEpoch, scope: resolvedScope, resolved };
 }
 
 export async function verifyIncomingJwt(token: string): Promise<VerifiedJwtContext | null> {
@@ -446,6 +451,7 @@ export async function verifyIncomingJwt(token: string): Promise<VerifiedJwtConte
         perm_ver: Number(verifiedPayload.perm_ver || 1),
         pol_ver: Number(verifiedPayload.pol_ver || 1),
         amr: Array.isArray(verifiedPayload.amr) ? (verifiedPayload.amr as string[]) : [],
+        scope: formatOAuthScope(typeof verifiedPayload.scope === 'string' ? verifiedPayload.scope : undefined),
         dbScope,
       };
     });

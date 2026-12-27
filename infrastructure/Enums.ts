@@ -132,6 +132,77 @@ export const IdentityProviderType = {
 } as const;
 export type IdentityProviderType = (typeof IdentityProviderType)[keyof typeof IdentityProviderType];
 
+export const IDENTITY_PROVIDER_FULL_NAMES: Record<IdentityProviderType, string> = {
+  [IdentityProviderType.GOOGLE]: 'Google OAuth 2.0 / OIDC',
+  [IdentityProviderType.MICROSOFT]: 'Microsoft Entra ID & SAML 2.0',
+  [IdentityProviderType.GITHUB]: 'GitHub OAuth 2.0',
+  [IdentityProviderType.ENTERPRISE]: 'OIDC Enterprise Genérico',
+};
+
+export const IDENTITY_PROVIDER_PROTOCOL_LABELS: Record<IdentityProviderType, string> = {
+  [IdentityProviderType.GOOGLE]: 'OIDC / OAuth 2.0',
+  [IdentityProviderType.MICROSOFT]: 'Entra ID / SAML 2.0',
+  [IdentityProviderType.GITHUB]: 'OAuth 2.0',
+  [IdentityProviderType.ENTERPRISE]: 'OIDC Enterprise',
+};
+
+export const IDENTITY_PROVIDER_SORT_ORDER: Record<IdentityProviderType, number> = {
+  [IdentityProviderType.GOOGLE]: 1,
+  [IdentityProviderType.MICROSOFT]: 2,
+  [IdentityProviderType.GITHUB]: 3,
+  [IdentityProviderType.ENTERPRISE]: 4,
+};
+
+export const IDENTITY_PROVIDER_CLIENT_CONSOLE_URLS: Partial<Record<IdentityProviderType, string>> = {
+  [IdentityProviderType.GOOGLE]: 'https://console.cloud.google.com/apis/credentials',
+  [IdentityProviderType.MICROSOFT]: 'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+  [IdentityProviderType.GITHUB]: 'https://github.com/settings/developers',
+};
+
+export function getIdentityProviderFullName(providerType: string, fallbackName?: string): string {
+  const key = providerType as IdentityProviderType;
+  return IDENTITY_PROVIDER_FULL_NAMES[key] || fallbackName || providerType;
+}
+
+export function getIdentityProviderClientConsoleUrl(providerType: string): string | null {
+  const key = providerType as IdentityProviderType;
+  return IDENTITY_PROVIDER_CLIENT_CONSOLE_URLS[key] || null;
+}
+
+export function getIdentityProviderProtocolLabel(providerType: string): string {
+  const key = providerType as IdentityProviderType;
+  return IDENTITY_PROVIDER_PROTOCOL_LABELS[key] || providerType;
+}
+
+export function sortIdentityProviders<
+  T extends {
+    enabled?: boolean | number;
+    simulationMode?: boolean;
+    simulation_mode?: boolean | number;
+    providerType?: string;
+    provider_type?: string;
+    name?: string;
+  }
+>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const enabledA = a.enabled === undefined ? 1 : Number(Boolean(a.enabled));
+    const enabledB = b.enabled === undefined ? 1 : Number(Boolean(b.enabled));
+    if (enabledA !== enabledB) return enabledB - enabledA;
+
+    const simA = Number(Boolean(a.simulationMode ?? a.simulation_mode));
+    const simB = Number(Boolean(b.simulationMode ?? b.simulation_mode));
+    if (simA !== simB) return simA - simB;
+
+    const typeA = (a.providerType ?? a.provider_type ?? '') as IdentityProviderType;
+    const typeB = (b.providerType ?? b.provider_type ?? '') as IdentityProviderType;
+    const orderA = IDENTITY_PROVIDER_SORT_ORDER[typeA] ?? 5;
+    const orderB = IDENTITY_PROVIDER_SORT_ORDER[typeB] ?? 5;
+    if (orderA !== orderB) return orderA - orderB;
+
+    return String(a.name ?? '').localeCompare(String(b.name ?? ''));
+  });
+}
+
 export const AuditStatus = {
   SUCCESS: 'success',
   DENIED: 'denied',
@@ -261,4 +332,53 @@ export const RevocationReason = {
   CESSATION_OF_OPERATION: 'cessation_of_operation',
 } as const;
 export type RevocationReason = (typeof RevocationReason)[keyof typeof RevocationReason];
+
+export const DEFAULT_OAUTH_SCOPES: ReadonlyArray<string> = [
+  'openid',
+  'profile',
+  'email',
+  'offline_access',
+];
+
+export const DEFAULT_OAUTH_SCOPE_STRING = DEFAULT_OAUTH_SCOPES.join(' ');
+
+const OAUTH_SCOPE_TOKEN_PATTERN = /^[A-Za-z0-9._:/-]{1,64}$/;
+
+export function normalizeOAuthScopeToken(raw: string): string | null {
+  const cleaned = raw.trim();
+  if (!cleaned || !OAUTH_SCOPE_TOKEN_PATTERN.test(cleaned)) {
+    return null;
+  }
+  return cleaned;
+}
+
+export function sanitizeOAuthScopes(
+  input: string | ReadonlyArray<string> | null | undefined,
+  fallback: ReadonlyArray<string> = DEFAULT_OAUTH_SCOPES
+): string[] {
+  const rawTokens = Array.isArray(input)
+    ? input
+    : typeof input === 'string'
+      ? input.split(/[\s,]+/)
+      : [];
+
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const item of rawTokens) {
+    if (typeof item !== 'string') continue;
+    const normalized = normalizeOAuthScopeToken(item);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    unique.push(normalized);
+  }
+
+  return unique.length > 0 ? unique : [...fallback];
+}
+
+export function formatOAuthScope(
+  input: string | ReadonlyArray<string> | null | undefined,
+  fallback: ReadonlyArray<string> = DEFAULT_OAUTH_SCOPES
+): string {
+  return sanitizeOAuthScopes(input, fallback).join(' ');
+}
 

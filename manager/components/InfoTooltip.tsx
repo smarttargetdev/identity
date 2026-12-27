@@ -10,19 +10,29 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Info } from 'lucide-react';
+import { ExternalLink, Info } from 'lucide-react';
 
 export enum TooltipAlign {
   LEFT = 'left',
   RIGHT = 'right',
 }
 
+interface InfoTooltipLink {
+  href: string;
+  label: string;
+}
+
 interface InfoTooltipProps {
   text: string;
   align?: TooltipAlign;
+  link?: InfoTooltipLink;
 }
 
-export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = TooltipAlign.LEFT }) => {
+export const InfoTooltip: React.FC<InfoTooltipProps> = ({
+  text,
+  align = TooltipAlign.LEFT,
+  link,
+}) => {
   const [pinned, setPinned] = useState(false);
   const containerRef = useRef<HTMLSpanElement>(null);
 
@@ -54,7 +64,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = TooltipA
         }}
         aria-label={text}
         aria-expanded={pinned}
-        title={text}
+        title={link ? `${text} (${link.href})` : text}
         className={`p-0.5 rounded transition-colors focus:outline-none ${
           pinned
             ? 'text-[#F6821F]'
@@ -73,7 +83,19 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ text, align = TooltipA
             : 'opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100'
         }`}
       >
-        {text}
+        <span className="block">{text}</span>
+        {link && (
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(ev) => ev.stopPropagation()}
+            className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#F6821F] hover:text-[#ff983f] underline underline-offset-2 pointer-events-auto"
+          >
+            <span>{link.label}</span>
+            <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
+        )}
       </span>
     </span>
   );
